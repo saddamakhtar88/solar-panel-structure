@@ -711,6 +711,7 @@ function defaultAssumptions() {
       ladderMinH: 0.6,  // m, decks lower than this need no ladder (steps)
       ladderEvery: 20,  // m of connected catwalk per access ladder
       anchorsPerPost: 2,
+      pointLoad: 1.0,   // kN, person on an in-table walkway (on the purlins), IS 875-2 concentrated load
     },
     shade: { start:9, end:15, basis:'solar', maxLoss:5, obstClear:0.5 },
     regions: JSON.parse(JSON.stringify(REGIONS)),
@@ -724,7 +725,8 @@ function defaultAssumptions() {
 const STORE_KEY = 'pvsd.design.v1';
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Demo: 5 kWp on a 12 × 9 m RCC flat roof in Jaipur, 1 m parapet, water tank + staircase room, elevated structure. */
+/** Baseline design. Share links (?d=…) store only the differences from this object, so it must stay unchanged —
+ *  otherwise existing links would open differently. Change the showcase demo in demoDesign() instead. */
 function demoState() {
   return {
     v: 1,
@@ -746,16 +748,35 @@ function demoState() {
               cat: { deck:'gi', height:0, handrail:'auto', postSpacing:1.5 },
               paths:[ { name:'Access walkway from stair door', ex:3.1, sn:3.7, w:8.4, d:0.7, under:true } ],
               removed:[], ncOver:{} },
-    module: { preset:'m550', Wp:550, L:2278, W:1134, T:35, mass:28, bifacial:false, tc:-0.35, orient:'P', nr:2, nc:5 },
+    module: { preset:'m550', Wp:550, L:2278, W:1134, T:35, mass:28, bifacial:false, tc:-0.35, orient:'P', nr:2, nc:5,
+              gap:20, cleanEvery:0, cleanAt:'', cleanRowsAt:'', cleanW:0.6, cleanWalk:false },   // module gap (mm); cleaning gaps every N modules, or (cleanEvery −1) after the modules listed in cleanAt
     system: { target:5, tiltMode:'auto', tilt:20, azimuth:180, material:'hdg', coating:80, frameSpacing:0,
-              sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto' } },
+              sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto' }, legs:0 },   // legs per rafter (0 = auto)
     energy: { syOverride:0, soiling:4, iam:3, mismatch:1.5, dcCable:1.5, inverter:3, acCable:1, avail:1, lid:1, albedo:0.30, bifaciality:0.70 },
     cost: { on:true, mode:'simple', rateWp:55, modWp:26, invWp:6, structKg:115, civilM3:8000, bosWp:6, instWp:4, nmFee:5000,
             gst:8.9, subsidyOn:true, sub1:30000, sub2:18000, subCap:78000, tariff:7.5, esc:3, degr:0.5, om:3000, omEsc:5,
             disc:8, invRepYear:12, invRepWp:4, years:25, earthing:true },
-    view: { day:355, hour:10.5 },
+    view: { day:355, hour:10.5, units:'metric' },
     A: defaultAssumptions(),
   };
+}
+
+/** Showcase demo: 5 kWp elevated structure on a 12 × 9 m RCC roof in Jaipur with a 1 m parapet, staircase room,
+ *  water tank, AC unit and a 2 × 2 m sunlight opening in the middle of the roof (keep-out: no panels over it).
+ *  Built on the link baseline so its share link stays short. */
+function demoDesign() {
+  const d = demoState();
+  d.install.obstacles = [
+    { name:'Staircase room (mumty)', type:'mumty', ex:0.0, sn:0.0, w:3.0, d:3.6, h:2.8 },
+    { name:'Water tank 2000 L on stand', type:'tank', ex:10.2, sn:0.5, w:1.4, d:1.4, h:2.4 },
+    { name:'AC outdoor unit', type:'ac', ex:9.6, sn:7.9, w:0.9, d:0.4, h:0.75 },
+    { name:'Sunlight opening (courtyard below)', type:'zone', ex:5.0, sn:3.5, w:2.0, d:2.0, h:0, clr:0.3 },
+    { name:'Rain-water outlet (keep clear)', type:'zone', ex:0.0, sn:8.5, w:0.5, d:0.5, h:0 },
+  ];
+  // two 2P × 3 tables, one either side of the opening (a single 2P × 5 table would sit over it)
+  d.module.nc = 3;
+  d.layout.paths = [ { name:'Access walkway from stair door', ex:3.1, sn:2.6, w:8.4, d:0.7, under:false } ];
+  return d;
 }
 
 /** Merge a loaded (possibly older / partial) design onto the demo defaults so every key exists. */
@@ -846,7 +867,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /** The live design state (S) — every input lives here; S.A holds the editable code parameters. */
 /** Load order: design in the link (?d=…) → last design in this browser → demo. */
-let S = (await loadFromURL()) || loadSaved() || demoState();
+let S = (await loadFromURL()) || loadSaved() || demoDesign();
 
 /* =====================================================================================
  * SECTION 3 — CALCULATION ENGINE  (pure functions: design state S → results R; no DOM)
@@ -900,14 +921,29 @@ function winterSunSamples(S) {
 }
 
 /* ---------- 3.3 Geometry ---------- */
-const MOD_GAP = 0.02; // gap between modules on a table, m
 function moduleDims(S, orient) { const L = S.module.L / 1000, W = S.module.W / 1000; return orient === 'P' ? { along: L, across: W } : { along: W, across: L }; }
+/** Table size. gx = gap between modules (both directions); every N module columns a wider cleaning gap cw is left
+ *  inside the same table — the purlins run continuously across it, so it needs no extra frames or legs. */
 function tableDims(S, orient, nr, nc, tilt) {
-  const { along, across } = moduleDims(S, orient);
-  const Ls = nr * along + (nr - 1) * MOD_GAP, Wt = nc * across + (nc - 1) * MOD_GAP;
-  return { along, across, nr, nc, Ls, Wt, D: Ls * Math.cos(tilt * D2R), H: Ls * Math.sin(tilt * D2R), area: nr * nc * along * across };
+  const { along, across } = moduleDims(S, orient), M = S.module;
+  const gx = clamp((M.gap ?? 20) / 1000, 0, 0.5), cw = Math.max(gx, +M.cleanW || 0.6), every = Math.round(+M.cleanEvery || 0);
+  // gapsAt: module counts after which a cleaning gap is left, e.g. [2, 6] → 2 | 4 | 2 for 8 columns
+  const gapsAt = every > 0 ? Array.from({ length: Math.max(0, Math.ceil(nc / every) - 1) }, (_, i) => (i + 1) * every).filter(k => k < nc)
+    : every < 0 ? parseGapList(M.cleanAt).filter(k => k < nc) : [];
+  // rowGapsAt: module rows (counted from the low edge) after which a walkway gap runs across the table
+  const rowGapsAt = parseGapList(M.cleanRowsAt).filter(k => k < nr);
+  const td = { along, across, nr, nc, gx, gy: gx, every, cw, gapsAt, rowGapsAt };
+  td.Ls = nr * along + (nr - 1) * gx + rowGapsAt.length * (cw - gx); td.Wt = widthFor(td, nc);
+  return Object.assign(td, { D: td.Ls * Math.cos(tilt * D2R), H: td.Ls * Math.sin(tilt * D2R), area: nr * nc * along * across });
 }
-const widthFor = (td, nc) => nc * td.across + (nc - 1) * MOD_GAP;
+/** "2, 6" → [2, 6] (sorted, unique, positive whole numbers). */
+function parseGapList(txt) { return [...new Set(String(txt || '').split(/[^0-9]+/).map(Number).filter(k => k > 0))].sort((a, b) => a - b); }
+const nCleanGaps = (td, nc) => td.gapsAt.filter(k => k < nc).length;
+const widthFor = (td, nc) => nc * td.across + (nc - 1) * td.gx + nCleanGaps(td, nc) * (td.cw - td.gx);
+/** Distance from the table edge to the start of module column j (counting cleaning gaps before it). */
+/** Distance up the slope from the low edge to the start of module row r (counting row walkway gaps before it). */
+const rowY = (td, r) => r * (td.along + td.gy) + (td.rowGapsAt || []).filter(k => k <= r).length * (td.cw - td.gy);
+const colX = (td, j) => j * (td.across + td.gx) + td.gapsAt.filter(k => k <= j).length * (td.cw - td.gx);
 function surfaceY(S) { const it = IT[S.install.type]; return it.roof === 'ground' ? 0 : S.site.bldgH; }
 /** Height of the lowest module edge above the roof / ground surface. */
 function lowEdgeH(S) {
@@ -933,7 +969,11 @@ const isZone = o => o.type === 'zone';
 /** Clearance kept around an item (per item, else the global default). Keep-out zones default to 0. */
 const obstClr = (S, o) => (o.clr != null && o.clr !== '' && isFinite(o.clr)) ? +o.clr : isZone(o) ? 0 : S.A.shade.obstClear;
 /** An elevated (portal) structure may span over a low physical object unless the item forbids it. */
-const canSpan = (S, o) => !isZone(o) && o.span !== false && IT[S.install.type].frame === 'portal' && (o.h || 0) + 0.3 <= S.install.clearH;
+/** Clear height under the structure: elevated → clear height; other fixed-tilt frames → low module edge − structure depth. */
+function underClear(S) { const it = IT[S.install.type]; if (it.system !== 'frame') return 0; return it.frame === 'portal' ? S.install.clearH : Math.max(0, lowEdgeH(S) - S.A.stack); }
+/** A table may pass over a low physical object (≥ 0.3 m headroom) unless the item forbids it. Posts and braces are
+ *  then checked for clashes with the object (structureClashes). */
+const canSpan = (S, o) => !isZone(o) && o.span !== false && (o.h || 0) + 0.3 <= underClear(S);
 const unitKey = (row, col) => row + '-' + col;
 /** Opaque occluders: parapet walls and obstructions (axis-aligned boxes). Keep-out zones cast no shade. */
 function buildOccluders(S) {
@@ -980,6 +1020,17 @@ function rayBox(p, d, b) {
     if (ta > tb) { const q = ta; ta = tb; tb = q; }
     if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
     if (t0 > t1) return false;
+  }
+  return true;
+}
+/** Does the segment a→b pass through the box? (slab test on t ∈ [0, 1]) */
+function segBox(a, b, box) {
+  let t0 = 0, t1 = 1; const lo = [box.x0, box.y0, box.z0], hi = [box.x1, box.y1, box.z1];
+  for (let k = 0; k < 3; k++) {
+    const d = b[k] - a[k];
+    if (Math.abs(d) < 1e-12) { if (a[k] < lo[k] || a[k] > hi[k]) return false; continue; }
+    let ta = (lo[k] - a[k]) / d, tb = (hi[k] - a[k]) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; }
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false;
   }
   return true;
 }
@@ -1348,6 +1399,12 @@ function purlinCheck(ctx, sec, span, zf) {
   const Wd = ctx.cp.down * zf * ctx.pdL * t, Wu = Math.abs(ctx.cp.up) * zf * ctx.pdL * t;
   const env = lineEnvelope(ctx, DLn, LLn, Wd, Wu);
   const r = beamChecks(ctx, sec, m, env.wDown, env.wUp, env.wSvc, span, ctx.A.deflPurlin, 0);
+  // in-table walkway laid on the purlins: a person (point load) at mid-span on top of the dead load
+  if (ctx.S.module.cleanWalk && (ctx.td.gapsAt.length || ctx.td.rowGapsAt.length) && ctx.it.system !== 'flush') {
+    const Pp = ctx.A.catwalk.pointLoad ?? 1.0;
+    r.Mwalk = 1.5 * (DLn * span * span / 8 + Pp * span / 4); r.uW = r.Mwalk / r.Md; r.Pp = Pp;
+    r.util = Math.max(r.util, r.uW);
+  }
   return { ...r, ...env, DLn, LLn, Wd, Wu, trib: t };
 }
 function rafterCheck(ctx, purl, sec, s, zf) {
@@ -1372,21 +1429,37 @@ function compCapacity(ctx, sec, m, Lm, K) {
   return { lam, lamN, phi, fcd, Nd: sec.A * fcd / 1000, Td: sec.A * m.fy / A.gm0 / 1000, Md: sec.Zx * m.fy / A.gm0 / 1e6 };
 }
 
-/* ---------- 3.7 Frame statics (2-leg frame per table, rigid body) ---------- */
+/* ---------- 3.7 Frame statics (rafter on n legs per frame, rigid-body distribution) ----------
+ * Legs sit at slope positions s_i = c + i·a (i = 0 … n−1, front → rear). Vertical load is shared by continuous-beam
+ * weights (end 0.4, interior 1.1; equal shares for 2 legs) and the moment of the loads about the leg centroid is
+ * distributed linearly (R_i = V·w_i + M·(u_i − ū)/Σ(u_j − ū)²). For n = 2 this is exactly the two-leg lever rule. */
+function legLayout(ctx, pedH) {
+  const A = ctx.A, b = ctx.beta, n = ctx.ns || 2;
+  const legs = [];
+  for (let i = 0; i < n; i++) {
+    const s = ctx.c + i * ctx.a, u = s * Math.cos(b);
+    legs.push({ i, s, u, h: Math.max(0.15, ctx.h0 + s * Math.sin(b) - A.stack - pedH),
+      name: i === 0 ? 'Front leg' : i === n - 1 ? 'Rear leg' : `Leg ${i + 1}` });
+  }
+  const k = legs.map((_, i) => (n === 2 ? 1 : i === 0 || i === n - 1 ? 0.4 : 1.1)), sk = k.reduce((x, y) => x + y, 0);
+  legs.forEach((L, i) => { L.w = k[i] / sk; });
+  return legs;
+}
 function frameForces(ctx, s, purl, raf, colKgm, zf, pedH) {
-  const A = ctx.A, b = ctx.beta, Ls = ctx.Ls, c = ctx.c, h0 = ctx.h0;
+  const A = ctx.A, b = ctx.beta, Ls = ctx.Ls, h0 = ctx.h0;
   const qPurl = 2 * ctx.td.nr * purl.kgm * GRAV / 1000 / Ls;
   const G = (ctx.qMod + qPurl) * Ls * s + raf.kgm * GRAV / 1000 * (Ls + 0.1);
   const Q = ctx.LLs * Ls * Math.cos(b) * s;
   const Wd = ctx.cp.down * zf * ctx.pdT * Ls * s, Wu = Math.abs(ctx.cp.up) * zf * ctx.pdT * Ls * s;
-  const uf = c * Math.cos(b), ur = (Ls - c) * Math.cos(b), d = ur - uf;
-  const hf = Math.max(0.15, h0 + c * Math.sin(b) - A.stack - pedH), hr = Math.max(0.15, h0 + (Ls - c) * Math.sin(b) - A.stack - pedH);
-  const drag = ctx.portal ? A.cfMember * ctx.pdT * 0.1 * (hf + hr) : 0;   // wind on two columns, 100 mm nominal width
+  const legs = legLayout(ctx, pedH), n = legs.length;
+  const uf = legs[0].u, ur = legs[n - 1].u, d = ur - uf, hf = legs[0].h, hr = legs[n - 1].h;
+  const ubar = legs.reduce((x, L) => x + L.u, 0) / n, Iu = legs.reduce((x, L) => x + (L.u - ubar) ** 2, 0) || 1;
+  const drag = ctx.portal ? A.cfMember * ctx.pdT * 0.1 * legs.reduce((x, L) => x + L.h, 0) : 0;   // wind on the columns, 100 mm nominal width
   const e = A.eccRatio * Ls;
   const yAt = sc => h0 + sc * Math.sin(b);
-  const R = (Fv, FH, sc, yH) => { const Rr = ((sc * Math.cos(b) - uf) * Fv + yH * FH) / d; return [Fv - Rr, Rr]; };
+  const R = (Fv, FH, sc, yH) => { const M = Fv * (sc * Math.cos(b) - ubar) + yH * FH; return legs.map(L => Fv * L.w + M * (L.u - ubar) / Iu); };
   const legW = colKgm * GRAV / 1000;
-  const DL = R(G, 0, Ls / 2, 0); DL[0] += legW * hf; DL[1] += legW * hr;
+  const DL = R(G, 0, Ls / 2, 0).map((r, i) => r + legW * legs[i].h);
   const LL = R(Q, 0, Ls / 2, 0);
   const HD = Wd * Math.sin(b) + drag, HU = -(Wu * Math.sin(b) + drag);
   const WD = [Ls / 2 + e, Ls / 2 - e].map(sc => R(Wd * Math.cos(b), HD, sc, yAt(sc)));
@@ -1394,29 +1467,32 @@ function frameForces(ctx, s, purl, raf, colKgm, zf, pedH) {
   const HE = ctx.Ah * G;
   const EL = [1, -1].map(sg => R(0, sg * HE, Ls / 2, yAt(Ls / 2)));
   const fc = [];
+  const mk = (combo, wind, Rs, H) => fc.push({ combo, wind, R: Rs, Rf: Rs[0], Rr: Rs[n - 1], H });
   for (const cb of ctx.combos) {
-    const base = [cb.DL * DL[0] + cb.LL * LL[0], cb.DL * DL[1] + cb.LL * LL[1]];
+    const base = legs.map((_, i) => cb.DL * DL[i] + cb.LL * LL[i]);
     if (cb.WL > 0) {
-      WD.forEach((r, i) => fc.push({ combo:cb.name, wind:'Wind down ' + (i ? '(e−)' : '(e+)'), Rf: base[0] + cb.WL * r[0], Rr: base[1] + cb.WL * r[1], H: cb.WL * HD }));
-      WU.forEach((r, i) => fc.push({ combo:cb.name, wind:'Wind uplift ' + (i ? '(e−)' : '(e+)'), Rf: base[0] + cb.WL * r[0], Rr: base[1] + cb.WL * r[1], H: cb.WL * HU }));
+      WD.forEach((r, j) => mk(cb.name, 'Wind down ' + (j ? '(e−)' : '(e+)'), base.map((x, i) => x + cb.WL * r[i]), cb.WL * HD));
+      WU.forEach((r, j) => mk(cb.name, 'Wind uplift ' + (j ? '(e−)' : '(e+)'), base.map((x, i) => x + cb.WL * r[i]), cb.WL * HU));
     } else if (cb.EL > 0) {
-      EL.forEach((r, i) => fc.push({ combo:cb.name, wind: i ? 'EQ −' : 'EQ +', Rf: base[0] + cb.EL * r[0], Rr: base[1] + cb.EL * r[1], H: cb.EL * (i ? -HE : HE) }));
-    } else fc.push({ combo:cb.name, wind:'—', Rf: base[0], Rr: base[1], H: 0 });
+      EL.forEach((r, j) => mk(cb.name, j ? 'EQ −' : 'EQ +', base.map((x, i) => x + cb.EL * r[i]), cb.EL * (j ? -HE : HE)));
+    } else mk(cb.name, '—', base, 0);
   }
-  return { s, G, Q, Wd, Wu, uf, ur, d, hf, hr, drag, e, HD, HU, HE, ch:{ DL, LL, WD, WU, EL }, fc };
+  return { s, G, Q, Wd, Wu, legs, n, uf, ur, d, hf, hr, drag, e, HD, HU, HE, ch:{ DL, LL, WD, WU, EL }, fc };
 }
 /** Horizontal share between legs of a sway (portal) frame by lateral stiffness ∝ 1/h³ (fixed–fixed columns). */
-function legShares(F) { const kf = 1 / F.hf ** 3, kr = 1 / F.hr ** 3; return [kf / (kf + kr), kr / (kf + kr)]; }
+function legShares(F) { const k = F.legs.map(L => 1 / L.h ** 3), sk = k.reduce((x, y) => x + y, 0); return k.map(x => x / sk); }
 function columnCheck(ctx, F, sec, raf) {
-  const A = ctx.A, m = matOf(ctx, sec), ec = (sec.h + raf.h) / 2 / 1000;
+  const A = ctx.A, m = matOf(ctx, sec), ec = (sec.h + raf.h) / 2 / 1000, n = F.n;
   const K = ctx.portal ? A.Kportal : A.Kbraced, sh = legShares(F);
-  const legs = [{ name:'Front leg', h:F.hf, i:0 }, { name:'Rear leg', h:F.hr, i:1 }].map(L => {
-    if (ctx.sharedOnlyFront && L.i === 1) return null;
+  const legs = F.legs.map(L => {
+    if (ctx.sharedOnlyFront && L.i === n - 1) return null;
     const cap = compCapacity(ctx, sec, m, L.h, K);
     let worst = { u:0 };
     for (const f of F.fc) {
-      let N = L.i === 0 ? f.Rf : f.Rr;
-      if (!ctx.portal && L.i === 1) N += Math.sign(N || 1) * Math.abs(f.H) * F.hf / F.d;   // brace vertical component into rear leg (conservative)
+      let N = f.R[L.i];
+      // braced frame: one diagonal per bay, from the base of leg i to the top of leg i−1; the base of leg i also takes the
+      // diagonal's vertical component, so leg i = R_i ∓ V_b (taken conservatively as an increase)
+      if (!ctx.portal && L.i > 0) { const pv = F.legs[L.i - 1]; N += Math.sign(N || 1) * Math.abs(f.H) / (n - 1) * pv.h / (L.u - pv.u); }
       const Msway = ctx.portal ? Math.abs(f.H) * sh[L.i] * L.h / 2 : 0;
       const M = Math.abs(N) * ec + Msway;
       const u = N >= 0 ? N / cap.Nd + M / cap.Md : -N / cap.Td + M / cap.Md;
@@ -1429,18 +1505,23 @@ function columnCheck(ctx, F, sec, raf) {
       const dl = Hs * 1000 * Math.pow(L.h * 1000, 3) / (12 * m.E * sec.Ix), dAll = L.h * 1000 / A.swayLimit;
       sway = { Hs, dl, dAll, u: dl / dAll };
     }
-    return { ...L, cap, worst, uLam, sway, K, ec, util: Math.max(worst.u, uLam, sway ? sway.u : 0) };
+    return { name: L.name, i: L.i, h: L.h, cap, worst, uLam, sway, K, ec, util: Math.max(worst.u, uLam, sway ? sway.u : 0) };
   }).filter(Boolean);
   return { legs, util: Math.max(...legs.map(l => l.util)) };
 }
 function braceCheck(ctx, F, sec, nf) {
-  const A = ctx.A, m = matOf(ctx, sec), Hmax = Math.max(...F.fc.map(f => Math.abs(f.H)), 0.01);
+  const A = ctx.A, m = matOf(ctx, sec), Hmax = Math.max(...F.fc.map(f => Math.abs(f.H)), 0.01), n = F.n;
   const items = [];
   if (!ctx.portal) {
-    const Lb = Math.hypot(F.d, F.hf), N = Hmax * Lb / F.d;
-    items.push({ name:'Frame diagonal', N, L:Lb, comp:true, formula:`N = H·L_b/d = ${Hmax.toFixed(2)}×${Lb.toFixed(2)}/${F.d.toFixed(2)}` });
+    // one diagonal per bay sharing H; the longest diagonal governs buckling
+    let worst = null;
+    for (let i = 0; i + 1 < n; i++) {
+      const du = F.legs[i + 1].u - F.legs[i].u, Lb = Math.hypot(du, F.legs[i].h), N = Hmax / (n - 1) * Lb / du;
+      if (!worst || Lb > worst.L) worst = { N, L: Lb, du };
+    }
+    items.push({ name: n > 2 ? `Frame diagonals (${n - 1} bays)` : 'Frame diagonal', N: worst.N, L: worst.L, comp:true, formula:`N = (H/n_bays)·L_b/Δu = (${Hmax.toFixed(2)}/${n - 1})×${worst.L.toFixed(2)}/${worst.du.toFixed(2)}` });
   } else {
-    const sh = legShares(F), Mt = Math.max(Hmax * sh[0] * F.hf / 2, Hmax * sh[1] * F.hr / 2), ak = A.knee;
+    const sh = legShares(F), Mt = Math.max(...F.legs.map((L, i) => Hmax * sh[i] * L.h / 2)), ak = A.knee;
     const N = Mt / (ak * Math.cos(Math.PI / 4)), Lk = ak * Math.SQRT2;
     items.push({ name:'Knee brace', N, L:Lk, comp:true, formula:`N = M_top/(a·cos45°) = ${Mt.toFixed(2)}/(${ak}×0.707)` });
   }
@@ -1473,15 +1554,17 @@ function bromsLateral(soil, D, Lm, e) {
 }
 function foundationDesign(ctx, F, zf, zone) {
   const A = ctx.A, type = ctx.found, it = ctx.it;
-  const res = { type, zone, legs: [], checks: [], pedH: 0, util: 0, legKg: [0, 0] };
-  const sh = ctx.portal ? legShares(F) : [0.5, 1.0];
+  const n = F.n;
+  const res = { type, zone, legs: [], checks: [], pedH: 0, util: 0, legKg: new Array(n).fill(0) };
+  // horizontal per base: portal → by stiffness; braced → each bay diagonal lands H/(n−1) at the base behind it (front base half of that)
+  const sh = ctx.portal ? legShares(F) : F.legs.map((_, i) => (i === 0 ? 0.5 : 1) / (n - 1));
   const Hc = Math.max(Math.abs(F.HD), Math.abs(F.HU));
-  const legDefs = [{ name:'Front', i:0 }, { name:'Rear', i:1 }];
-  const legData = legDefs.map(L => {
+  const legData = F.legs.map(Lg => {
+    const L = { name: Lg.name.replace(' leg', '').replace('Leg', 'Leg'), i: Lg.i };
     const RDL = F.ch.DL[L.i];
     const TW = Math.max(0, ...F.ch.WU.map(r => -r[L.i]));           // characteristic wind uplift at this leg (wind alone)
     const H = Hc * sh[L.i];
-    const mult = ctx.ewRidge && L.i === 1 ? 2 : 1;                   // E-W ridge leg carries two tables
+    const mult = ctx.ewRidge && L.i === n - 1 ? 2 : 1;               // E-W ridge leg carries two tables
     return { ...L, RDL: RDL * mult, TW: TW * mult, H: H * mult };
   });
   const push = (leg, item, demand, cap, unit, u, formula) => { res.checks.push({ grp:'Foundation — ' + ZONE_NAMES[zone] + ' tables', item: (leg ? leg + ' base: ' : '') + item, demand, cap, unit, util:u, formula }); res.util = Math.max(res.util, u); };
@@ -1543,17 +1626,17 @@ function foundationDesign(ctx, F, zf, zone) {
     const Wb = Math.max(reqU, reqS, reqO, 0);
     const kg = Wb / GRAV * 1000, blocks = Math.ceil(kg / A.ballastBlock), kgUse = blocks * A.ballastBlock;
     const plan = ctx.Wt * ctx.Ls * Math.cos(b);
-    res.ballast = { kg: kgUse, blocks, perLeg: Math.ceil(blocks / (2 * nf)), kgm2: kgUse / plan, reqU, reqS, reqO, Wb };
+    res.ballast = { kg: kgUse, blocks, perLeg: Math.ceil(blocks / (n * nf)), kgm2: kgUse / plan, reqU, reqS, reqO, Wb };
     const cap = ctx.S.install.roofCap;
     push('', `ballast per table: ${blocks} blocks × ${A.ballastBlock} kg = ${kgUse} kg — ballast load vs roof capacity`, kgUse / plan, cap > 0 ? cap : null, 'kg/m²', cap > 0 ? (kgUse / plan) / cap : 0,
       `W_b = max[ uplift ${reqU.toFixed(1)}, sliding ${reqS.toFixed(1)}, overturning ${reqO.toFixed(1)} ] = ${Wb.toFixed(1)} kN (FoS ${A.fosUplift}/${A.fosSlide}/${A.fosOT}, μ = ${A.mu})`);
-    res.legKg = [kgUse / (2 * nf), kgUse / (2 * nf)];
+    res.legKg = new Array(n).fill(kgUse / (n * nf));
   } else if (type === 'pile') {
     const soil = A.soils.find(s => s.id === ctx.S.install.soil) || A.soils[1], D = ctx.S.install.pileD;
     for (const L of legData) {
       const Tn = Math.max(0, L.TW - L.RDL);
       const Lup = A.fosPile * Tn / (soil.fs * Math.PI * D);
-      const e = ctx.portal ? (L.i ? F.hr : F.hf) / 2 : 0;
+      const e = ctx.portal ? F.legs[L.i].h / 2 : 0;
       let Llat = 0.3; while (Llat < 6 && bromsLateral(soil, D, Llat, e) < A.fosPile * L.H) Llat += 0.05;
       const Lreq = Math.ceil(Math.max(A.pileMinL, Lup, Llat) * 10) / 10;
       L.pile = { D, Lup, Llat, Lreq, soil: soil.name };
@@ -1569,11 +1652,13 @@ function foundationDesign(ctx, F, zf, zone) {
     const Wu = Math.abs(ctx.cp.up) * zf * ctx.pdT * ctx.Ls * ctx.Wt, sc = ctx.Ls / 2 + F.e;
     const Mot = Wu * Math.cos(b) * (sc * Math.cos(b) - F.uf) + Wu * Math.sin(b) * (ctx.h0 + sc * Math.sin(b));
     let Mr = Gt * (ctx.Ls / 2 * Math.cos(b) - F.uf);
-    const rear = legData[1];
-    if (type === 'pedestal_dw' || type === 'pedestal_anch') Mr += nf * rear.ped.W * F.d;
-    if (type === 'pedestal_anch') Mr += nf * A.dowelsPerPed * A.anchTd * F.d;
-    if (type === 'chem_anchor') Mr += nf * A.anchPerBase * A.anchTd * F.d;
-    if (type === 'pedestal_dw') Mr += nf * A.boltsPerBase * 0 ; // bolts do not add to restoring beyond pedestal weight
+    // every base behind the front line restrains overturning with its lever arm (u_i − u_front)
+    for (const L of legData.slice(1)) {
+      const arm = F.legs[L.i].u - F.uf;
+      if (type === 'pedestal_dw' || type === 'pedestal_anch') Mr += nf * L.ped.W * arm;
+      if (type === 'pedestal_anch') Mr += nf * A.dowelsPerPed * A.anchTd * arm;
+      if (type === 'chem_anchor') Mr += nf * A.anchPerBase * A.anchTd * arm;
+    }
     if (type === 'ballast') Mr += res.ballast.Wb * F.d / 2;
     const fos = Mot > 0 ? Mr / Mot : 99;
     res.ot = { Mot, Mr, fos };
@@ -1587,7 +1672,7 @@ function makeCtx(S, P, L, W) {
   const A = S.A, it = IT[S.install.type], td = L.td, beta = L.tilt * D2R;
   const zones = ['interior', 'edge', 'corner'].filter(z => L.tables.some(t => t.zone === z)); if (!zones.length) zones.push('corner');
   const zGov = zones.includes('corner') ? 'corner' : zones.includes('edge') ? 'edge' : 'interior';
-  const Ls = td.Ls, c = A.cantRatio * Ls;
+  const Ls = td.Ls, c = A.cantRatio * Ls;   // two legs per rafter to start; designFrame tries more legs (setLegs)
   return { S, A, it, td, mat: A.mat[S.system.material] || A.mat.hdg, isAl: S.system.material === 'al', tilt: L.tilt, beta,
     cp: cpValues(S, L.tilt), zones, zGov, zfGov: zoneFactor(A, zGov), Ls, Wt: td.Wt, c, a: Ls - 2 * c, h0: L.h0,
     qMod: S.module.mass * GRAV / 1000 / (td.along * td.across), LLs: A.LL + (S.site.snowOn ? A.snowMu * S.site.snow : 0),
@@ -1598,6 +1683,8 @@ function designStructure(S, P, L, W) {
   const ctx = makeCtx(S, P, L, W);
   return ctx.it.system === 'flush' ? designFlush(ctx) : designFrame(ctx);
 }
+/** Rafter supports: n legs at equal spans a, cantilever c = cantRatio·Ls/(n−1) at each end (n = 2 → 0.15·Ls). */
+function setLegs(ctx, n) { ctx.ns = n; ctx.c = ctx.A.cantRatio * ctx.Ls / (n - 1); ctx.a = (ctx.Ls - 2 * ctx.c) / (n - 1); }
 function pedCostEstimate(ctx) {
   const C = ctx.S.cost, A = ctx.A;
   if (ctx.found === 'pedestal_dw' || ctx.found === 'pedestal_anch') return A.pedB * A.pedB * A.pedHmin * C.civilM3 + 600;
@@ -1623,17 +1710,19 @@ function designForSpacing(ctx, nf, s, ov) {
   const br = pickLightest(sectionList(ctx, 'brace'), sec => braceCheck(ctx, F, sec, nf));
   if (!br.sec) return null;
   // steel mass for a full table
-  const nr = ctx.td.nr, Wt = ctx.Wt, Ls = ctx.Ls;
-  const braceLen = ctx.portal ? 2 * ctx.A.knee * Math.SQRT2 : Math.hypot(F.d, F.hf);
-  const nb = nf >= 3 ? 2 : 1, Lx = Math.hypot(s, F.hr);
+  const nr = ctx.td.nr, Wt = ctx.Wt, Ls = ctx.Ls, n = F.n;
+  // portal: knee braces each side of every leg (one at each end leg); braced: one diagonal per bay
+  const braceLen = ctx.portal ? 2 * (n - 1) * ctx.A.knee * Math.SQRT2 : F.legs.slice(0, -1).reduce((x, L, i) => x + Math.hypot(F.legs[i + 1].u - L.u, L.h), 0);
+  const nb = nf >= 3 ? 2 : 1, Lx = Math.hypot(s, F.hr), xLines = ctx.portal ? 2 : 1;
   // E–W: ridge legs are shared by two back-to-back tables → half a rear leg per table
+  const colLen = F.legs.reduce((x, L, i) => x + L.h * (ctx.ew && i === n - 1 ? 0.5 : 1), 0);
   const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: nf * (Ls + 0.1) * raf.sec.kgm,
-    column: nf * (F.hf + F.hr * (ctx.ew ? 0.5 : 1)) * col.sec.kgm, brace: (nf * braceLen + nb * 2 * Lx) * br.sec.kgm };
+    column: nf * colLen * col.sec.kgm, brace: (nf * braceLen + xLines * nb * 2 * Lx) * br.sec.kgm };
   const steel = (kg.purlin + kg.rafter + kg.column + kg.brace) * (1 + ctx.A.miscPct / 100);
-  const legs = ctx.ew ? 1.5 * nf : 2 * nf;
+  const legs = ctx.ew ? (n - 0.5) * nf : n * nf;
   const cost = steel * ctx.S.cost.structKg + legs * pedCostEstimate(ctx) + (fnd.ballast ? fnd.ballast.kg * 6 : 0);
   const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util);
-  return { nf, s, ov, purl, raf, col, br, F, fnd, kg, steel, legs, cost, util };
+  return { nf, ns: ctx.ns, s, ov, purl, raf, col, br, F, fnd, kg, steel, legs, cost, util };
 }
 function designFrame(ctx) {
   const A = ctx.A, Wt = ctx.Wt;
@@ -1645,17 +1734,24 @@ function designFrame(ctx) {
   if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
   else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= 4.0) nfList.push(nf); }
   if (!nfList.length) nfList = [2];
+  // legs per rafter: user value, else try 2 … enough legs to keep the rafter span near 1.8 m (E–W tents keep 2)
+  const userNs = Math.round(+ctx.S.system.legs || 0);
+  const nsMax = Math.min(6, Math.max(2, Math.ceil(ctx.Ls * 0.7 / 1.8) + 1));
+  const nsList = ctx.ew ? [2] : userNs >= 2 ? [Math.min(userNs, 8)] : Array.from({ length: nsMax - 1 }, (_, i) => i + 2);
   const trials = [];
   let best = null;
-  for (const nf of nfList) {
-    const s = span0 / (nf - 1), r = designForSpacing(ctx, nf, s, ov);
-    if (!r) continue;
-    trials.push({ nf, s, util: r.util, steel: r.steel, cost: r.cost, purl: r.purl.sec.name, raf: r.raf.sec.name, col: r.col.sec.name, br: r.br.sec.name });
-    const feas = r.util <= 1;
-    if (!best || (feas && (!best.feas || r.cost < best.r.cost)) || (!feas && !best.feas && r.util < best.r.util)) best = { r, feas };
+  for (const ns of nsList) {
+    setLegs(ctx, ns);
+    for (const nf of nfList) {
+      const s = span0 / (nf - 1), r = designForSpacing(ctx, nf, s, ov);
+      if (!r) continue;
+      trials.push({ ns, nf, s, util: r.util, steel: r.steel, cost: r.cost, purl: r.purl.sec.name, raf: r.raf.sec.name, col: r.col.sec.name, br: r.br.sec.name });
+      const feas = r.util <= 1;
+      if (!best || (feas && (!best.feas || r.cost < best.r.cost)) || (!feas && !best.feas && r.util < best.r.util)) best = { r, feas };
+    }
   }
   if (!best) return null;
-  const r = best.r; ctx.nfCur = r.nf;
+  const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.nf;
   // per-zone evaluation with the chosen sections (for heat-map, foundations and reporting)
   const zoneRes = {};
   for (const z of ctx.zones) {
@@ -1674,7 +1770,7 @@ function designFrame(ctx) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   return { system:'frame', portal:ctx.portal, ctx, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec },
-    nf:r.nf, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    nf:r.nf, ns:r.ns, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
     maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs };
 }
 function buildFrameChecks(ctx, r, g, zoneRes) {
@@ -1685,10 +1781,12 @@ function buildFrameChecks(ctx, r, g, zoneRes) {
     `w = ${p.wDown.toFixed(3)} kN/m (trib. ${p.trib.toFixed(3)} m, ${zn} zone)\nM = w·L²/8 = ${p.wDown.toFixed(3)}×${r.s.toFixed(2)}²/8 = ${p.Mdn.toFixed(3)} kNm\nM_d = f_y·Z/γ_m0 = ${p.fy}×${ps.Zx}/${A.gm0}/10⁶ = ${p.Md.toFixed(3)} kNm`);
   P('Purlin / rail', `Bending — uplift (${p.govU || '0.9DL+1.5WL'})`, ps, p.Mup, p.MdU, 'kNm', p.Mup / p.MdU,
     `w_up = 1.5·W_u − 0.9·DL = 1.5×${p.Wu.toFixed(3)} − 0.9×${p.DLn.toFixed(3)} = ${p.wUp.toFixed(3)} kN/m\nM = ${p.Mup.toFixed(3)} kNm;  M_d,LT = χ_LT·M_d = ${A.chiLT}×${p.Md.toFixed(3)} = ${p.MdU.toFixed(3)} kNm`);
+  if (p.Mwalk) P('Purlin / rail', `Bending — person on in-table walkway (${p.Pp} kN)`, ps, p.Mwalk, p.Md, 'kNm', p.uW,
+    `M = 1.5·(DL·s²/8 + P·s/4) = 1.5×(${p.DLn.toFixed(3)}×${r.s.toFixed(2)}²/8 + ${p.Pp}×${r.s.toFixed(2)}/4) = ${p.Mwalk.toFixed(3)} kNm; M_d = ${p.Md.toFixed(3)} kNm`);
   P('Purlin / rail', 'Shear', ps, p.V, p.Vd, 'kN', p.uV, `V = w·L/2 = ${p.V.toFixed(2)} kN;  V_d = A_v·f_y/(√3·γ_m0) = ${ps.Av}×${p.fy}/(1.732×${A.gm0})/1000 = ${p.Vd.toFixed(2)} kN`);
   P('Purlin / rail', `Deflection (L/${A.deflPurlin})`, ps, p.delta, p.dAll, 'mm', p.uD, `δ = 5·w·L⁴/(384·E·I) = 5×${p.wSvc.toFixed(3)}×${(r.s * 1000).toFixed(0)}⁴/(384×${p.E}×${ps.Ix}) = ${p.delta.toFixed(1)} mm ≤ ${p.dAll.toFixed(1)} mm (service DL+WL)`);
   P('Rafter', 'Bending + axial (N/N_d + M/M_d)', rs, rf.uNM, 1, '—', rf.uNM,
-    `w = max(${rf.wDown.toFixed(2)}, ${rf.wUp.toFixed(2)}) kN/m (frame spacing ${r.s.toFixed(2)} m)\nM = max(w·a²/8, w·c²/2), a = ${ctx.a.toFixed(2)} m, c = ${ctx.c.toFixed(2)} m → ${Math.max(rf.Mdn, rf.Mup).toFixed(2)} kNm; M_d = ${rf.Md.toFixed(2)} (uplift ${rf.MdU.toFixed(2)}) kNm\nN = ${rf.N.toFixed(2)} kN, N_d = ${rf.Nd.toFixed(1)} kN → ${rf.uNM.toFixed(2)}`);
+    `w = max(${rf.wDown.toFixed(2)}, ${rf.wUp.toFixed(2)}) kN/m (frame spacing ${r.s.toFixed(2)} m, ${r.ns} legs per rafter)\nM = max(w·a²/8, w·c²/2) [span between legs a, simply supported — conservative for a continuous rafter], a = ${ctx.a.toFixed(2)} m, c = ${ctx.c.toFixed(2)} m → ${Math.max(rf.Mdn, rf.Mup).toFixed(2)} kNm; M_d = ${rf.Md.toFixed(2)} (uplift ${rf.MdU.toFixed(2)}) kNm\nN = ${rf.N.toFixed(2)} kN, N_d = ${rf.Nd.toFixed(1)} kN → ${rf.uNM.toFixed(2)}`);
   P('Rafter', 'Shear', rs, rf.V, rf.Vd, 'kN', rf.uV, `V = ${rf.V.toFixed(2)} kN; V_d = ${rf.Vd.toFixed(2)} kN`);
   P('Rafter', `Deflection (a/${A.deflRafter})`, rs, rf.delta, rf.dAll, 'mm', rf.uD, `δ = 5·w·a⁴/(384·E·I) = ${rf.delta.toFixed(1)} mm ≤ ${rf.dAll.toFixed(1)} mm`);
   for (const L of g.col.legs) {
@@ -1913,20 +2011,51 @@ function optimumTilt(S) {
 
 /* ---------- 3.11 Table member geometry (shared by BOM and 3D) ---------- */
 function tableMembers(R, t) {
-  const st = R.struct, td = R.layout.td, S = R.S, A = S.A, out = { members: [], supports: [], modules: [] };
+  const st = R.struct, td = R.layout.td, S = R.S, A = S.A, out = { members: [], supports: [], modules: [], walks: [] };
   if (!st) return out;
   const Wt = vlen(t.u), Ls = vlen(t.v), eu = mul(t.u, 1 / Wt), ev = mul(t.v, 1 / Ls), en = t.n;
   const P = (x, s, off) => add(add(add(t.O, mul(eu, x)), mul(ev, s)), mul(en, off));
   const zu = st.zoneRes[t.zone] ? st.zoneRes[t.zone].util : {};
   const thick = S.module.T / 1000;
   for (let r = 0; r < t.nr; r++) for (let j = 0; j < t.nc; j++)
-    out.modules.push({ c: P(j * (td.across + MOD_GAP) + td.across / 2, r * (td.along + MOD_GAP) + td.along / 2, thick / 2), eu, ev, en, w: td.across, l: td.along, t: thick, table: t.id });
+    out.modules.push({ c: P(colX(td, j) + td.across / 2, rowY(td, r) + td.along / 2, thick / 2), eu, ev, en, w: td.across, l: td.along, t: thick, table: t.id });
+  // walkway openings above lift / access rooms: the room's centre square (hatch size) in table coordinates
+  out.openings = []; out.accessLadders = [];
+  const evh = norm([ev[0], 0, ev[2]]), cosb = Math.hypot(ev[0], ev[2]) || 1;
+  const toLocal2 = (x, z) => { const d = [x - t.O[0], 0, z - t.O[2]]; return [dot(d, eu), dot(d, evh) / cosb]; };
+  const holes = (S.install.obstacles || []).filter(o => o.type === 'lift' && o.hatch !== false && o.h > 0).map(o => {
+    const b = obstBox(S, o), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hl = Math.max(0.5, +o.hatchL || 0.8) / 2;
+    const pts = [[cx - hl, cz - hl], [cx + hl, cz - hl], [cx - hl, cz + hl], [cx + hl, cz + hl]].map(p => toLocal2(...p));
+    return { o, cx, cz, x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), s0: Math.min(...pts.map(p => p[1])), s1: Math.max(...pts.map(p => p[1])) };
+  });
+  /** Add a walkway strip (table-local x0..x1 along the row, s0..s1 up the slope), leaving out any opening. */
+  const addWalk = (x0, x1, s0, s1) => {
+    let pieces = [[x0, x1, s0, s1]];
+    for (const h of holes) pieces = pieces.flatMap(([a, b, c, d]) => {
+      if (h.x1 <= a || h.x0 >= b || h.s1 <= c || h.s0 >= d) return [[a, b, c, d]];
+      const ox0 = Math.max(a, h.x0), ox1 = Math.min(b, h.x1), os0 = Math.max(c, h.s0), os1 = Math.min(d, h.s1);
+      out.openings.push({ x0: ox0, x1: ox1, s0: os0, s1: os1, o: h.o, area: (ox1 - ox0) * (os1 - os0) });
+      // ladder from the room's roof up through the opening, 1 m above the walkway
+      const mid = P((ox0 + ox1) / 2, (os0 + os1) / 2, 0);
+      if (!out.accessLadders.some(l => l.name === h.o.name)) out.accessLadders.push({ x: h.cx, z: h.cz, y0: R.layout.y0 + h.o.h, y1: mid[1] + 1.0, alongX: b - a < d - c, name: h.o.name });
+      return (d - c > b - a ? [[a, b, c, os0], [a, b, os1, d]] : [[a, ox0, c, d], [ox1, b, c, d]]).filter(p => p[1] - p[0] > 0.05 && p[3] - p[2] > 0.05);
+    });
+    for (const [a, b, c, d] of pieces) out.walks.push({ c: P((a + b) / 2, (c + d) / 2, 0.012), eu, ev, en, w: b - a, l: d - c, table: t.id });
+  };
+  // in-table cleaning gaps: a grating strip laid on the purlins, running up the slope
+  if (S.module.cleanWalk) for (const k of td.gapsAt.filter(k => k < t.nc)) {
+    const a = colX(td, k - 1) + td.across, b = colX(td, k);
+    addWalk(a + 0.01, b - 0.01, 0, Ls);
+  }
+  // walkway across the table between module rows: grating along the row on two bearer purlins at the gap edges
+  const rowGaps = (td.rowGapsAt || []).map(k => [rowY(td, k - 1) + td.along, rowY(td, k)]);
+  if (S.module.cleanWalk) for (const [a, b] of rowGaps) addWalk(0, Wt, a + 0.01, b - 0.01);
   const y0 = R.layout.y0;
   const sec = st.sections, hp = sec.purlin.h / 1000;
   const M = (role, s, a, b, extra) => out.members.push({ role, sec: s, a, b, len: vlen(sub(b, a)), util: zu[role] ?? zu.purlin ?? 0, table: t.id, zone: t.zone, ...extra });
   if (st.system === 'flush') {
     for (let j = 0; j < t.nc; j++) for (const q of [0.25, 0.75]) {
-      const x = j * (td.across + MOD_GAP) + q * td.across;
+      const x = colX(td, j) + q * td.across;
       M('purlin', sec.purlin, P(x, -0.05, -hp / 2), P(x, Ls + 0.05, -hp / 2), { up: en });
       for (let k = 0; k < st.fixPerRail; k++) {
         const s = Math.min(Ls, k * st.span + 0.1);
@@ -1937,42 +2066,47 @@ function tableMembers(R, t) {
   }
   const hr = sec.rafter.h / 1000, ov = Math.min(st.ov, Wt / 6), nf = Math.max(2, Math.round((Wt - 2 * ov) / st.s) + 1);
   for (let r = 0; r < t.nr; r++) for (const q of [0.25, 0.75]) {
-    const s = r * (td.along + MOD_GAP) + q * td.along;
+    const s = rowY(td, r) + q * td.along;
     M('purlin', sec.purlin, P(-0.03, s, -hp / 2), P(Wt + 0.03, s, -hp / 2), { up: en });
   }
-  const c = A.cantRatio * Ls, f = st.found[t.zone] || st.found[st.zGov], pedH = f ? f.pedH : 0;
+  if (S.module.cleanWalk) for (const [a, b] of rowGaps) for (const s of [a + 0.06, b - 0.06])
+    M('purlin', sec.purlin, P(-0.03, s, -hp / 2), P(Wt + 0.03, s, -hp / 2), { up: en, bearer: true });   // walkway bearers
+  // legs per rafter: n supports at slope positions c + i·a (same rule as the statics)
+  const n = st.ns || 2, c = A.cantRatio * Ls / (n - 1), aSp = (Ls - 2 * c) / (n - 1);
+  const f = st.found[t.zone] || st.found[st.zGov], pedH = f ? f.pedH : 0;
+  const shared = i => t.sharedRear && i === n - 1;             // E–W ridge leg belongs to the neighbouring table
   const tops = [], bases = [];
-  for (let i = 0; i < nf; i++) {
-    const x = ov + i * (Wt - 2 * ov) / (nf - 1);
+  for (let k = 0; k < nf; k++) {
+    const x = ov + k * (Wt - 2 * ov) / (nf - 1);
     M('rafter', sec.rafter, P(x, -0.05, -(hp + hr / 2)), P(x, Ls + 0.05, -(hp + hr / 2)), { up: en });
-    const tf = P(x, c, -(hp + hr)), tr = P(x, Ls - c, -(hp + hr));
-    const bf = [tf[0], y0 + pedH, tf[2]], br = [tr[0], y0 + pedH, tr[2]];
-    tops.push([tf, tr]); bases.push([bf, br]);
-    M('column', sec.column, bf, tf, { leg: 'front', up: ev });
-    if (!t.sharedRear) M('column', sec.column, br, tr, { leg: 'rear', up: ev });
+    const tp = [], bp = [];
+    for (let i = 0; i < n; i++) { const top = P(x, c + i * aSp, -(hp + hr)); tp.push(top); bp.push([top[0], y0 + pedH, top[2]]); }
+    tops.push(tp); bases.push(bp);
+    for (let i = 0; i < n; i++) if (!shared(i)) M('column', sec.column, bp[i], tp[i], { leg: i === 0 ? 'front' : i === n - 1 ? 'rear' : 'mid', up: ev });
     if (st.portal) {
+      // knee braces from each leg toward its neighbours
       const ak = A.knee;
-      for (const [tp, other] of [[tf, tr], [tr, tf]]) {
-        if (t.sharedRear && tp === tr) continue;
-        const dir = norm(sub(other, tp)), p1 = [tp[0], tp[1] - ak, tp[2]], p2 = add(tp, mul(dir, ak));
+      for (let i = 0; i < n; i++) for (const j of [i - 1, i + 1]) {
+        if (j < 0 || j >= n || shared(i)) continue;
+        const dir = norm(sub(tp[j], tp[i])), p1 = [tp[i][0], tp[i][1] - ak, tp[i][2]], p2 = add(tp[i], mul(dir, ak));
         M('brace', sec.brace, p1, p2, { up: [0, 1, 0] });
       }
-    } else M('brace', sec.brace, br, tf, { up: [0, 1, 0] });
-    for (const [k, bp] of [[0, bf], [1, br]]) {
-      if (k === 1 && t.sharedRear) continue;
-      const leg = f && f.legs[k];
-      if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) out.supports.push({ kind: 'pedestal', pos: [bp[0], y0, bp[2]], size: [leg.ped.B, leg.ped.h, leg.ped.B], util: zu.found || 0, table: t.id, kg: leg.ped.kg });
-      else if (f && f.type === 'ballast') out.supports.push({ kind: 'ballast', pos: [bp[0], y0, bp[2]], size: [0.5, 0.15, 0.4], blocks: f.ballast.perLeg, util: zu.found || 0, table: t.id });
-      else if (f && f.type === 'pile') out.supports.push({ kind: 'pile', pos: [bp[0], y0, bp[2]], size: [leg.pile.D, leg.pile.Lreq, leg.pile.D], util: zu.found || 0, table: t.id });
-      out.supports.push({ kind: 'plate', pos: [bp[0], y0 + pedH, bp[2]], size: [0.2, 0.01, 0.2], table: t.id });
+    } else for (let i = 0; i + 1 < n; i++) M('brace', sec.brace, bp[i + 1], tp[i], { up: [0, 1, 0] });   // one diagonal per bay
+    for (let i = 0; i < n; i++) {
+      if (shared(i)) continue;
+      const leg = f && (f.legs[i] || f.legs[f.legs.length - 1]), b0 = bp[i];
+      if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) out.supports.push({ kind: 'pedestal', pos: [b0[0], y0, b0[2]], size: [leg.ped.B, leg.ped.h, leg.ped.B], util: zu.found || 0, table: t.id, kg: leg.ped.kg });
+      else if (f && f.type === 'ballast') out.supports.push({ kind: 'ballast', pos: [b0[0], y0, b0[2]], size: [0.5, 0.15, 0.4], blocks: f.ballast.perLeg, util: zu.found || 0, table: t.id });
+      else if (f && f.type === 'pile') out.supports.push({ kind: 'pile', pos: [b0[0], y0, b0[2]], size: [leg.pile.D, leg.pile.Lreq, leg.pile.D], util: zu.found || 0, table: t.id });
+      out.supports.push({ kind: 'plate', pos: [b0[0], y0 + pedH, b0[2]], size: [0.2, 0.01, 0.2], table: t.id });
     }
   }
-  // longitudinal X-bracing in the end bays between rear (and for elevated, front) legs
+  // longitudinal X-bracing in the end bays between the rear legs (elevated: front and rear legs)
   if (nf >= 2) {
     const bays = nf >= 3 ? [0, nf - 2] : [0];
-    const lines = st.portal ? [0, 1] : [1];
+    const lines = st.portal ? [0, n - 1] : [n - 1];
     for (const bi of bays) for (const li of lines) {
-      if (li === 1 && t.sharedRear) continue;
+      if (shared(li)) continue;
       const b1 = bases[bi][li], b2 = bases[bi + 1][li], t1 = tops[bi][li], t2 = tops[bi + 1][li];
       const lift = (p, d) => [p[0], p[1] - d, p[2]];
       M('brace', sec.brace, b1, lift(t2, 0.05), { up: [0, 1, 0], xb: true });
@@ -1988,8 +2122,10 @@ function computeBOM(R) {
   if (!L.tables.length) return { rows, steelKg: 0, alKg: 0, concreteM3: 0, ballastKg: 0, walkKg: 0, walkArea: 0, walkCost: 0 };
   rows.push({ cat:'Modules', item:`PV module ${S.module.Wp} Wp (${S.module.L}×${S.module.W}×${S.module.T} mm)`, spec: S.module.bifacial ? 'Bifacial' : 'Monofacial', qty: L.nModules, unit:'no.', kg: L.nModules * S.module.mass });
   const agg = {}; let nMid = 0, nEnd = 0, bolts = 0, plates = 0, ped = {}, piles = {}, feet = 0, ballastBlocks = 0, anchors = 0, dowels = 0, fbolts = 0;
+  let openArea = 0, nOpen = 0, nAccess = 0;
   for (const t of L.tables) {
     const g = tableMembers(R, t);
+    openArea += (g.openings || []).reduce((a, o) => a + o.area, 0); nOpen += (g.openings || []).length; nAccess += (g.accessLadders || []).length;
     for (const m of g.members) {
       const key = m.role + '|' + m.sec.id;
       agg[key] = agg[key] || { role: m.role, sec: m.sec, len: 0, n: 0 };
@@ -2061,6 +2197,20 @@ function computeBOM(R) {
       rows.push({ cat:'Walkways', item: `${WT.name} — ${byKind[k]}`, spec: wt === 'clear' ? 'marked, kept free of equipment' : `${WT.kg} kg/m² · ${L.walkways.filter(w => w.kind === k).length} strip(s), width ${S.install.walkway} m (rows/positions)`, qty: +a.toFixed(1), unit:'m²', kg: a * WT.kg });
     }
     walkKg = walkArea * WT.kg; walkCost = walkArea * WT.rate;
+  }
+  if (S.module.cleanWalk && (L.td.gapsAt.length || L.td.rowGapsAt.length)) {
+    const DK = A.walkTypes[(S.layout.cat && S.layout.cat.deck) || 'gi'] || A.walkTypes.gi, td = L.td, w = td.cw - 0.02;
+    const nUp = L.tables.reduce((a, t) => a + nCleanGaps(td, t.nc), 0), nAcross = L.tables.length * td.rowGapsAt.length;
+    const upArea = nUp * w * td.Ls;
+    // across-the-table strips, less the crossings already counted with the up-slope strips
+    const acrossArea = L.tables.reduce((a, t) => a + td.rowGapsAt.length * w * (vlen(t.u) - nCleanGaps(td, t.nc) * w), 0);
+    // openings above lift / access rooms are left out of the grating
+    const area = Math.max(0, upArea + acrossArea - openArea);
+    if (upArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway up the slope — ${DK.name.split(',')[0]} on the purlins`, spec:`${nUp} gap(s) × ${td.cw} m wide (no extra frames)`, qty:+upArea.toFixed(1), unit:'m²', kg: upArea * DK.kg });
+    if (acrossArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway between module rows — ${DK.name.split(',')[0]} on bearer purlins`, spec:`${nAcross} gap(s) × ${td.cw} m wide, after row ${td.rowGapsAt.join(', ')} (2 bearer purlins each, in the purlin quantity)`, qty:+acrossArea.toFixed(1), unit:'m²', kg: acrossArea * DK.kg });
+    walkKg += area * DK.kg; walkCost += area * DK.rate; walkArea += area;
+    if (nOpen) rows.push({ cat:'Walkways', item:'Walkway access opening — trimmer frame + hinged lockable hatch cover', spec:`above the lift / access room, ${nOpen} no., ${openArea.toFixed(2)} m² left out of the grating`, qty: nOpen, unit:'no.', kg: nOpen * 12 });
+    if (nAccess) rows.push({ cat:'Walkways', item:'Access ladder: room roof → walkway opening', spec:'fixed, with grab rails 1 m above the walkway', qty: nAccess, unit:'no.', kg: nAccess * 18 });
   }
   if (S.cost.earthing) {
     const per = (L.bounds ? 2 * ((L.bounds.xmax - L.bounds.xmin) + (L.bounds.zmax - L.bounds.zmin || 0)) : 30) + 20;
@@ -2144,12 +2294,35 @@ function compute(S, opts = {}) {
   const found = R.bom.rows.filter(r => r.cat === 'Foundations' && r.kg).reduce((a, r) => a + r.kg, 0);
   R.loads = { modKg, structKg, foundKg: found, walkKg: R.bom.walkKg || 0, totalKg: modKg + structKg + found + (R.bom.walkKg || 0), perM2: L.footprint > 0 ? (modKg + structKg + found) / L.footprint : 0, kgPerKWp: R.kWp ? structKg / R.kWp : 0 };
   R.maxUtil = R.struct ? R.struct.maxUtil : 0;
+  R.clashes = structureClashes(S, R);
   validate(S, R);
   // Overall status: checks > 100 % or blocking warnings → fail; other warnings → warn. Checks at 90–100 % are
   // expected for auto-sized (lightest passing) members and are shown as "Marginal" per check, not overall.
   R.status = !L.tables.length ? 'fail' : R.maxUtil > 1 || R.warnings.some(w => w.level === 'fail') ? 'fail' : R.warnings.some(w => w.level === 'warn') ? 'warn' : 'ok';
   if (!opts.lite) R.recs = buildRecs(S, R);
   return R;
+}
+/** Posts, braces and pedestals of tables that pass over a low object must not run into it. */
+function structureClashes(S, R) {
+  const L = R.layout, out = [];
+  if (!R.struct || R.struct.system !== 'frame') return out;
+  const obs = (S.install.obstacles || []).filter(o => !isZone(o) && canSpan(S, o));
+  if (!obs.length) return out;
+  for (const t of L.tables) {
+    let g = null;
+    for (const o of obs) {
+      const b = obstBox(S, o);
+      if (t.fp.x1 < b.x0 || t.fp.x0 > b.x1 || t.fp.z1 < b.z0 || t.fp.z0 > b.z1) continue;
+      g = g || tableMembers(R, t);
+      const box = { x0: b.x0 - 0.03, x1: b.x1 + 0.03, z0: b.z0 - 0.03, z1: b.z1 + 0.03, y0: L.y0, y1: L.y0 + o.h + 0.05 };
+      for (const m of g.members) if ((m.role === 'column' || m.role === 'brace') && segBox(m.a, m.b, box))
+        out.push({ table: t.id, obst: o.name, what: m.role === 'column' ? 'post' : m.xb ? 'longitudinal X-brace' : R.struct.portal ? 'knee brace' : 'frame diagonal brace', at: m.a });
+      for (const sp of g.supports) if (sp.kind === 'pedestal' || sp.kind === 'ballast' || sp.kind === 'pile') {
+        const hw = sp.size[0] / 2; if (sp.pos[0] + hw > box.x0 && sp.pos[0] - hw < box.x1 && sp.pos[2] + hw > box.z0 && sp.pos[2] - hw < box.z1) out.push({ table: t.id, obst: o.name, what: sp.kind, at: sp.pos });
+      }
+    }
+  }
+  return out;
 }
 function validate(S, R) {
   const W = R.warnings, I = S.install, it = R.it, L = R.layout;
@@ -2164,6 +2337,10 @@ function validate(S, R) {
   if (S.site.lat < 6 || S.site.lat > 37 || S.site.lon < 68 || S.site.lon > 98) w('warn', 'Latitude/longitude outside India — check the site coordinates.');
   if (it.system === 'flush' && (I.roofPitch < 3 || I.roofPitch > 45)) w('warn', `Roof pitch ${I.roofPitch}° outside the usual 3–45° range.`);
   if (R.wind.gov === 'override') w('warn', `Client/tender wind speed ${S.site.vOverride} km/h governs over the IS 875 value (${(R.wind.Vz * 3.6).toFixed(0)} km/h).`);
+  if (R.clashes && R.clashes.length) {
+    const by = {}; for (const c of R.clashes) (by[c.obst] = by[c.obst] || new Set()).add(c.what);
+    for (const [o, set] of Object.entries(by)) w('warn', `${o} clashes with the structure: ${[...set].join(', ')} pass(es) through it. Move it between rafters / legs, or change the bracing there (see Recommendations).`);
+  }
   if (R.struct && R.struct.maxUtil > 1) w('fail', `${R.struct.checks.filter(c => c.util > 1).length} structural / foundation check(s) fail — see Structural tab and Recommendations.`);
   if (S.module.nr * S.module.nc > 40) w('warn', 'Very large table (> 40 modules) — consider splitting for thermal expansion and handling.');
 }
@@ -2262,7 +2439,31 @@ function buildRecs(S, R) {
     const rowLen = Math.max(0, ...[...new Set(L.tables.map(t => t.row))].map(r => { const ts = L.tables.filter(t => t.row === r); return Math.max(...ts.map(t => t.fp.x1)) - Math.min(...ts.map(t => t.fp.x0)); }));
     if (it.system === 'frame' && LY.colWalk === 0 && rowLen > 12)
       add('Optional', 'O&M', 'Long rows without cross walkways', `The longest row is ${rowLen.toFixed(1)} m with no cross walkway. A walkway every 2–3 table positions shortens the walk to any module and to the cleaning water point.`, 'Set “Cross walkway after every N table positions” to 2 or 3');
-    const CW = R.catwalk;
+    const tablesPerRow = Math.max(0, ...[...new Set(L.tables.map(t => t.row))].map(r => L.tables.filter(t => t.row === r).length));
+  if (it.system === 'frame' && I.tableGap >= 0.5 && tablesPerRow > 1)
+    add('Recommended', 'Structure', `Join tables instead of a ${I.tableGap} m gap between them`, `Every separate table needs its own frames and legs. Make one longer table per row (more module columns) and use “Cleaning gap inside the table” for walking space — the purlins run across the gap, so it needs no extra frames.`, `Up to ${(tablesPerRow - 1) * L.tables.length / tablesPerRow * 2} fewer frames, and more modules per row`);
+  if (S.module.cleanWalk && L.td.gapsAt.length && it.system === 'frame' && L.tilt > 15)   // up-slope walkways only; across-slope ones are level along their length
+    add('Recommended', 'Safety', `In-table walkways are steep at ${L.tilt.toFixed(0)}°`, 'Walking on a grating that slopes more than about 15° is unsafe. Add step battens / anti-slip treads, or reduce the tilt.', '');
+  if (R.clashes && R.clashes.length) {
+    const st = R.struct, t0 = L.tables[0], Wt0 = vlen(t0.u), ov = Math.min(st.ov, Wt0 / 6), nfT = Math.max(2, Math.round((Wt0 - 2 * ov) / st.s) + 1);
+    const rafterX = Array.from({ length: nfT }, (_, k) => t0.fp.x0 + ov + k * (Wt0 - 2 * ov) / (nfT - 1));
+    for (const o of [...new Set(R.clashes.map(c => c.obst))]) {
+      const ob = I.obstacles.find(x => x.name === o), b = obstBox(S, ob), cx = (b.x0 + b.x1) / 2, half = ob.w / 2 + 0.1;
+      // nearest centre position where the object fits between two rafter lines (E–W move)
+      let best = null;
+      for (let k = 0; k + 1 < rafterX.length; k++) { const lo = rafterX[k] + half, hi = rafterX[k + 1] - half; if (lo > hi) continue; const x = clamp(cx, lo, hi); if (!best || Math.abs(x - cx) < Math.abs(best - cx)) best = x; }
+      const what = [...new Set(R.clashes.filter(c => c.obst === o).map(c => c.what))].join(', ');
+      add('Critical', 'Structure', `${o}: the ${what} of the structure run(s) through it`,
+        `Rafter lines are at ${rafterX.map(x => (x + I.roofL / 2).toFixed(2)).join(', ')} m from the west edge. Options: move the room so it sits between two rafter lines; replace the diagonal brace in that bay with knee braces (portal action); or change the number of rafters / legs per rafter.`,
+        best != null ? `Move it ${(best - cx >= 0 ? 'east' : 'west')} by ${Math.abs(best - cx).toFixed(2)} m (centre ${(best + I.roofL / 2).toFixed(2)} m from the west edge)` : `It is wider than the space between rafters (${(rafterX[1] - rafterX[0]).toFixed(2)} m)`);
+    }
+  }
+  if (I.obstacles.some(o => o.type === 'lift' && o.hatch !== false)) {
+    const opened = L.tables.some(t => (tableMembers(R, t).openings || []).length);
+    if (opened) add('Recommended', 'Safety', 'Guard the walkway access opening', 'Fit a hinged, lockable hatch cover (or a removable chain / guard rail on the open sides) and grab rails 1 m above the walkway at the ladder. Close the hatch while people work on the walkways.', '');
+    else add('Recommended', 'Layout', 'The access opening is not under a walkway', 'No in-table walkway passes over the lift / access room, so no opening was made. Move the room under a walkway, or add a walkway (between rows or a cleaning gap) above it.', '');
+  }
+  const CW = R.catwalk;
   if (it.frame === 'portal' && LY.walkType !== 'catwalk' && L.tables.length)
     add('Recommended', 'O&M', 'Elevated array: add raised catwalks for cleaning', `Modules start ${L.h0.toFixed(1)} m above the roof and run ${L.td.Ls.toFixed(1)} m up the slope, beyond reach from the roof. Choose “Raised catwalk” as the walkway build-up and add front / rear edge walkways or row walkways.`, `Deck ≈ ${(L.h0 - S.A.catwalk.belowLow).toFixed(1)} m above roof, modules within arm's reach`);
   if (CW && CW.none) add('Recommended', 'O&M', 'Raised catwalk selected but no walkways are defined', 'Set walkways between rows, cross walkways, edge walkways (front / rear) or draw custom walkways.', '');
@@ -2287,7 +2488,8 @@ function buildRecs(S, R) {
   }
   if (L.Nneed !== Infinity && L.nModules < L.Nneed) {
     const alt = R.layoutAlt;
-    add('Critical', 'Layout', `Target not met: ${L.nModules}/${L.Nneed} modules fit`, alt && alt.fitModules > L.fitModules ? `${R.P.orient === 'P' ? 'Landscape' : 'Portrait'} orientation fits ${alt.fitModules} modules.` : 'Reduce tilt (smaller row pitch), reduce setbacks/walkway, or move obstructions.', `Shortfall ${(S.system.target - R.kWp).toFixed(2)} kWp`);
+    const why = [I.setback >= 1 ? `${I.setback} m edge setback` : '', I.tableGap >= 0.5 ? `${I.tableGap} m gap between tables` : '', R.P.nc <= 2 ? `small ${R.P.nr}${R.P.orient} × ${R.P.nc} tables` : ''].filter(Boolean);
+    add('Critical', 'Layout', `Target not met: ${L.nModules}/${L.Nneed} modules fit`, (why.length ? `Space is lost to the ${why.join(', ')}. ` : '') + (alt && alt.fitModules > L.fitModules ? `${R.P.orient === 'P' ? 'Landscape' : 'Portrait'} orientation fits ${alt.fitModules} modules. ` : '') + 'Use longer tables with in-table cleaning gaps, reduce setbacks / gaps, or reduce tilt (smaller row pitch).', `Shortfall ${(S.system.target - R.kWp).toFixed(2)} kWp`);
   } else if (R.layoutAlt && R.layoutAlt.fitModules > L.fitModules * 1.1 && L.Nneed === Infinity) {
     add('Optional', 'Layout', `${R.P.orient === 'P' ? 'Landscape' : 'Portrait'} orientation fits more modules`, `${R.layoutAlt.fitModules} vs ${L.fitModules} modules with the same table configuration.`, `+${((R.layoutAlt.fitModules - L.fitModules) * S.module.Wp / 1000).toFixed(2)} kWp`);
   }
@@ -2532,6 +2734,11 @@ function buildBuilding(R, g) {
         add(new THREE.BoxGeometry(o.w, o.h, o.d), mat('ac', () => stdMat({ color: 0xe4e6e8, roughness: 0.6 })), [cx, Hb + o.h / 2, cz]);
         const fan = add(new THREE.CircleGeometry(Math.min(o.w, o.h) * 0.32, 24), mat('fan', () => stdMat({ color: 0x3a3d42, roughness: 0.7 })), [cx - o.w * 0.12, Hb + o.h / 2, b.z1 + 0.005], false, false);
         void fan;
+      } else if (o.type === 'lift') {
+        // small access room: walls, roof slab, door on the south face
+        add(new THREE.BoxGeometry(o.w, o.h, o.d), wallM, [cx, Hb + o.h / 2, cz]);
+        add(new THREE.BoxGeometry(o.w + 0.16, 0.1, o.d + 0.16), mat('slab', () => stdMat({ color: 0xd8d2c6, roughness: 0.9 })), [cx, Hb + o.h + 0.05, cz]);
+        add(new THREE.BoxGeometry(Math.min(0.8, o.w - 0.2), Math.min(1.9, o.h - 0.1), 0.05), mat('liftDoor', () => stdMat({ color: 0x8a9199, metalness: 0.6, roughness: 0.35 })), [cx, Hb + Math.min(1.9, o.h - 0.1) / 2, b.z1 + 0.026], false);
       } else if (o.type === 'mumty') {
         add(new THREE.BoxGeometry(o.w, o.h, o.d), wallM, [cx, Hb + o.h / 2, cz]);
         add(new THREE.BoxGeometry(o.w + 0.3, 0.12, o.d + 0.3), mat('slab', () => stdMat({ color: 0xd8d2c6, roughness: 0.9 })), [cx, Hb + o.h + 0.06, cz]);
@@ -2606,7 +2813,13 @@ function drawPlanItems(R, g) {
   };
   // keep-out zones: hatched amber patch
   const zoneM = mat('zone', () => stdMat({ map: V.tex.hatch, color: 0xffffff, transparent: true, opacity: 0.85, roughness: 0.9, depthWrite: false }));
-  for (const o of I.obstacles) if (isZone(o)) { patch(obstBox(S, o), zoneM, 0.012, 0.004); labelAt(obstBox(S, o), o.name, 'tag'); }
+  for (const o of I.obstacles) {
+    if (!isZone(o)) continue;
+    const b = obstBox(S, o);
+    if (!flush && /opening|skylight|courtyard|shaft|cut-?out/i.test(o.name)) drawOpening(g, b, y0);
+    else patch(b, zoneM, 0.012, 0.004);
+    labelAt(b, o.name, 'tag', 0.4);
+  }
   // walkways
   const wt = (S.layout && S.layout.walkType) || 'clear';
   const wm = mat('walk-' + wt, () => wt === 'clear' ? stdMat({ map: V.tex.walkClear, transparent: true, opacity: 0.9, roughness: 0.9, depthWrite: false })
@@ -2623,6 +2836,19 @@ function drawPlanItems(R, g) {
     if (w.kind === 'custom') labelAt(w, w.name, 'tag', 0.1);
   }
   if (CW && !flush) drawCatwalk(R, g, catDeckM);
+}
+/** Roof opening for daylight (courtyard / light shaft): dark shaft, low kerb all round and a steel grille on top. */
+function drawOpening(g, b, y0) {
+  const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, kerb = 0.3, t = 0.12;
+  const add = (geo, m, pos) => { const o = new THREE.Mesh(geo, m); o.position.set(...pos); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  const voidM = mat('shaft', () => stdMat({ color: 0x141a20, roughness: 1 }));
+  const wallM = mat('wall', () => stdMat({ color: 0xeadfcc, roughness: 0.95 }));
+  const barM = mat('grille', () => stdMat({ color: 0x3b4148, metalness: 0.5, roughness: 0.5 }));
+  add(new THREE.BoxGeometry(w - 2 * t, 0.02, d - 2 * t), voidM, [cx, y0 + 0.012, cz]);            // the shaft reads as a dark void
+  for (const [sx, sz, px, pz] of [[w, t, cx, b.z0 + t / 2], [w, t, cx, b.z1 - t / 2], [t, d - 2 * t, b.x0 + t / 2, cz], [t, d - 2 * t, b.x1 - t / 2, cz]])
+    add(new THREE.BoxGeometry(sx, kerb, sz), wallM, [px, y0 + kerb / 2, pz]);                     // kerb / upstand
+  for (let x = b.x0 + t + 0.15; x < b.x1 - t - 0.05; x += 0.15) add(new THREE.BoxGeometry(0.02, 0.02, d - 2 * t), barM, [x, y0 + kerb - 0.01, cz]);
+  for (const z of [b.z0 + d / 3, b.z0 + 2 * d / 3]) add(new THREE.BoxGeometry(w - 2 * t, 0.03, 0.03), barM, [cx, y0 + kerb - 0.015, z]);
 }
 /** Raised catwalk: grating deck on two stringers, posts down to the roof, handrails and access ladders. */
 function drawCatwalk(R, g, deckM) {
@@ -2662,7 +2888,7 @@ function drawCatwalk(R, g, deckM) {
     for (const [dx, dz] of off) bar([l.x + dx, y0, l.z + dz], [l.x + dx, top, l.z + dz], 0.042, yellow);
     for (let y = y0 + 0.3; y < top - 0.05; y += 0.3) bar([l.x + off[0][0], y, l.z + off[0][1]], [l.x + off[1][0], y, l.z + off[1][1]], 0.022, steelM);
   }
-  for (const r of CW.runs) { const w = r.w; const lb = makeLabel(`catwalk +${H.toFixed(2)} m`, 'tag'); lb.position.set((w.x0 + w.x1) / 2, y0 + H + 0.35, (w.z0 + w.z1) / 2); V.dims && V.dims.add(lb); }
+  for (const r of CW.runs) { const w = r.w; const lb = makeLabel(`catwalk +${lenTxt(H)}`, 'tag'); lb.position.set((w.x0 + w.x1) / 2, y0 + H + 0.35, (w.z0 + w.z1) / 2); V.dims && V.dims.add(lb); }
 }
 function addCar(g, x, z, color) {
   const body = mat('car' + color, () => stdMat({ color, roughness: 0.35, metalness: 0.4 })), glass = mat('glass', () => stdMat({ color: 0x1c2733, roughness: 0.1, metalness: 0.5 })), tyre = mat('tyre', () => stdMat({ color: 0x151515, roughness: 0.9 }));
@@ -2680,6 +2906,34 @@ function buildArray(R, arr, struct) {
   const back = isBif ? mat('backBif', () => stdMat({ color: 0x3a4a63, roughness: 0.3 })) : mat('back', () => stdMat({ color: 0xeeeeee, roughness: 0.8 }));
   const mods = R._geo = L.tables.map(t => tableMembers(R, t));
   const allMods = mods.flatMap(g => g.modules);
+  // walkway openings: yellow trimmer frame; ladder from the access room's roof up through the opening
+  const yel = mat('cwRail', () => stdMat({ color: 0xf2b705, metalness: 0.2, roughness: 0.5 }));
+  for (const g of mods) {
+    const t = R.layout.tables.find(x => x.id === (g.modules[0] && g.modules[0].table)); if (!t) continue;
+    const Wt = vlen(t.u), Ls = vlen(t.v), eu = mul(t.u, 1 / Wt), ev = mul(t.v, 1 / Ls), en = t.n;
+    const P = (x, s, off) => add(add(add(t.O, mul(eu, x)), mul(ev, s)), mul(en, off));
+    for (const op of g.openings || []) {
+      for (const [a, b] of [[[op.x0, op.s0], [op.x1, op.s0]], [[op.x0, op.s1], [op.x1, op.s1]], [[op.x0, op.s0], [op.x0, op.s1]], [[op.x1, op.s0], [op.x1, op.s1]]]) {
+        const p1 = P(a[0], a[1], 0.03), p2 = P(b[0], b[1], 0.03), bs = memberBasis(p1, p2, en), m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), yel);
+        m.matrixAutoUpdate = false; m.matrix.copy(boxMatrix(mul(add(p1, p2), 0.5), bs.x, bs.y, bs.z, 0.04, 0.04, vlen(sub(p2, p1)))); arr.add(m);
+      }
+    }
+    for (const l of g.accessLadders || []) {
+      const half = 0.22, off = l.alongX ? [[0, -half], [0, half]] : [[-half, 0], [half, 0]];
+      const bar = (p, q, d, m) => { const v = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), len = v.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, len, 10), m); o.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); o.castShadow = true; arr.add(o); };
+      for (const [dx, dz] of off) bar([l.x + dx, l.y0, l.z + dz], [l.x + dx, l.y1, l.z + dz], 0.042, yel);
+      for (let y = l.y0 + 0.3; y < l.y1 - 0.05; y += 0.3) bar([l.x + off[0][0], y, l.z + off[0][1]], [l.x + off[1][0], y, l.z + off[1][1]], 0.022, yel);
+    }
+  }
+  // in-table cleaning-gap walkways: grating strips on the purlins, in the plane of the modules
+  const walks = mods.flatMap(g => g.walks || []);
+  if (walks.length) {
+    const dk = (S.layout.cat && S.layout.cat.deck) || 'gi';
+    const wm = mat('walk-' + dk, () => stdMat({ map: V.tex['walk_' + dk], roughness: 0.6, metalness: dk === 'gi' ? 0.45 : 0 }));
+    const iw = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wm, walks.length);
+    walks.forEach((w, i) => iw.setMatrixAt(i, boxMatrix(w.c, w.eu, w.en, mul(w.ev, -1), w.w, 0.03, w.l)));
+    iw.castShadow = true; iw.receiveShadow = true; arr.add(iw);
+  }
   const modGeo = new THREE.BoxGeometry(1, 1, 1);
   const im = new THREE.InstancedMesh(modGeo, [frame, frame, top, back, frame, frame], allMods.length);
   allMods.forEach((m, i) => { const z = mul(m.ev, -1); im.setMatrixAt(i, boxMatrix(m.c, m.eu, m.en, z, m.w - 0.002, m.t, m.l - 0.002)); });
@@ -2747,23 +3001,23 @@ function buildDims(R, g) {
   const S = R.S, I = S.install, L = R.layout, it = R.it, y = surfaceY(S) + (it.roof === 'flat' ? I.parapetH + 0.15 : 0.1);
   const Lr = I.roofL, Wr = I.roofW;
   if (it.system !== 'flush') {
-    dimLine(g, [-Lr / 2, y, -Wr / 2], [Lr / 2, y, -Wr / 2], `${Lr.toFixed(2)} m`, [0, 0, -0.8]);
-    dimLine(g, [-Lr / 2, y, -Wr / 2], [-Lr / 2, y, Wr / 2], `${Wr.toFixed(2)} m`, [-0.8, 0, 0]);
+    dimLine(g, [-Lr / 2, y, -Wr / 2], [Lr / 2, y, -Wr / 2], lenTxt(Lr), [0, 0, -0.8]);
+    dimLine(g, [-Lr / 2, y, -Wr / 2], [-Lr / 2, y, Wr / 2], lenTxt(Wr), [-0.8, 0, 0]);
   } else {
-    dimLine(g, [-Lr / 2, S.site.bldgH, Wr / 2 + 0.3], [Lr / 2, S.site.bldgH, Wr / 2 + 0.3], `${Lr.toFixed(2)} m`, [0, -0.6, 0.4]);
+    dimLine(g, [-Lr / 2, S.site.bldgH, Wr / 2 + 0.3], [Lr / 2, S.site.bldgH, Wr / 2 + 0.3], lenTxt(Lr), [0, -0.6, 0.4]);
   }
   if (!L.tables.length) return;
   const t0 = L.tables[0], y0 = L.y0;
   const lowPt = t0.O;
   if (it.system !== 'flush') {
-    dimLine(g, [lowPt[0], y0, lowPt[2]], lowPt, (it.frame === 'portal' ? 'clear ' + I.clearH.toFixed(2) : 'front ' + L.h0.toFixed(2)) + ' m', mul(norm(t0.u), -0.6));
+    dimLine(g, [lowPt[0], y0, lowPt[2]], lowPt, (it.frame === 'portal' ? 'clear ' + lenTxt(I.clearH) : 'front ' + lenTxt(L.h0)), mul(norm(t0.u), -0.6));
     const tip = add(add(t0.O, mul(t0.u, 0.5)), t0.v);
-    const lb = makeLabel(`${L.tilt.toFixed(0)}° · ${R.P.nr}${R.P.orient}×${t0.nc} · ${vlen(t0.u).toFixed(2)} × ${L.td.Ls.toFixed(2)} m`); lb.position.set(tip[0], tip[1] + 0.5, tip[2]); g.add(lb);
+    const lb = makeLabel(`${L.tilt.toFixed(0)}° · ${R.P.nr}${R.P.orient}×${t0.nc} · ${lenTxt(vlen(t0.u))} × ${lenTxt(L.td.Ls)}`); lb.position.set(tip[0], tip[1] + 0.5, tip[2]); g.add(lb);
     const rows = [...new Set(L.tables.map(t => t.row))];
     if (rows.length > 1 && it.system === 'frame') {
       const a = L.tables.find(t => t.row === rows[0]), b = L.tables.find(t => t.row === rows[1]);
       const xx = Math.max(a.fp.x1, b.fp.x1) + 0.4;
-      dimLine(g, [xx, y0 + 0.05, a.fp.z1], [xx, y0 + 0.05, b.fp.z1], `pitch ${L.pitch.toFixed(2)} m`, [0.4, 0, 0]);
+      dimLine(g, [xx, y0 + 0.05, a.fp.z1], [xx, y0 + 0.05, b.fp.z1], `pitch ${lenTxt(L.pitch)}`, [0.4, 0, 0]);
     }
   } else {
     const tip = add(add(t0.O, mul(t0.u, 0.5)), t0.v);
@@ -2918,7 +3172,8 @@ function sectionOpts(role) {
 const FORM = [
   { id:'project', title:'Project', fields:[
     F('project.name','Project name',{ t:'text', wide:true }), F('project.client','Customer',{ t:'text', wide:true }),
-    F('project.site','Site / address',{ t:'text', wide:true }), F('project.engineer','Design engineer',{ t:'text', wide:true }) ] },
+    F('project.site','Site / address',{ t:'text', wide:true }), F('project.engineer','Design engineer',{ t:'text', wide:true }),
+    F('view.units','Length units',{ t:'seg', opts:[['metric','Metric (m)'],['both','Metric + feet-inches']] }) ] },
   { id:'site', title:'Site, wind & seismic', open:true, fields:[
     F('site.city','City preset',{ t:'select', opts:() => [...CITIES.map(c => [c.name, `${c.name}, ${c.state} — V_b ${c.Vb}`]), ['Custom','Custom…']] }),
     F('site.lat','Latitude',{ u:'°N', step:0.01 }), F('site.lon','Longitude',{ u:'°E', step:0.01 }),
@@ -2959,7 +3214,17 @@ const FORM = [
     F('module.tc','Temp. coeff. of P<sub>max</sub>',{ u:'%/°C', step:0.01 }),
     F('module.orient','Orientation',{ t:'seg', opts:[['P','Portrait'],['L','Landscape']] }),
     F('module.nr','Rows per table (up the slope)',{ step:1, hint:() => { const n = S.module.nr * S.module.nc; return `${S.module.nr}${S.module.orient} × ${S.module.nc} = ${n} modules = ${nf(n * S.module.Wp / 1000, 2)} kWp per table`; } }),
-    F('module.nc','Columns per table (along row)',{ step:1 }) ] },
+    F('module.nc','Columns per table (along row)',{ step:1, hint:() => R ? `Table ${lenTxt(R.layout.td.Wt)} along the row × ${lenTxt(R.layout.td.Ls)} up the slope` : '' }),
+    F('module.gap','Gap between modules',{ u:'mm', step:5 }),
+    F('module.cleanEvery','Cleaning gap inside the table',{ t:'select', num:true, opts:[[0,'None'],[1,'After every module'],[2,'After every 2 modules'],[3,'After every 3 modules'],[4,'After every 4 modules'],[5,'After every 5 modules'],[6,'After every 6 modules'],[-1,'At chosen positions…']],
+      hint:'One continuous table: the purlins run across the gap, so no extra frames or legs are needed' }),
+    F('module.cleanAt','Gaps after module no.',{ t:'text', show:() => S.module.cleanEvery < 0,
+      hint:() => { const g = parseGapList(S.module.cleanAt).filter(k => k < S.module.nc), b = [0, ...g, S.module.nc]; return `e.g. 2, 6 for 8 columns → ${g.length ? b.slice(1).map((k, i) => k - b[i]).join(' | ') : '2 | 4 | 2'}`; } }),
+    F('module.cleanRowsAt','Walkway between module rows, after row no.',{ t:'text', show:() => S.module.nr > 1,
+      hint:'Counted from the low edge, e.g. 2 for a 4-row table → rows 1–2 | walkway | rows 3–4. Leave empty for none.' }),
+    F('module.cleanW','Cleaning gap / walkway width',{ u:'m', step:0.05, show:() => S.module.cleanEvery !== 0 || parseGapList(S.module.cleanRowsAt).length > 0 }),
+    F('module.cleanWalk','Grating walkway on the purlins in these gaps',{ t:'check', show:() => (S.module.cleanEvery !== 0 || parseGapList(S.module.cleanRowsAt).length > 0) && IT[S.install.type].system !== 'flush',
+      hint:() => S.module.cleanWalk ? 'Purlins are checked for a person on the walkway; deck type = catwalk deck (GI / FRP)' : '' }) ] },
   { id:'system', title:'System & structure', open:true, fields:[
     F('system.target','Target capacity',{ u:'kWp', step:0.5, hint:'0 = fit the maximum possible' }),
     F('system.tiltMode','Tilt',{ t:'seg', opts:[['auto','Auto (optimum)'],['manual','Manual']], show:() => !isFlush() }),
@@ -2967,6 +3232,8 @@ const FORM = [
     F('system.azimuth','Azimuth (180° = south)',{ u:'°', step:5, hint:() => R && !isFlush() && S.system.tiltMode === 'auto' ? `Auto tilt = ${R.P.tilt}° (max. annual yield)` : '' }),
     F('system.material','Structure material',{ t:'select', wide:true, opts:[['hdg','HDG steel IS 2062 E250 (IS 4759 / IS 2629)'],['pg','Pre-galvanised steel'],['al','Aluminium 6063-T6']] }),
     F('system.coating','HDG coating thickness',{ u:'µm', step:5, show:() => S.system.material === 'hdg' }),
+    F('system.legs','Legs per rafter (up the slope)',{ t:'select', num:true, opts:[[0,'Auto (lightest overall)'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
+      hint:() => R && R.struct && R.struct.ns ? `${R.struct.ns} legs per rafter, ${R.struct.nf} rafters per table → ${R.struct.ns * R.struct.nf} legs per table` : '' }),
     F('system.frameSpacing','Frame (rafter) spacing',{ u:'m', step:0.1, show:() => !isFlush(), hint:'0 = auto (lowest steel + foundation cost)' }),
     F('system.sections.purlin',() => isFlush() ? 'Rail section' : 'Purlin section',{ t:'select', wide:true, opts:() => sectionOpts('purlin') }),
     F('system.sections.rafter','Rafter section',{ t:'select', wide:true, opts:() => sectionOpts('rafter'), show:() => !isFlush() }),
@@ -3006,9 +3273,24 @@ const COST_FIELDS = [
   F('cost.earthing','Add earthing & LA to BOM',{ t:'check' }),
 ];
 
+/* ---------- length units: metric, or metric with feet-inches alongside ---------- */
+const imperial = () => !!(S.view && S.view.units === 'both');
+const ftin = m => { let i = Math.round(Math.abs(m) / 0.0254); const ft = Math.floor(i / 12); i -= ft * 12; return `${m < 0 ? '−' : ''}${ft}′ ${i}″`; };
+/** Length in metres, with feet-inches in brackets when that display is on. */
+const lenTxt = (m, d = 2) => `${nf(m, d)} m${imperial() ? ` (${ftin(m)})` : ''}`;
+/** Field hint plus the feet-inch equivalent of a length input. */
+function fieldHint(f) {
+  let h = typeof f.hint === 'function' ? f.hint() : (f.hint || '');
+  const v = +getPath(S, f.k);
+  if (imperial() && isFinite(v) && v > 0 && (f.u === 'm' || f.u === 'mm')) {
+    const conv = f.u === 'm' ? `= ${ftin(v)}` : `= ${(v / 25.4).toFixed(2)}″`;
+    h = h ? `${conv} · ${h}` : conv;
+  }
+  return h;
+}
 function fieldHTML(f) {
   const id = 'f_' + f.k.replace(/\./g, '_'), lbl = typeof f.l === 'function' ? f.l() : f.l, v = getPath(S, f.k);
-  const hint = typeof f.hint === 'function' ? f.hint() : (f.hint || '');
+  const hint = fieldHint(f);
   let ctl = '';
   if (f.t === 'select') { const opts = typeof f.opts === 'function' ? f.opts() : f.opts; ctl = `<select id="${id}" data-k="${f.k}">${opts.map(([val, t]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`; }
   else if (f.t === 'check') ctl = `<label class="switch"><input type="checkbox" id="${id}" data-k="${f.k}" ${v ? 'checked' : ''}><span></span></label>`;
@@ -3020,9 +3302,10 @@ function fieldHTML(f) {
   return `<div class="${cls}" data-f="${f.k}"><label for="${id}">${lbl}${f.t === 'select' || f.t === 'seg' ? '' : ''}</label><div class="ctl">${ctl}</div>${quick}<div class="hint" ${hint ? '' : 'hidden'}>${hint}</div></div>`;
 }
 /* ---------- Rectangle editors: obstructions / keep-out zones and custom walkways ---------- */
-const OBST_TYPES = [['tank','Water tank'],['mumty','Staircase room'],['ac','AC unit'],['other','Other object'],['zone','Keep-out zone (no panels)']];
+const OBST_TYPES = [['tank','Water tank'],['mumty','Staircase room'],['lift','Lift / access room'],['ac','AC unit'],['other','Other object'],['zone','Keep-out zone (no panels)']];
 const OBST_DEFAULTS = { tank:{ name:'Water tank', w:1.4, d:1.4, h:2.2 }, mumty:{ name:'Staircase room', w:3.0, d:3.5, h:2.8 }, ac:{ name:'AC outdoor unit', w:0.9, d:0.4, h:0.75 },
-  other:{ name:'Obstruction', w:1.0, d:1.0, h:1.0 }, zone:{ name:'Keep-out zone', w:2.0, d:1.5, h:0 } };
+  other:{ name:'Obstruction', w:1.0, d:1.0, h:1.0 }, zone:{ name:'Keep-out zone', w:2.0, d:1.5, h:0 },
+  lift:{ name:'Lift / access room', w:1.2, d:1.2, h:1.5, hatch:true, hatchL:0.8, clr:0 } };
 const posLabels = () => isFlush() ? { ex:'From west end, m', sn:'Down-slope from ridge, m', w:'Size along ridge, m', d:'Size down-slope, m' }
   : { ex:'From west edge, m', sn:'From north edge, m', w:'Size E–W, m', d:'Size N–S, m' };
 function rectEditorHTML(list, items, kind) {
@@ -3031,9 +3314,11 @@ function rectEditorHTML(list, items, kind) {
     const zone = kind === 'obst' && isZone(o);
     const fields = [['ex', P.ex], ['sn', P.sn], ['w', P.w], ['d', P.d]];
     if (kind === 'obst' && !zone) fields.push(['h', 'Height, m']);
+    if (kind === 'obst' && o.type === 'lift' && o.hatch !== false) fields.push(['hatchL', 'Opening size, m']);
     if (kind === 'obst') fields.push(['clr', 'Clearance, m']);
     const checks = [];
-    if (kind === 'obst' && !zone && isPortal()) checks.push(['span', 'Elevated structure may span over it (if low enough)', o.span !== false]);
+    if (kind === 'obst' && !zone && underClear(S) > 0) checks.push(['span', `Structure may pass over it (needs height ≤ ${(underClear(S) - 0.3).toFixed(2)} m)`, o.span !== false]);
+    if (kind === 'obst' && o.type === 'lift') checks.push(['hatch', 'Opening in the walkway above it (cleaner access, with ladder)', o.hatch !== false]);
     if (kind === 'path' && isPortal()) checks.push(['under', 'Elevated structure may span over this walkway', !!o.under]);
     return `<div class="obs${zone ? ' zone' : ''}${kind === 'path' ? ' path' : ''}" data-list="${list}" data-i="${i}">
       <div class="obs-head"><input data-o="name" value="${esc(o.name)}" aria-label="Name">${kind === 'obst' ? `<select data-o="type" aria-label="Type">${OBST_TYPES.map(([v, t]) => `<option value="${v}" ${v === o.type ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}<button class="btn sm icon" data-rdel="${i}" data-list="${list}" title="Delete" aria-label="Delete">✕</button></div>
@@ -3116,7 +3401,7 @@ function refreshForm(root = document) {
     const el = $(`[data-f="${f.k}"]`, root); if (!el) continue;
     el.style.display = f.show && !f.show() ? 'none' : '';
     if (typeof f.l === 'function') $('label', el).innerHTML = f.l();
-    const h = $('.hint', el); const hv = typeof f.hint === 'function' ? f.hint() : (f.hint || ''); if (h) { h.innerHTML = hv; h.hidden = !hv; }
+    const h = $('.hint', el); const hv = fieldHint(f); if (h) { h.innerHTML = hv; h.hidden = !hv; }
     const v = getPath(S, f.k);
     if (f.t === 'select' && typeof f.opts === 'function') {
       const sel = $('select', el), opts = f.opts(), html = opts.map(([val, t]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
@@ -3188,8 +3473,8 @@ function bindInputs(host) {
     const el = e.target, k = el.dataset.o; if (!k) return;
     const box = el.closest('.obs'), o = listOf(box.dataset.list)[+box.dataset.i];
     if (k === 'name') o.name = el.value;
-    else if (k === 'type') { if (e.type !== 'change') return; o.type = el.value; if (isZone(o)) o.h = 0; else if (!(o.h > 0)) o.h = OBST_DEFAULTS[o.type].h; renderForm(); }
-    else if (el.type === 'checkbox') { if (e.type !== 'change') return; o[k] = el.checked; }
+    else if (k === 'type') { if (e.type !== 'change') return; o.type = el.value; if (isZone(o)) o.h = 0; else if (!(o.h > 0)) o.h = OBST_DEFAULTS[o.type].h; if (o.type === 'lift' && o.hatch === undefined) { o.hatch = true; o.hatchL = 0.8; } renderForm(); }
+    else if (el.type === 'checkbox') { if (e.type !== 'change') return; o[k] = el.checked; if (k === 'hatch') renderForm(); }
     else if (k === 'clr') o.clr = el.value === '' ? null : Math.max(0, parseFloat(el.value) || 0);
     else o[k] = Math.max(k === 'ex' || k === 'sn' ? -50 : 0, parseFloat(el.value) || 0);
     scheduleCompute(e.type === 'input' ? 400 : 60);
@@ -3319,6 +3604,8 @@ const warnBox = R => R.warnings.length ? `<div class="warnbox ${R.warnings.some(
 
 /* -- 2D plan (SVG) -- */
 /** Interactive roof plan: tables (tap to edit), spare / removed / blocked positions, obstructions, keep-out zones, walkways. */
+/** Module groups between cleaning gaps, e.g. “2 | 4 | 2”. */
+const groupsTxt = td => { const g = [0, ...td.gapsAt, td.nc]; return g.slice(1).map((k, i) => k - g[i]).join(' | '); };
 function planSVG(R) {
   const S = R.S, I = S.install, L = R.layout, it = R.it, flush = it.system === 'flush';
   const Lr = I.roofL, Wr = flush ? L.bounds.Sl : I.roofW, pad = 1.6, sc = 600 / (Lr + 2 * pad), H = (Wr + 2 * pad) * sc;
@@ -3361,6 +3648,11 @@ function planSVG(R) {
       s += `<text x="${m[0]}" y="${m[1] + 4}" text-anchor="middle" fill="#fff" font-weight="600">${esc(o.name.split(' ')[0])} ${o.h} m</text>`;
     }
   }
+  // walkway openings above lift / access rooms
+  for (const o of I.obstacles) if (o.type === 'lift' && o.hatch !== false) {
+    const b = obstBox(S, o), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hl = Math.max(0.5, +o.hatchL || 0.8) / 2;
+    s += rectS({ x0: cx - hl, x1: cx + hl, z0: cz - hl, z1: cz + hl }, 'fill="none" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="3 2"');
+  }
   // candidate positions that are not used
   for (const u of L.allUnits) {
     if (u.status === 'chosen') continue;
@@ -3377,14 +3669,29 @@ function planSVG(R) {
     const q = box(b), sel = t.key === planSel, x0 = q.x, x1 = q.x + q.w, y0 = q.y, y1 = q.y + q.h;
     s += `<g class="pu" data-key="${t.key}"><rect x="${x0}" y="${y0}" width="${q.w}" height="${q.h}" fill="${zc[t.zone]}" stroke="${sel ? '#0f766e' : '#2f4858'}" stroke-width="${sel ? 3 : 1}"/>`;
     const alongX = t.face === 'S' || t.face === 'F';
-    for (let j = 1; j < t.nc; j++) { if (alongX) { const x = x0 + j * q.w / t.nc; s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#2f4858" stroke-opacity=".35"/>`; } else { const y = y0 + j * q.h / t.nc; s += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#2f4858" stroke-opacity=".35"/>`; } }
-    for (let r = 1; r < t.nr; r++) { if (alongX) { const y = y0 + r * q.h / t.nr; s += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#2f4858" stroke-opacity=".35"/>`; } else { const x = x0 + r * q.w / t.nr; s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#2f4858" stroke-opacity=".35"/>`; } }
+    const tw = vlen(t.u), td = L.td;
+    for (let j = 1; j < t.nc; j++) {
+      // module column boundaries along the table (u direction); wider gaps are in-table cleaning gaps
+      const a = (colX(td, j - 1) + td.across) / tw, b = colX(td, j) / tw, wide = (b - a) * tw > 0.1;
+      const pos = f => (alongX ? x0 + f * q.w : t.face === 'E' ? y1 - f * q.h : y0 + f * q.h);
+      if (wide) { const p1 = pos(a), p2 = pos(b); s += alongX ? `<rect x="${Math.min(p1, p2)}" y="${y0}" width="${Math.abs(p2 - p1)}" height="${q.h}" fill="${S.module.cleanWalk ? 'url(#walkH)' : '#f3f1ec'}" stroke="#c99700" stroke-dasharray="2 2"/>` : `<rect x="${x0}" y="${Math.min(p1, p2)}" width="${q.w}" height="${Math.abs(p2 - p1)}" fill="${S.module.cleanWalk ? 'url(#walkH)' : '#f3f1ec'}" stroke="#c99700" stroke-dasharray="2 2"/>`; }
+      else { const p = pos((a + b) / 2); s += alongX ? `<line x1="${p}" y1="${y0}" x2="${p}" y2="${y1}" stroke="#2f4858" stroke-opacity=".35"/>` : `<line x1="${x0}" y1="${p}" x2="${x1}" y2="${p}" stroke="#2f4858" stroke-opacity=".35"/>`; }
+    }
+    const ls = vlen(t.v);
+    for (let r = 1; r < t.nr; r++) {
+      // module row boundaries up the slope (v); a wide one is a walkway between rows. Plan: low edge is at z1 (S) / s0 (sloped roof)
+      const a = (rowY(td, r - 1) + td.along) / ls, b = rowY(td, r) / ls, wide = (b - a) * ls > 0.1;
+      const pos = f => (alongX ? (t.face === 'F' ? y1 - f * q.h : y1 - f * q.h) : t.face === 'E' ? x1 - f * q.w : x0 + f * q.w);
+      const fill = S.module.cleanWalk ? 'url(#walkH)' : '#f3f1ec';
+      if (wide) { const p1 = pos(a), p2 = pos(b); s += alongX ? `<rect x="${x0}" y="${Math.min(p1, p2)}" width="${q.w}" height="${Math.abs(p2 - p1)}" fill="${fill}" stroke="#c99700" stroke-dasharray="2 2"/>` : `<rect x="${Math.min(p1, p2)}" y="${y0}" width="${Math.abs(p2 - p1)}" height="${q.h}" fill="${fill}" stroke="#c99700" stroke-dasharray="2 2"/>`; }
+      else { const p = pos((a + b) / 2); s += alongX ? `<line x1="${x0}" y1="${p}" x2="${x1}" y2="${p}" stroke="#2f4858" stroke-opacity=".35"/>` : `<line x1="${p}" y1="${y0}" x2="${p}" y2="${y1}" stroke="#2f4858" stroke-opacity=".35"/>`; }
+    }
     if (t.ws && t.ws.avg > 0) s += `<rect x="${x0}" y="${y0}" width="${q.w}" height="${q.h}" fill="url(#hatch)" opacity=".55"/>`;
     s += `<text x="${(x0 + x1) / 2}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-weight="700" fill="#1d2127">T${t.id}${t.ncOver ? '*' : ''}</text></g>`;
   }
   if (!flush) {
     s += `<text x="${X(Lr / 2) + 0.2 * sc}" y="${Z(Wr / 2) + 0.9 * sc}" text-anchor="end" fill="#0f766e" font-weight="600">modules face ↓ (azimuth ${S.system.azimuth}°)</text>`;
-    s += `<text x="${X(-Lr / 2)}" y="${Z(-Wr / 2) - 0.45 * sc}" fill="#5f6670">${Lr.toFixed(2)} m × ${Wr.toFixed(2)} m (inside parapet)</text>`;
+    s += `<text x="${X(-Lr / 2)}" y="${Z(-Wr / 2) - 0.45 * sc}" fill="#5f6670">${lenTxt(Lr)} × ${lenTxt(Wr)} (inside parapet)</text>`;
   }
   const nl = toLocal([0, 0, -1], S.system.azimuth), cx = 600 - 26, cy = 26;
   s += `<g><circle cx="${cx}" cy="${cy}" r="16" fill="#fff" stroke="#c9ced4"/><line x1="${cx}" y1="${cy}" x2="${cx + nl[0] * 12}" y2="${cy + nl[2] * 12}" stroke="#b91c1c" stroke-width="2.5"/><text x="${cx + nl[0] * 22}" y="${cy + nl[2] * 22 + 4}" text-anchor="middle" font-weight="700" fill="#b91c1c">N</text></g>`;
@@ -3412,9 +3719,9 @@ function tabLayout(R) {
     <div class="card"><h3>Layout summary</h3>${kv([
       ['Installation', esc(it.name)], ['System', `${nf(R.kWp, 2)} kWp · ${R.nModules} × ${S.module.Wp} Wp`],
       ['Tables', `${L.tables.length} × ${R.P.nr}${R.P.orient} × ${R.P.nc}${L.units.some(u => u.partial) ? ' (last table partial)' : ''}${it.system === 'ew' ? ' (back-to-back pairs)' : ''}`],
-      ['Table size', `${nf(td.Wt, 2)} m (along row) × ${nf(td.Ls, 2)} m (slope)`],
+      ['Table size', `${lenTxt(td.Wt)} (along row) × ${lenTxt(td.Ls)} (slope)${td.gapsAt.length ? ` · cleaning gap(s) of ${lenTxt(td.cw)} after module ${td.gapsAt.join(', ')} → ${groupsTxt(td)}` : ''}${td.rowGapsAt.length ? ` · walkway between module rows after row ${td.rowGapsAt.join(', ')}` : ''} · module gap ${nf(td.gx * 1000)} mm`],
       ['Tilt / azimuth', `${nf(L.tilt, 0)}° ${it.system === 'flush' ? '(roof pitch)' : S.system.tiltMode === 'auto' ? '(auto — max. yield)' : '(manual)'} / ${S.system.azimuth}°`],
-      ['Low-edge height', `${nf(L.h0, 2)} m${it.frame === 'portal' ? ` (clear height ${I.clearH} m + ${S.A.stack} m structure)` : ''}`],
+      ['Low-edge height', `${lenTxt(L.h0)}${it.frame === 'portal' ? ` (clear height ${I.clearH} m + ${S.A.stack} m structure)` : ''}`],
       ...(it.system === 'flush' ? [['Row gap', `${nf(L.gap, 2)} m${L.rowWalk ? `; walkway gap ${nf(L.gapWalk, 2)} m after every ${L.rowWalk > 1 ? L.rowWalk + ' rows' : 'row'}` : ''}`]]
         : [['Row gaps', `shade-free ${nf(L.gap, 2)} m${L.rowWalk ? ` · walkway ${nf(L.gapWalk, 2)} m after every ${L.rowWalk > 1 ? L.rowWalk + ' rows' : 'row'}` : ''}`], ['Shade-free gap (21 Dec)', `${nf(L.gapShade, 2)} m`], ['Ground coverage ratio', nf(L.gcr, 2)]]),
       ['Walkways', L.walkways.length ? `${L.walkways.length} strip(s), ${nf(L.walkArea, 1)} m² — ${esc(S.A.walkTypes[S.layout.walkType].name)}` : 'none'],
@@ -3900,7 +4207,7 @@ function setupUI() {
     rd.onload = () => { try { loadDesign(normaliseState(JSON.parse(rd.result))); } catch (err) { messageBox('Upload failed', 'Could not read this design file: ' + err.message + '. Choose a .json file downloaded from this tool.'); } };
     rd.readAsText(f); e.target.value = '';
   };
-  $('#btnDemo').onclick = async () => { if (!(await confirmBox('Replace the current design with the Jaipur 5 kWp demo?', 'Load demo'))) return; loadDesign(demoState()); };
+  $('#btnDemo').onclick = async () => { if (!(await confirmBox('Replace the current design with the Jaipur 5 kWp demo?', 'Load demo'))) return; loadDesign(demoDesign()); };
   $('#btnNew').onclick = async () => {
     if (!(await confirmBox('Start a new blank design? Your assumptions are kept; the current inputs are replaced.', 'Start new design'))) return;
     const A = S.A, n = demoState(); n.A = A;
