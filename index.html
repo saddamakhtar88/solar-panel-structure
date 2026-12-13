@@ -284,6 +284,17 @@ body:not(.viewmode) .view-only{display:none!important}
 .spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .steps{font-size:12.5px;margin:4px 0}.steps summary{cursor:pointer;color:var(--muted)}.steps ol{margin:4px 0 0;padding-left:20px}.steps li{margin:2px 0;word-break:break-word}
+.fix-bar{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:#fff1f0;border:1px solid #f3c4c0}
+.fix-bar.soft{background:#fff8e6;border-color:#f0d9a4}
+.fix-head{font-size:14px;margin-bottom:8px}
+.fix-list{display:flex;flex-wrap:wrap;gap:8px}
+.fix-btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;white-space:normal;max-width:100%;height:auto;padding:7px 10px}
+.fix-btn span{font-size:12px;color:var(--muted);font-weight:400}
+.chat-fixes{margin-top:8px}.chat-fixes .fix-list{margin-top:6px}
+.chat-live{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;padding:0 6px}
+body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
+.retry{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.chat-warn{margin-top:6px;padding:6px 8px;border-radius:8px;background:#fff4e5;color:#7a4b00;font-size:13px}
 .ask-ai{margin-top:6px;font-size:12px}
 .chat-eng{margin-top:4px;font-size:11.5px;color:var(--muted)}
 .chat-sugg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}.chat-sugg .chip{white-space:nowrap;cursor:pointer;padding:5px 10px}
@@ -474,6 +485,7 @@ body:not(.viewmode) .view-only{display:none!important}
     </section>
     <div id="splitter" title="Drag to resize"></div>
     <div id="kpis"></div>
+    <div id="fixBar" class="fix-bar" hidden></div>
     <section id="results">
       <nav class="tabs" id="tabs"></nav>
       <div class="tabpanel" id="tabBody"></div>
@@ -484,7 +496,7 @@ body:not(.viewmode) .view-only{display:none!important}
 <div id="printArea"></div>
 <button class="chat-fab edit-only" id="btnChat" aria-label="Ask AI" title="Ask AI — create or change the design in plain words"><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg><span>Ask AI</span></button>
 <section class="chat" id="chat" hidden aria-label="AI assistant">
-  <div class="chat-head"><b><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg> AI assistant</b><button class="btn sm icon" id="chatCfgBtn" aria-label="AI settings" title="AI settings">⚙</button><button class="btn sm icon" id="chatClose" aria-label="Close assistant">✕</button></div>
+  <div class="chat-head"><b><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg> AI assistant</b><span class="chat-live" id="chatLive"></span><button class="btn sm icon" id="chatCfgBtn" aria-label="AI settings" title="AI settings">⚙</button><button class="btn sm icon" id="chatClose" aria-label="Close assistant">✕</button></div>
   <div class="chat-cfg" id="chatCfg" hidden>
     <label>Assistant <select id="chatEngine"><option value="auto">Smart — instant for clear commands, AI for the rest (recommended)</option><option value="browser">Only the AI built into this browser</option><option value="rules">Offline — simple commands only</option></select></label>
     <label>AI key (optional) <input type="password" id="groqKey" autocomplete="off" spellcheck="false" placeholder="paste your key"></label>
@@ -3926,6 +3938,7 @@ function renderKPIs() {
     k.innerHTML = `<div class="kpi start"><div class="v">New project — empty roof</div><div class="l">Set the roof size, location and building in <b>Inputs</b>${viewOnly ? '' : ', or tell <b>✨ AI</b> e.g. “roof 12 x 9 m in Pune, 8 kW”'}. Then place the panels.</div>${viewOnly ? '' : '<button class="btn accent" type="button" id="btnPlace">☀ Place panels</button>'}</div>`;
     const b = $('#btnPlace'); if (b) b.onclick = placePanels;
     const pill = $('#statusPill'); pill.className = 'status-pill new'; pill.textContent = statusTxt;
+    if (typeof chatLive === 'function') chatLive();
     return;
   }
   k.innerHTML = [
@@ -3939,6 +3952,7 @@ function renderKPIs() {
     card(statusTxt, 'overall status', R.status),
   ].join('');
   const pill = $('#statusPill'); pill.className = 'status-pill ' + R.status; pill.textContent = statusTxt;
+  if (typeof chatLive === 'function') chatLive();
 }
 
 /* ---------- Result tabs ---------- */
@@ -4472,6 +4486,143 @@ function showOptDetail(o, res) {
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
+/* ---------- quick fixes: when the design is broken, try single changes and offer the ones that work ----------
+ * Each candidate is applied to a copy of the design through applyField (same rules as the form) and checked with a
+ * quick calculation; only changes that make the design work again (panels on the roof, no failing check) are shown. */
+const FIX = { key: '', list: null, busy: null };
+function fixCandidates(mode) {
+  const I = S.install, sys = S.system, it = IT[I.type], C = [];
+  const add = (group, label, set) => C.push({ group, label, set });
+  if (mode === 'clash') {   // something on the roof is in the way of the structure: try small moves, then other bracing
+    const names = [...new Set((R.clashes || []).map(c => c.obst))];
+    I.obstacles.forEach((o, i) => {
+      if (!names.includes(o.name)) return;
+      for (const d of [0.5, 1, 1.5, 2]) for (const [dir, k, sg] of [['east', 'ex', 1], ['west', 'ex', -1], ['south', 'sn', 1], ['north', 'sn', -1]]) {
+        const v = Math.round((o[k] + sg * d) * 100) / 100, lim = k === 'ex' ? I.roofL - o.w : I.roofW - o.d;
+        if (v < 0 || v > lim) continue;
+        add('move' + i + dir, `Move the ${String(o.name).toLowerCase()} ${nf(d, 1)} m ${dir}`, { [`install.obstacles.${i}.${k}`]: v });
+      }
+    });
+    if (it.system === 'frame') for (const b of ['knee', 'diagonal', 'auto']) if (b !== sys.bracing) add('brace', b === 'knee' ? 'Use corner (knee) braces instead of cross-bracing' : b === 'diagonal' ? 'Use cross-bracing' : 'Let the app decide the bracing', { 'system.bracing': b });
+    return C;
+  }
+  const r1 = v => Math.round(v * 10) / 10;
+  if (it.system === 'frame') {
+    const hk = it.frame === 'portal' ? 'install.clearH' : 'install.frontClear', h = +getPath(S, hk) || 0;
+    for (const d of [0.3, 0.6, 1.0, 1.5]) add('height', `Raise the panels to ${nf(r1(h + d), 1)} m`, { [hk]: r1(h + d) });
+    if (sys.material === 'al') add('material', 'Use galvanised steel instead of aluminium', { 'system.material': 'hdg' });
+    if (sys.postEvery) add('posts', 'Let the app decide where the posts go', { 'system.postEvery': 0 });
+    if (sys.legs) add('legs', 'Let the app decide the legs per frame', { 'system.legs': 0 });
+    if (sys.frameSpacing) add('spacing', 'Let the app decide the frame spacing', { 'system.frameSpacing': 0 });
+    if (sys.bracing && sys.bracing !== 'auto') add('bracing', 'Let the app decide the bracing', { 'system.bracing': 'auto' });
+    const fixed = Object.entries(sys.sections || {}).filter(([, v]) => v && v !== 'auto');
+    if (fixed.length) add('sections', 'Let the app choose the steel sizes', Object.fromEntries(fixed.map(([k]) => ['system.sections.' + k, 'auto'])));
+    if (sys.objective === 'space') add('goal', 'Use more posts (cheapest structure)', { 'system.objective': 'cost' });
+  }
+  if (S.module.nc > 2) add('nc', `Shorter tables (${S.module.nc - 2} panels per row)`, { 'module.nc': S.module.nc - 2 });
+  if (S.module.nr > 1) add('nr', `Fewer panel rows per table (${S.module.nr - 1})`, { 'module.nr': S.module.nr - 1 });
+  if (it.system !== 'flush') add('orient', `Turn the panels ${S.module.orient === 'P' ? 'sideways (landscape)' : 'upright (portrait)'}`, { 'module.orient': S.module.orient === 'P' ? 'L' : 'P' });
+  if (I.setback > 0.3) add('setback', 'Smaller gap at the roof edge (0.3 m)', { 'install.setback': 0.3 });
+  if (sys.target) add('target', 'Fill the roof (no fixed size)', { 'system.target': 0 });
+  for (const f of it.founds) if (f !== I.foundation) add('found', `Fix it with ${String(FOUNDS[f]).split(/ [(—+]/)[0].toLowerCase()}`, { 'install.foundation': f });
+  return C;
+}
+/** Evaluate candidates on copies of the design; resolves to at most `max` working fixes, best first. */
+function findFixes(max = 3, mode = 'fail') {
+  const key = mode + histSnap();
+  if (FIX.key === key && FIX.list) return Promise.resolve(FIX.list.slice(0, max));
+  if (FIX.key === key && FIX.busy) return FIX.busy.then(l => l.slice(0, max));
+  FIX.key = key; FIX.list = null;
+  const base = JSON.parse(key.slice(mode.length)), n0 = R ? R.nModules : 0, c0 = R && R.clashes ? R.clashes.length : 0, cands = fixCandidates(mode), found = [], done = new Set();
+  FIX.busy = new Promise(resolve => {
+    let i = 0;
+    const step = () => {
+      const t0 = performance.now();
+      while (i < cands.length && performance.now() - t0 < 40) {   // small slices keep the page responsive
+        const c = cands[i++];
+        if (done.has(c.group)) continue;                              // e.g. the lowest height that works is enough
+        const keep = S;
+        try {
+          S = normaliseState(JSON.parse(JSON.stringify(base))); S.layout.fresh = false;
+          for (const [k, v] of Object.entries(c.set)) applyField(k, v);
+          const r = compute(S, { lite: true, shading: R ? R.shading : null });
+          const good = mode === 'clash' ? r.status !== 'fail' && r.nModules >= n0 * 0.95 && (r.clashes || []).length < c0 && !(r.clashes || []).length : r.status !== 'fail' && r.nModules > 0;
+          if (good) { done.add(c.group); found.push({ ...c, kWp: r.kWp, n: r.nModules, ok: r.status === 'ok', util: r.maxUtil, cost: optMetrics(S, r).structCost }); }
+        } catch (e) { /* a candidate that cannot be computed is simply not offered */ }
+        finally { S = keep; }
+      }
+      if (i < cands.length && FIX.key === key) { setTimeout(step, 0); return; }
+      // most panels kept first, then all-OK before warnings, then cheaper structure
+      if (mode === 'clash') { const seen = new Set(); found.splice(0, found.length, ...found.filter(f => { const g = f.group.replace(/(east|west|south|north)$/, ''); if (seen.has(g)) return false; seen.add(g); return true; })); }   // smallest move per object
+      else found.sort((a, b) => (b.n >= n0 * 0.95) - (a.n >= n0 * 0.95) || b.n - a.n || b.ok - a.ok || a.cost - b.cost);
+      if (FIX.key === key) { FIX.list = found; FIX.busy = null; }
+      resolve(found);
+    };
+    setTimeout(step, 0);
+  });
+  return FIX.busy.then(l => l.slice(0, max));
+}
+const fixOutcome = f => f.group.startsWith('move') || f.group === 'brace' ? `nothing in the way · ${nf(f.kWp, 2)} kWp` : `${nf(f.kWp, 2)} kWp${f.ok ? ', all checks OK' : ', works with warnings'}`;
+function fixButtonsHTML(list) {
+  if (!list.length) return '<span class="muted">No single change fixes it — try Undo, or ask the AI.</span>';
+  return list.map((f, i) => `<button class="btn sm fix-btn" type="button" data-fix="${i}" data-key="${esc(FIX.key)}"><b>${esc(f.label)}</b><span>${esc(fixOutcome(f))}</span></button>`).join('');
+}
+function applyFix(f) {
+  if (viewOnly || !f) return;
+  for (const [k, v] of Object.entries(f.set)) applyField(k, v);
+  renderForm(); runCompute();
+  showToast(`Done: ${f.label}`, true);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fix-btn'); if (!b || viewOnly) return;
+  if (b.dataset.key !== FIX.key || !FIX.list) { b.closest('.fix-bar, .msg') && (b.disabled = true); showToast('The design changed since — these suggestions are out of date.'); return; }
+  applyFix(FIX.list[+b.dataset.fix]);
+});
+/** 'fail' when the design does not work, 'clash' when roof objects are in the way of the structure, else null. */
+function fixMode() { if (!R || viewOnly || R.layout.fresh) return null; return R.status === 'fail' ? 'fail' : (R.clashes || []).length ? 'clash' : null; }
+/** Bar under the numbers strip: shown only when the design does not work or something is in the way. */
+function renderFixBar() {
+  const bar = $('#fixBar'); if (!bar) return;
+  const mode = fixMode();
+  if (!mode) { bar.hidden = true; bar.innerHTML = ''; return; }
+  const why = mode === 'clash' ? `⚠️ Something on the roof is in the way of the structure (${esc([...new Set(R.clashes.map(c => c.obst))].join(', '))}).`
+    : '❌ The design doesn’t work yet. ' + (!R.layout.tables.length ? 'No panels fit with these settings.' : R.struct ? 'Some parts are too weak for the loads.' : 'No structure can be built with these settings.');
+  bar.hidden = false; bar.classList.toggle('soft', mode === 'clash');
+  bar.innerHTML = `<div class="fix-head">${why} <span class="muted">Quick fixes:</span></div><div class="fix-list"><span class="muted">Looking for fixes…</span></div>`;
+  findFixes(3, mode).then(list => { if (fixMode() === mode && $('#fixBar .fix-list')) $('#fixBar .fix-list').innerHTML = fixButtonsHTML(list); });
+}
+
+/** Try a set of input changes on a copy of the design (same rules as the form); returns the quick result or null. */
+function evalVariant(set) {
+  const keep = S;
+  try {
+    S = normaliseState(JSON.parse(histSnap())); S.layout.fresh = false;
+    for (const [k, v] of Object.entries(set)) applyField(k, v);
+    const r = compute(S, { lite: true, shading: R ? R.shading : null });
+    return { r, posts: r.space ? r.space.posts : null, cost: optMetrics(S, r).structCost, n: r.nModules, fail: r.status === 'fail' };
+  } catch (e) { return null; }
+  finally { S = keep; }
+}
+/** "Fewer posts": pick the structure option with the lowest real post count (not just the open-floor goal). */
+function fewestPostsSet() {
+  const cur = R && R.space ? R.space.posts : null, n0 = R ? R.nModules : 0;
+  const base = { 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0 };
+  const opts = [
+    { 'system.objective': 'space', 'system.bracing': 'auto', ...base },
+    { 'system.objective': 'value', ...base },
+    { 'system.objective': 'space', 'system.bracing': 'diagonal', ...base },
+    { 'system.objective': 'value', 'system.bracing': 'diagonal', ...base },
+  ];
+  let best = null;
+  for (const set of opts) {
+    const v = evalVariant(set);
+    if (!v || v.fail || v.posts == null || v.n < n0) continue;
+    if (!best || v.posts < best.v.posts || (v.posts === best.v.posts && v.cost < best.v.cost)) best = { set, v };
+  }
+  if (!best || (cur != null && best.v.posts >= cur)) return { set: null, cur, note: `${cur ?? 'These'} posts is already the fewest that works for this design. Lower panels or shorter panel groups can need fewer posts.` };
+  return { set: best.set, cur, posts: best.v.posts };
+}
+
 /* ==========================================================================================================
  * SECTION 7 — EDIT / VIEW MODE, UNDO & REDO
  * A link with &m=view opens read-only (for customers): no inputs, optimizer, assistant or undo/redo, and it never
@@ -4520,7 +4671,7 @@ function histChanges(i) {
 }
 function changeList(a, b, max = 3) {
   const d = diffPaths(a, b).filter(c => c.path !== 'layout.fresh');   // internal flag; the KPIs show it
-  const txt = d.slice(0, max).map(c => `${pathLabel(c.path)}: ${valTxt(c.path, c.from)} → ${valTxt(c.path, c.to)}`);
+  const txt = d.slice(0, max).map(c => (Array.isArray(c.from) || Array.isArray(c.to)) && listChange(c.path, c.from, c.to) || (c.path === 'layout.ncOver' ? 'Changed the size of a panel group' : `${pathLabel(c.path)}: ${valTxt(c.path, c.from)} → ${valTxt(c.path, c.to)}`));
   if (d.length > max) txt.push(`+${d.length - max} more`);
   return txt;
 }
@@ -4534,7 +4685,24 @@ function diffPaths(a, b, pre = '', out = []) {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diffPaths(a[k], b[k], pre ? pre + '.' + k : k, out);
   return out;
 }
-const PATH_NAMES = { 'install.obstacles': 'Obstructions', 'layout.paths': 'Custom walkways', 'layout.removed': 'Removed tables', 'layout.ncOver': 'Table sizes', 'A.sections': 'Section library' };
+const PATH_NAMES = { 'install.obstacles': 'Roof objects', 'layout.paths': 'Walkways', 'layout.removed': 'Removed panel groups', 'layout.ncOver': 'Panel group sizes', 'A.sections': 'Section library',
+  // everyday names for the settings people change most (the form keeps its technical labels)
+  'system.legs': 'Legs per frame', 'system.postEvery': 'Posts under', 'system.frameSpacing': 'Frame spacing', 'system.bracing': 'Cross-bracing', 'system.objective': 'Design goal',
+  'install.frontClear': 'Panel height above roof (lower edge)', 'install.clearH': 'Clear height under the panels', 'install.setback': 'Gap at the roof edge', 'install.foundation': 'Base / fixing',
+  'install.sanctioned': 'Electricity board limit (sanctioned load)', 'system.target': 'Solar size target', 'module.nr': 'Panel rows per group', 'module.nc': 'Panels per row in a group',
+  'site.Vb': 'Wind speed', 'site.corrosion': 'Rust risk', 'site.zone': 'Earthquake zone', 'site.region': 'Sunshine region', 'site.bldgH': 'Building height' };
+/** Lists described as what happened ("Added Water tank") instead of item counts. */
+function listChange(p, a, b) {
+  a = a || []; b = b || [];
+  if (p === 'layout.removed') return b.length > a.length ? `Removed ${b.length - a.length} panel group${b.length - a.length > 1 ? 's' : ''}` : `Put back ${a.length - b.length} panel group${a.length - b.length > 1 ? 's' : ''}`;
+  if (p === 'install.obstacles' || p === 'layout.paths') {
+    const nm = o => o.name || (p === 'layout.paths' ? 'walkway' : 'object'), sig = o => JSON.stringify(o);
+    const added = b.filter(o => !a.some(x => sig(x) === sig(o))), gone = a.filter(o => !b.some(x => sig(x) === sig(o)));
+    if (added.length && gone.length && added.length === gone.length) return `Moved / resized ${added.map(nm).join(', ')}`;
+    return [added.length ? `Added ${added.map(nm).join(', ')}` : '', gone.length ? `Removed ${gone.map(nm).join(', ')}` : ''].filter(Boolean).join(' · ');
+  }
+  return null;
+}
 function pathLabel(p) {
   if (PATH_NAMES[p]) return PATH_NAMES[p];
   const f = typeof fieldDef === 'function' ? fieldDef(p) : null;
@@ -4547,6 +4715,7 @@ function fieldValTxt(p, v) {
   const f = typeof fieldDef === 'function' ? fieldDef(p) : null;
   if (f && f.opts) { const o = (typeof f.opts === 'function' ? f.opts() : f.opts).find(x => String(x[0]) === String(v)); if (o) return String(o[1]).replace(/ — .*$/, ''); }
   if (p === 'system.legs' && +v === 0) return 'auto';
+  if (p === 'system.target' && +v === 0) return 'as big as fits';
   if (p === 'system.frameSpacing') return +v > 0 ? nf(v, 2) + ' m' : 'auto';
   if (typeof v === 'boolean') return v ? 'on' : 'off';
   if (typeof v === 'number') return nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (f && f.u ? ' ' + f.u : '');
@@ -4752,7 +4921,8 @@ function chatParse(text) {
     const space = has(/(fewe(st|r)|minimum|min|less|reduce)\s+(posts?|pillars?|columns?|legs|supports)|open (up )?(the )?(floor|space|ceiling|roof)|usable (space|floor)|(more|maximum) (open|free) (space|floor)|pillars? .*(too many|everywhere)/);
     const cheap = has(/(lowest|least|min(imum)?|reduce|cut|save)\s+(the )?(cost|price|steel|budget)|\bcheap(er|est)?\b|\beconomical\b/);
     if (space && cheap) { Object.entries({ 'system.objective': 'value', 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
-    else if (space) { Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
+    else if (space && /\b(open|space|floor|ceiling|usable|free)\b/.test(c) && !/\b(posts?|pillars?|columns?|legs|supports)\b/.test(c)) { Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
+    else if (space) ops.push({ fn: () => { const f = fewestPostsSet(); if (f.set) for (const [k, v] of Object.entries(f.set)) applyField(k, v); else notes.push(f.note); }, why: 'fewest posts' });
     else if (cheap) { set('system.objective', 'cost'); set('system.postEvery', 0); }
     if ((m = hit(/(\d)\s*legs?(?:\s*(?:per|under each|on each)\s*rafter)?\b/))) set('system.legs', +m[1]);
     if (has(/legs? (?:per rafter )?(?:to )?auto/)) set('system.legs', 0);
@@ -4771,7 +4941,12 @@ function chatParse(text) {
     // site
     if ((m = hit(/(?:basic )?wind(?: speed)?\s*(?:to|=|of|is)?\s*(\d+(?:\.\d+)?)\s*(m\/s|km\/?h|kmph)?/))) { if (m[2] && /k/.test(m[2])) set('site.vOverride', +m[1]); else set('site.Vb', +m[1]); }
     if ((m = hit(rx('(?:clear(?:ance)?|head ?room)(?: height)?\\s*(?:to|=|of|is|under)?\\s*' + NUM + UNIT)))) set('install.clearH', toM(m[1], m[2]));
-    if ((m = hit(rx('building(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('site.bldgH', toM(m[1], m[2]));
+    if ((m = hit(rx('(?:(?:structure|panel|panels|table|tables|frame|mounting|module|array)\\s+height|(?:raise|lift|set|put) (?:the )?(?:structure|panels|tables|array)(?: up)?)\\s*(?:to|=|of|is|at)?\\s*' + NUM + UNIT)))) {
+      const portal = IT[(ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type].frame === 'portal';
+      if (IT[S.install.type].system === 'flush') notes.push('Panels on a sheet or tiled roof sit on the roof — their height is fixed.');
+      else set(portal ? 'install.clearH' : 'install.frontClear', toM(m[1], m[2]));
+    }
+    else if ((m = hit(rx('building(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('site.bldgH', toM(m[1], m[2]));
     else if ((m = hit(/(\d+)\s*(?:stor(?:e)?y|stories|storeys|floors?)\b/)) && !/ground floor/.test(c)) set('site.bldgH', Math.round(+m[1] * 3.2 * 2) / 2);
     if ((m = hit(rx('parapet(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.parapetH', toM(m[1], m[2]));
     if ((m = hit(rx('setback\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.setback', toM(m[1], m[2]));
@@ -4898,11 +5073,11 @@ const agentErr = (kind, msg) => Object.assign(new Error(msg), { kind });
 const AGENT_TOOLS = [
   ['guide', 'How to do things in this app: commands, every input (paths, units, options), tables, roof objects & walkways, structure options, what the app does not check. Read it when unsure — it is free.', { topic: { type: 'string', enum: ['overview', 'commands', 'inputs', 'tables', 'objects', 'structure', 'limits'] } }, ['topic']],
   ['get_design', 'Current inputs and key results (capacity, tables, posts, status, failing checks, cost).', {}],
-  ['get_details', 'Detailed results on one topic.', { topic: { type: 'string', enum: ['checks', 'posts', 'tables', 'objects', 'structure', 'space', 'energy', 'cost', 'bom', 'warnings', 'recommendations', 'layout', 'wind', 'loads'] } }, ['topic']],
+  ['get_details', 'Detailed results on one topic.', { topic: { type: 'string', enum: ['fixes', 'checks', 'posts', 'tables', 'objects', 'structure', 'space', 'energy', 'cost', 'bom', 'warnings', 'recommendations', 'layout', 'wind', 'loads'] } }, ['topic']],
   ['apply_commands', 'Change the design with short plain commands, one per item (see guide "commands"), e.g. "roof 12 x 9 m", "fewest posts", "tilt 15", "add a water tank 2 x 2 x 1.5 m in the north-east corner".', { commands: { type: 'array', items: { type: 'string' } } }, ['commands']],
   ['find_fields', 'Search inputs by words; returns path, unit, options, current value.', { query: { type: 'string' } }, ['query']],
   ['set_fields', 'Set inputs by exact path (lengths in metres).', { changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } }, required: ['path', 'value'] } } }, ['changes']],
-  ['edit_tables', 'The only way to change single tables (not set_fields): remove tables, put removed ones back, or make tables shorter / longer (set_columns). Table ids (T1, T2… and R1… for removed positions) come from get_details "tables".', { action: { type: 'string', enum: ['remove', 'restore', 'set_columns', 'reset_all'] }, tables: { type: 'array', items: { type: 'string' } }, columns: { type: 'number' } }, ['action']],
+  ['edit_tables', 'The only way to change single tables (not set_fields): remove tables, put removed ones back, or make tables shorter / longer (set_columns). Table ids (T1, T2… and R1… for removed positions) come from get_details "tables".', { action: { type: 'string', enum: ['remove', 'restore', 'set_columns', 'reset_all'] }, tables: { type: 'array', items: { type: 'string' } }, columns: { type: 'number' }, confirm_remove_all: { type: 'boolean', description: 'only after the user agreed to remove every panel' } }, ['action']],
   ['edit_objects', 'Add, change or remove roof objects (tank, staircase room, lift room, AC unit, other, keep-out zone / opening) or custom walkways. Place with at (e.g. south-west) or ex = m from the west edge, sn = m from the north edge; sizes w (E–W), d (N–S), h. Call once per object. Index from get_details "objects".', { action: { type: 'string', enum: ['add', 'update', 'remove'] }, list: { type: 'string', enum: ['objects', 'walkways'] }, index: { type: 'number' }, at: { type: 'string', enum: ['north-west', 'north', 'north-east', 'west', 'centre', 'east', 'south-west', 'south', 'south-east'], description: 'place by name instead of ex/sn' }, type: { type: 'string', enum: ['tank', 'mumty', 'lift', 'ac', 'other', 'zone'] }, name: { type: 'string' }, ex: { type: 'number' }, sn: { type: 'number' }, w: { type: 'number' }, d: { type: 'number' }, h: { type: 'number' } }, ['action']],
   ['run_optimizer', 'Compare alternatives (tilt, table size, structure); returns the best option per goal (value, energy, cost, space = fewest posts). Applies nothing.', { tilt: { type: 'boolean' }, table: { type: 'boolean' }, structure: { type: 'boolean' } }],
   ['apply_option', 'Apply a goal option from the last run_optimizer.', { goal: { type: 'string', enum: ['value', 'energy', 'cost', 'space'] } }, ['goal']],
@@ -4934,6 +5109,17 @@ function postReactions() {
   return { down_kN: r2n(down), uplift_kN: r2n(up), horizontal_kN: r2n(hz), basis: 'per post, factored (IS 875-5 combinations); service ≈ factored / 1.5', frames_per_post: st.k || 1,
     not_checked: 'the existing roof slab / beams are NOT checked by this app — the building engineer must confirm they can take these point loads' };
 }
+/** Heights a user can see, and the one input that changes the structure height for this roof type. */
+function heightInfo() {
+  const it = IT[S.install.type], L = R && R.layout;
+  if (!L) return null;
+  if (it.system === 'flush') return { note: 'panels lie on the roof sheet / tiles — structure height is fixed', building_m: S.site.bldgH };
+  const portal = it.frame === 'portal';
+  return { panel_low_edge_above_roof: r2n(L.h0), panel_high_edge_above_roof: L.h1 != null ? r2n(L.h1) : undefined,
+    clear_height_under_structure: r2n(underClear(S)), building_height_roof_level: S.site.bldgH,
+    to_raise_or_lower_the_structure_set: portal ? 'install.clearH (clear height under the structure)' : 'install.frontClear (low-edge height above roof)',
+    note: 'building height only changes the wind load; it does not change what the user sees' };
+}
 function agentDesign() {
   if (!R) return { error: 'no results yet' };
   const I = S.install, st = R.struct, sp = R.space;
@@ -4944,6 +5130,7 @@ function agentDesign() {
     structure: st && st.ns ? { legs_per_rafter: st.ns, posts_every_nth_rafter: st.k || 1, rafter_spacing_m: r2n(st.s), design_goal: S.system.objective,
       frame: st.portal ? 'portal (knee braces)' : 'diagonal braces', posts: sp ? sp.posts : null, clear_bay_m: sp ? `${r2n(sp.bayEW)} x ${r2n(sp.bayNS)}` : null, headroom_m: sp ? r2n(sp.headroom) : null }
       : st ? { system: st.system } : null,
+    heights_m: heightInfo(),
     panels_placed: !R.layout.fresh,
     max_post_reaction: postReactions(),
     foundation: FOUNDS[I.foundation], material: S.system.material,
@@ -4984,7 +5171,7 @@ function agentDetails(topic) {
 function agentFindFields(q) {
   const qw = words(q || '');
   return chatFields().map(x => { const lw = words(x.label + ' ' + x.f.k.replace(/\./g, ' ')); return { x, sc: qw.filter(w => lw.some(l => l.startsWith(w) || w.startsWith(l))).length }; })
-    .filter(o => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 8).map(({ x }) => {
+    .filter(o => o.sc > 0 && !(o.x.f.show && !o.x.f.show())).sort((a, b) => b.sc - a.sc).slice(0, 8).map(({ x }) => {
       const f = x.f, opts = f.opts ? (typeof f.opts === 'function' ? f.opts() : f.opts) : null;
       return { path: f.k, label: x.label, unit: f.u || (f.t === 'check' ? 'yes/no' : ''), options: opts ? opts.slice(0, 14).map(o => `${o[0]}=${String(o[1]).replace(/<[^>]+>/g, '').slice(0, 40)}`) : undefined, value: getPath(S, f.k) };
     });
@@ -5074,12 +5261,19 @@ async function agentTool(name, a, ui) {
   const before = JSON.parse(histSnap()), b0 = agentBrief();
   const changed = () => changeList(before, JSON.parse(histSnap()), 12);
   const recompute = () => { renderForm(); runCompute(); };
-  const done = extra => ({ changed: changed(), ...extra, before: b0, now: agentBrief() });
+  const done = extra => {
+    const now = agentBrief();
+    if (b0.modules > 0 && now.modules === 0 && !a.confirm_remove_all) {   // never wipe the whole system as a side effect
+      S = normaliseState(JSON.parse(JSON.stringify(before))); renderForm(); runCompute();
+      return { error: 'that would remove ALL panels, so it was undone. Ask the user first; if they agree, repeat with confirm_remove_all: true', now: agentBrief() };
+    }
+    return { changed: changed(), ...extra, before: b0, now };
+  };
   let out;
   switch (name) {
     case 'guide': out = { topic: a.topic || 'overview', text: agentGuide(a.topic) }; break;
     case 'get_design': out = agentDesign(); break;
-    case 'get_details': out = agentDetails(a.topic); break;
+    case 'get_details': out = a.topic === 'fixes' ? { fixes: (await findFixes(5, fixMode() || 'fail')).map(f => ({ change: f.label, settings: f.set, result: fixOutcome(f) })), note: 'apply one with set_fields using its settings' } : agentDetails(a.topic); break;
     case 'find_fields': out = agentFindFields(a.query); break;
     case 'apply_commands': {
       const cmds = (Array.isArray(a.commands) ? a.commands : [a.commands]).filter(Boolean).map(String);
@@ -5093,6 +5287,7 @@ async function agentTool(name, a, ui) {
       for (const c of (a.changes || []).slice(0, 20)) {
         const f = fieldDef(c.path);
         if (!f) { errs.push(`unknown path ${c.path} (see guide "inputs")`); continue; }
+        if (f.show && !f.show()) { errs.push(`${c.path} does not apply to this design (${IT[S.install.type].name}) — nothing changed; see get_design heights_m or find_fields`); continue; }
         const v = coerce(f, c.value);
         if (v === undefined || (typeof v === 'number' && !isFinite(v))) { errs.push(`bad value “${c.value}” for ${c.path}`); continue; }
         applyField(c.path, v);
@@ -5139,6 +5334,14 @@ async function agentTool(name, a, ui) {
   return out;
 }
 const AGENT_SYS = `You are the AI design agent inside "PV Structure Designer" (solar mounting structures in India; IS 875-3 wind, IS 800 steel). You act on the user's open design with tools.
+- The user may not be an engineer. Read requests the way a non-expert means them: "height" = how high the panels / structure stand (heights_m in get_design), not the building; "bigger" = more capacity; "stronger" = lower utilisation. Say which meaning you used. Ask only when two readings are equally likely and the difference matters.
+- Reply in simple everyday words; add the technical term in brackets only when useful. Say "panel group" (not table), "frame" (not rafter), "post" (not column/leg), "cross-bracing", "concrete base" (not pedestal), "electricity board limit" (not sanctioned load / DISCOM), "strength used" (not utilisation).
+- Money questions: use get_details "cost" — the app already has the electricity rate; say which rate it used instead of asking for it.
+- When a change adds posts, steel or cost, or creates a new warning, say so in one short sentence.
+- Do only what was asked. Never remove most of the panels without asking first.
+- "Normal" or "default" height: about 0.5 m above the roof for a standard roof, 2.2 m clear height for an elevated structure.
+- Never say done unless the tool result shows the change ("changed" not empty, or the value you asked for in "now"). If nothing changed, say so and why.
+- When the design fails (status fail), get_details "fixes" lists single changes the app has verified to work — prefer those over guessing.
 - Look before acting (get_design / get_details). When unsure how to do something, read guide — never tell the user something is impossible before checking guide.
 - Make the changes yourself; every change is undoable, so do not ask permission for ordinary edits. Check what each tool returns and fix failures, a few steps at most.
 - Ask the user only for decisions or facts only they know (site data, cost vs. open floor).
@@ -5203,7 +5406,7 @@ async function agentGroq(text, ui) {
         if (['rate', 'model', 'temp'].includes(e.kind) && mi < chain.length - 1) { mi++; ui.status('AI is busy — trying a backup…'); continue; }
         if (HIST.i > CHAT.h0 && ['rate', 'slow', 'temp', 'model'].includes(e.kind)) {   // work already done: keep it and report instead of starting over elsewhere
           return e.kind === 'slow' ? 'The AI is slow right now, so I stopped here. The changes so far are applied — ask again to continue.'
-            : 'The online AI reached its free usage limit partway through. The changes so far are applied — ask again in a minute to continue.';
+            : 'The AI ran out of free usage partway through. What it changed so far is applied (listed below) — the rest of your request is not done yet.';
         }
         throw e;
       }
@@ -5315,7 +5518,7 @@ async function chatSend(text, forceAI = false) {
   if (p.acts.length && !p.ops.length && !p.partial.length) { if (p.acts.includes('help')) chatAdd('bot', chatHelp()); chatActs(p.acts.filter(a => a !== 'help')); return; }
   const q = /\?\s*$|^(what|why|how|which|is|are|does|do|can|could|should|tell me|show me|explain|suggest)\b/i.test(text);
   CHAT.busy = true; CHAT.stop = false; setSendBtn(true);
-  const h0 = HIST.i; CHAT.h0 = h0;
+  const h0 = HIST.i; CHAT.h0 = h0; CHAT.b0 = agentBrief(); CHAT.w0 = R ? R.warnings.map(w => w.msg) : []; CHAT.q = q; CHAT.c0 = R && R.clashes ? R.clashes.length : 0; if (!forceAI || !/^Please finish my earlier request/.test(text)) CHAT.lastText = text;
   const order = engineOrder(p, q, text, forceAI);
   if (order[0] === 'rules' && CHAT.engine === 'auto' && groqKey() && !groqReady().length && !clearEnough(p, q, text)) chatAdd('bot', `<span class="muted">The online AI has reached its free limit — back in about ${groqRestSecs()} s. Using ${lmReady() ? 'the AI on this device' : 'the offline assistant'} meanwhile.</span>`);
   try {
@@ -5340,16 +5543,57 @@ async function chatSend(text, forceAI = false) {
   } finally { CHAT.busy = false; setSendBtn(false); }
 }
 /** The offline assistant: the command parser plus answers from the current results. */
+/** Plain warning when a change removed panels, with the app's reason. */
+function lostPanels(n0) {
+  if (!R || R.layout.fresh || !(n0 > 0) || R.nModules >= n0 * 0.8) return '';
+  const why = [...new Set((R.layout.dropped || []).filter(d => d.status !== 'removed').map(d => d.reason).filter(Boolean))].slice(0, 2).join('; ');
+  return `<div class="chat-warn">⚠️ This removed ${n0 - R.nModules} of ${n0} panels${why ? ` — ${esc(why)}` : ''}. Tap “Undo this” to go back.</div>`;
+}
+/** When the design no longer works, offer one-tap fixes right in the chat. */
+function chatFixes() {
+  const mode = fixMode(); if (!mode) return;
+  if (mode === 'clash' && (CHAT.b0 && (CHAT.c0 || 0) >= R.clashes.length)) return;   // only for clashes this request created
+  chatAdd('bot', `<div class="chat-fixes">${mode === 'clash' ? '⚠️ Something on the roof is now in the way of the structure. Tap a fix:' : '❌ The design doesn’t work right now. Tap a fix, or tap “Undo this” above.'}<div class="fix-list"><span class="muted">Looking for fixes…</span></div></div>`);
+  const box = $('#chatLog').lastElementChild;
+  findFixes(3, mode).then(list => { const l = $('.fix-list', box); if (l) l.innerHTML = fixButtonsHTML(list); $('#chatLog').scrollTop = $('#chatLog').scrollHeight; });
+}
+/** Countdown that resends a message to the AI when its free limit resets (can be cancelled). */
+function retryHTML(text, secs) {
+  const id = 'rt' + Date.now();
+  setTimeout(() => {
+    const box = document.getElementById(id); if (!box) return;
+    let left = Math.max(3, Math.ceil(secs));
+    const tick = () => {
+      const b = document.getElementById(id); if (!b || b.dataset.off) return;
+      if (left <= 0 || groqReady().length && left < secs - 2) { b.remove(); if (!CHAT.busy) chatSend(text, true); return; }
+      $('.rt-n', b).textContent = left--; setTimeout(tick, 1000);
+    };
+    tick();
+  }, 0);
+  return `<div class="retry" id="${id}"><span>⏳ Sending it to the AI again in <b class="rt-n">${Math.ceil(secs)}</b> s…</span><button class="btn sm" type="button" onclick="this.parentElement.dataset.off=1;this.parentElement.querySelector('span').textContent='Cancelled.';this.remove()">Cancel</button></div>`;
+}
+/** Short live status in the chat header, so the numbers stay visible while chatting. */
+function chatLive() {
+  const el = $('#chatLive'); if (!el || !R) return;
+  el.textContent = R.layout.fresh ? 'empty roof' : `${nf(R.kWp, 1)} kW · ${R.space ? R.space.posts + ' posts · ' : ''}${{ ok: '✅', warn: '⚠️', fail: '❌', new: '' }[R.status] || ''}`;
+}
 function rulesReply(text, p, q, h0, instant) {
   const known = p.ops.filter(o => !o.unknown).length;
   const tag = instant ? engineTag('⚡ Instant — no AI needed') + `<button class="btn sm ghost ask-ai" type="button" data-q="${esc(text)}" data-h="${h0}">✨ Ask AI instead</button>` : engineTag('Offline assistant');
   if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I could not find that in the results. Try “how many posts?”, “why is it failing?”, “what is the payback?” or “help”.') + tag); return; }
+  const n0 = R ? R.nModules : 0;
   const res = runParsed(p); chatActs(p.acts);
+  const lost = lostPanels(n0);
+  if (!res.applied.length && !p.acts.length && res.unknown.length && CHAT.engine === 'auto' && groqKey() && !groqReady().length) {
+    chatAdd('bot', `The AI is taking a short break (free usage limit), and I can only follow simple commands meanwhile.${retryHTML(text, groqRestSecs())}`);
+    return;
+  }
   if (!res.applied.length && !p.acts.length) {
     chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : p.notes.length ? '' : 'Nothing to change — that is already the design. '}${p.notes.map(esc).join(' ')}${res.unknown.length ? chatHelp() : ''}`);
     return;
   }
-  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — I ignored: ${esc(x.left)}. Check the change, or add an AI key under ⚙ for full understanding.</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${chatTail(true)}${tag}`, h0);
+  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — I ignored: ${esc(x.left)}. ${groqKey() ? 'The AI is on a short break, so I did only this part — check it, or ask again in a minute.' : 'Check the change, or add an AI key under ⚙ for full understanding.'}</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${lost}${chatTail(true)}${tag}`, h0);
+  chatFixes();
 }
 // “Ask AI instead”: undo what the instant reply changed and hand the same message to the AI
 document.addEventListener('click', e => {
@@ -5367,11 +5611,15 @@ function chatTail(changed) {
   if (!changed || !R) return '';
   const sp = R.space;
   if (R.layout.fresh) return `<div class="chat-now">Now: empty roof ${nf(S.install.roofL, 1)} × ${nf(S.install.roofW, 1)} m — say “place panels” when the roof is set up.</div>`;
-  return `<div class="chat-now">Now: <b>${nf(R.kWp, 2)} kWp</b> · ${R.nModules} modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}${sp ? ` · ${sp.posts} posts` : ''} · ${{ ok: '✅ checks OK', warn: '⚠️ warnings', fail: '❌ action needed' }[R.status]}</div>`;
+  const b0 = CHAT.b0 || {}, arrow = (a, b, f) => a != null && a !== b ? `${f(a)} → ` : '';
+  const over = S.system.target > 0 && R.kWp > S.system.target * 1.01 ? `<div class="muted">Panels come in whole groups, so the size is ${nf(R.kWp, 2)} kW — a bit above the ${nf(S.system.target, 1)} kW target. Say “shorter panel groups” to get closer.</div>` : '';
+  const fresh = (R.warnings || []).filter(w => !(CHAT.w0 || []).includes(w.msg)).slice(0, 2);
+  const warn = fresh.length ? `<div class="chat-warn">New ${fresh.length > 1 ? 'warnings' : 'warning'}: ${fresh.map(w => esc(w.msg)).join(' · ')}</div>` : '';
+  return `${warn}${over}<div class="chat-now">Now: <b>${arrow(b0.kWp, r2n(R.kWp), x => nf(x, 2))}${nf(R.kWp, 2)} kWp</b>${sp && b0.posts != null && b0.posts !== sp.posts ? ` · <b>posts ${b0.posts} → ${sp.posts}</b>` : ''} · ${R.nModules} modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}${sp ? ` · ${sp.posts} posts` : ''} · ${{ ok: '✅ checks OK', warn: '⚠️ warnings', fail: '❌ action needed' }[R.status]}</div>`;
 }
 const engineTag = t => `<div class="chat-eng">${esc(t)}</div>`;
 const TOOL_ICONS = { guide: '📖', get_design: '🔎', get_details: '🔎', find_fields: '🔎', apply_commands: '✏️', set_fields: '✏️', edit_tables: '✏️', edit_objects: '✏️', run_optimizer: '⚙️', apply_option: '✏️', app_action: '▶', undo: '↶' };
-const TOPIC_NAMES = { checks: 'strength checks', posts: 'post loads', structure: 'structure', space: 'open floor space', energy: 'energy yield', cost: 'costs', bom: 'material list',
+const TOPIC_NAMES = { fixes: 'possible fixes', checks: 'strength checks', posts: 'post loads', structure: 'structure', space: 'open floor space', energy: 'energy yield', cost: 'costs', bom: 'material list',
   warnings: 'warnings', recommendations: 'recommendations', layout: 'layout', objects: 'roof objects', tables: 'tables', wind: 'wind loads', loads: 'weights' };
 function toolLine(name, a, out) {
   const ch = out && out.changed ? (out.changed.length ? out.changed.join(' · ') : 'nothing changed') : '';
@@ -5382,7 +5630,8 @@ function toolLine(name, a, out) {
     guide: `Read the guide (${a.topic || 'overview'})`, app_action: { undo: 'Undid the last change', redo: 'Redid the change', place_panels: `Placed the panels: ${ch}` }[a.action] || `Opened ${String(a.action || '').replace(/_/g, ' ')}`,
     run_optimizer: 'Compared design options' + (out && out.options ? ' — ' + Object.entries(out.options).map(([g, o]) => `${goal(g)}: ${o.posts ?? '–'} posts, ₹${Math.round(o.structure_cost_inr / 1000)}k`).join(' · ') : ''),
   })[name] || 'Worked on the design';
-  const extra = out && out.error ? ' — ' + out.error : out && out.errors ? ' — ' + out.errors.join('; ') : out && out.not_understood && out.not_understood.length ? ` (not understood: ${out.not_understood.join('; ')})` : '';
+  const plainErr = e => /remove ALL panels/.test(e) ? 'stopped: that would have removed all the panels' : /unknown path|does not apply|unknown tool|unknown topic|bad value/.test(e) ? 'that setting did not fit, trying another way' : e.replace(/\b[a-z]+\.[a-zA-Z.]+\b/g, 'a setting');
+  const extra = out && out.error ? ' — ' + plainErr(out.error) : out && out.errors ? ' — ' + out.errors.map(plainErr).join('; ') : out && out.not_understood && out.not_understood.length ? ` (not understood: ${out.not_understood.join('; ')})` : '';
   return `${TOOL_ICONS[name] || '•'} ${esc(txt + extra).slice(0, 320)}`;
 }
 /** A live "working" bubble: steps the agent takes appear as they happen. */
@@ -5403,9 +5652,12 @@ function workMsg() {
       $('.work-status', d) && $('.work-status', d).remove();
       if (!ol.children.length) $('details', d).remove(); else $('details', d).open = false;
       const changed = HIST.i > h0 && h0 >= 0 ? changeList(JSON.parse(HIST.stack[h0]), JSON.parse(histSnap()), 12) : [];
-      $('.work-body', d).innerHTML = `${final ? `<div>${esc(final).replace(/\n/g, '<br>')}</div>` : ''}${changed.length ? `<div class="chat-done">Changed: ${changed.map(esc).join(' · ')}</div>${chatTail(true)}` : ''}${engineTag(eng)}`;
-      if (HIST.i > h0) addUndo(d, h0);
+      const claim = !CHAT.q && !changed.length && /\b(raised|lowered|reduced|increased|decreased|changed|removed|added|moved|updated|switched|applied|placed|cut|dropped|set it|set the|made it)\b/i.test(final || '');
+      $('.work-body', d).innerHTML = `${final ? `<div>${esc(final).replace(/\n/g, '<br>')}</div>` : ''}${claim ? '<div class="chat-warn">Note: nothing in the design actually changed.</div>' : ''}${changed.length ? lostPanels(CHAT.b0 ? CHAT.b0.modules : 0) : ''}${changed.length ? `<div class="chat-done">Changed: ${changed.map(esc).join(' · ')}</div>${chatTail(true)}` : ''}${engineTag(eng)}`;
+      if (HIST.i > h0 && changed.length) addUndo(d, h0);
       log.scrollTop = log.scrollHeight;
+      if (HIST.i > h0 && changed.length) chatFixes();
+      if (/ran out of free usage partway|AI is slow right now/.test(final || '')) { const r = document.createElement('div'); r.innerHTML = retryHTML('Please finish my earlier request: ' + CHAT.lastText, Math.max(5, groqRestSecs())); d.appendChild(r.firstElementChild); }
     },
   };
 }
@@ -5585,7 +5837,7 @@ function scheduleCompute(delay = 250, fromAsm = false) { clearTimeout(compTimer)
 function runCompute() {
   try { R = compute(S); }
   catch (e) { console.error(e); $('#tabBody').innerHTML = `<div class="warnbox fail"><b>Calculation error:</b> ${esc(e.message)}<br><span class="muted">Check the inputs; you can also reset assumptions or reload the demo from the Design menu.</span></div>`; return; }
-  renderKPIs(); renderTabs();
+  renderKPIs(); renderFixBar(); renderTabs();
   if (!(skipAsmRender && curTab === 'asm')) renderCurrentTab();
   skipAsmRender = false;
   refreshForm(); renderPres();
