@@ -35,7 +35,9 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+@supports (overflow:clip){html{overflow-x:clip}}
+select,input,textarea{max-width:100%;min-width:0}
 html,body{margin:0}
 body{min-height:100dvh;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--bg);color:var(--text);overflow-x:clip}
 body.lock{overflow:hidden;position:fixed;left:0;right:0;width:100%}
@@ -80,7 +82,7 @@ small,.muted{color:var(--muted)}
 .sheet-list hr{border:0;border-top:1px solid var(--border);margin:6px 0}
 .scrim{position:fixed;inset:0;background:rgba(15,20,25,.42);z-index:65}
 /* ---------- input sheet (full screen on phones) ---------- */
-#sidebar{position:fixed;inset:0;z-index:70;background:var(--panel);overflow-y:auto;overscroll-behavior:none;transform:translateX(-102%);transition:transform .22s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+#sidebar{position:fixed;inset:0;z-index:70;background:var(--panel);overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y pinch-zoom;transform:translateX(-102%);transition:transform .22s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
 #sidebar.open{transform:none}
 .side-head{position:sticky;top:0;z-index:3;background:var(--panel);padding:calc(8px + env(safe-area-inset-top,0px)) var(--gr) 8px var(--gl);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
 .side-head b{font-size:16px}
@@ -124,7 +126,7 @@ details.sec[open]>summary::before{transform:rotate(90deg)}
 .obs.path{border-color:#ecd679;background:#fffbea}
 .obs-head{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .obs-head input{flex:1 1 140px;min-height:40px;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;min-width:0;font-size:16px}
-.obs-head select{flex:1 1 140px;min-height:40px;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;font-size:15px;background:#fff}
+.obs-head select{flex:1 1 140px;min-width:0;min-height:40px;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;font-size:15px;background:#fff}
 .obs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .obs-grid label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .obs-grid input{min-height:40px;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;width:100%;font-size:16px;background:#fff}
@@ -243,6 +245,8 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
 body:not(.viewmode) .view-only{display:none!important}
 .brand .b-short{display:none}
 @media (max-width:440px){.brand .b-full{display:none}.brand .b-short{display:inline}#btnRedo{display:none}}
+.kpi.start{flex:1 0 100%;width:100%;max-width:none;display:flex;flex-direction:column;gap:8px;align-items:flex-start;box-sizing:border-box}.kpi.start .v{font-size:17px;white-space:normal}.kpi.start .l{font-size:13.5px;line-height:1.45;white-space:normal}
+.status-pill.new{background:#eef3ff;color:var(--accent-ink)}
 .view-badge{font-size:12px;padding:4px 9px;border-radius:99px;background:#eef3ff;color:var(--accent-ink);white-space:nowrap}
 .hist{display:flex;gap:4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;max-width:min(94vw,680px);display:flex;gap:8px;align-items:center;background:#1f2a37;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
@@ -280,6 +284,7 @@ body:not(.viewmode) .view-only{display:none!important}
 .spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .steps{font-size:12.5px;margin:4px 0}.steps summary{cursor:pointer;color:var(--muted)}.steps ol{margin:4px 0 0;padding-left:20px}.steps li{margin:2px 0;word-break:break-word}
+.ask-ai{margin-top:6px;font-size:12px}
 .chat-eng{margin-top:4px;font-size:11.5px;color:var(--muted)}
 .chat-sugg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}.chat-sugg .chip{white-space:nowrap;cursor:pointer;padding:5px 10px}
 .chat-in{display:flex;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--border)}
@@ -481,7 +486,7 @@ body:not(.viewmode) .view-only{display:none!important}
 <section class="chat" id="chat" hidden aria-label="AI assistant">
   <div class="chat-head"><b><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg> AI assistant</b><button class="btn sm icon" id="chatCfgBtn" aria-label="AI settings" title="AI settings">⚙</button><button class="btn sm icon" id="chatClose" aria-label="Close assistant">✕</button></div>
   <div class="chat-cfg" id="chatCfg" hidden>
-    <label>Assistant <select id="chatEngine"><option value="auto">Best available AI (recommended)</option><option value="browser">Only the AI built into this browser</option><option value="rules">Offline — simple commands only</option></select></label>
+    <label>Assistant <select id="chatEngine"><option value="auto">Smart — instant for clear commands, AI for the rest (recommended)</option><option value="browser">Only the AI built into this browser</option><option value="rules">Offline — simple commands only</option></select></label>
     <label>AI key (optional) <input type="password" id="groqKey" autocomplete="off" spellcheck="false" placeholder="paste your key"></label>
     <div class="cfg-row"><button class="btn sm accent" type="button" id="groqSave">Save</button><button class="btn sm" type="button" id="groqForget">Remove key</button><span class="muted" id="groqMsg"></span></div>
     <p class="note">Gives smarter, faster answers. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free key</a>. It is kept only on this device — never in design links, files or reports — and removed automatically if it stops working.</p>
@@ -991,7 +996,7 @@ function blankDesign(A) {
   const n = demoState(); if (A) n.A = A;
   Object.assign(n.project, { name:'New design', client:'', site:'' });
   Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_dw', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
-  n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], ncOver:{} }; n.system.target = 0;
+  n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], ncOver:{}, fresh:true }; n.system.target = 0;
   return normaliseState(n);
 }
 /** ?new opens a clean project (the "New project" button opens it in a new tab). */
@@ -1349,7 +1354,9 @@ function computeLayout(S, P, sunW) {
       fp: it.system === 'flush' ? { x0:p.x0, x1:p.x1, z0:p.s0, z1:p.s0 + td.Ls, plane:true }
         : { x0:Math.min(r.O[0], r.O[0] + r.u[0] + r.v[0]), x1:Math.max(r.O[0], r.O[0] + r.u[0] + r.v[0]), z0:Math.min(r.O[2], r.O[2] + r.u[2] + r.v[2]), z1:Math.max(r.O[2], r.O[2] + r.u[2] + r.v[2]) } });
   });
-  out.units = chosen; out.allUnits = units;
+  // a new project starts with an empty roof until the user places panels (S.layout.fresh)
+  if (S.layout.fresh) { out.tables.length = 0; out.fresh = true; }
+  out.units = out.fresh ? [] : chosen; out.allUnits = out.fresh ? [] : units;
   out.nModules = out.tables.reduce((a, t) => a + t.nr * t.nc, 0);
   out.footprint = it.system === 'flush' ? out.tables.reduce((a, t) => a + vlen(t.u) * td.Ls * Math.cos(tilt * D2R), 0)
     : out.tables.reduce((a, t) => a + (t.fp.x1 - t.fp.x0) * (t.fp.z1 - t.fp.z0), 0);
@@ -2524,10 +2531,10 @@ function compute(S, opts = {}) {
   R.loads = { modKg, structKg, foundKg: found, walkKg: R.bom.walkKg || 0, totalKg: modKg + structKg + found + (R.bom.walkKg || 0), perM2: L.footprint > 0 ? (modKg + structKg + found) / L.footprint : 0, kgPerKWp: R.kWp ? structKg / R.kWp : 0 };
   R.maxUtil = R.struct ? R.struct.maxUtil : 0;
   R.clashes = structureClashes(S, R);
-  validate(S, R);
+  if (!L.fresh) validate(S, R);
   // Overall status: checks > 100 % or blocking warnings → fail; other warnings → warn. Checks at 90–100 % are
   // expected for auto-sized (lightest passing) members and are shown as "Marginal" per check, not overall.
-  R.status = !L.tables.length ? 'fail' : R.maxUtil > 1 || R.warnings.some(w => w.level === 'fail') ? 'fail' : R.warnings.some(w => w.level === 'warn') ? 'warn' : 'ok';
+  R.status = L.fresh ? 'new' : !L.tables.length ? 'fail' : R.maxUtil > 1 || R.warnings.some(w => w.level === 'fail') ? 'fail' : R.warnings.some(w => w.level === 'warn') ? 'warn' : 'ok';
   if (!opts.lite) R.recs = buildRecs(S, R);
   return R;
 }
@@ -2594,6 +2601,7 @@ function buildRecs(S, R) {
   const recs = [], A = S.A, it = R.it, I = S.install, L = R.layout, st = R.struct;
   const add = (pri, cat, title, detail, impact) => recs.push({ pri, cat, title, detail, impact });
   const f1 = x => x.toFixed(1), f0 = x => x.toFixed(0);
+  if (L.fresh) return recs;
   if (!L.tables.length) { add('Critical', 'Layout', 'No table fits on the roof', 'Reduce the table size, use landscape orientation, reduce setbacks/walkways, or re-check obstruction positions.', ''); return recs; }
 
   // --- structural failures with concrete fixes ---
@@ -3759,8 +3767,11 @@ function refreshForm(root = document) {
 }
 function fieldDef(k) { return [...FORM.flatMap(s => s.fields || []), ...WALK_FIELDS, ...COST_FIELDS].find(f => f.k === k); }
 /** Apply a field change with dependent defaults. */
+/** Leave the empty-roof start state: fill the roof with panels from the current inputs. */
+function placePanels() { if (!S.layout.fresh) return; S.layout.fresh = false; runCompute(); }
 function applyField(k, raw) {
   if (viewOnly) return false;
+  if (S.layout.fresh && /^(module|system|layout)\./.test(k)) S.layout.fresh = false;   // configuring panels → show them
   const f = fieldDef(k); let v = raw;
   if (f && (f.t === undefined || f.num)) { v = parseFloat(raw); if (!isFinite(v)) return false; }
   if (f && f.t === 'check') v = !!raw;
@@ -3907,7 +3918,13 @@ function renderKPIs() {
   const k = $('#kpis'); if (!R) return;
   const c = R.cost, st = R.struct;
   const card = (v, l, cls = '') => `<div class="kpi ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  const statusTxt = { ok:'✅ All checks OK', warn:'⚠️ Marginal / warnings', fail:'❌ Action needed' }[R.status];
+  const statusTxt = { ok:'✅ All checks OK', warn:'⚠️ Marginal / warnings', fail:'❌ Action needed', new:'New project' }[R.status];
+  if (R.layout.fresh) {
+    k.innerHTML = `<div class="kpi start"><div class="v">New project — empty roof</div><div class="l">Set the roof size, location and building in <b>Inputs</b>${viewOnly ? '' : ', or tell <b>✨ AI</b> e.g. “roof 12 x 9 m in Pune, 8 kW”'}. Then place the panels.</div>${viewOnly ? '' : '<button class="btn accent" type="button" id="btnPlace">☀ Place panels</button>'}</div>`;
+    const b = $('#btnPlace'); if (b) b.onclick = placePanels;
+    const pill = $('#statusPill'); pill.className = 'status-pill new'; pill.textContent = statusTxt;
+    return;
+  }
   k.innerHTML = [
     card(nf(R.kWp, 2) + ' kWp', 'system size (DC)'), card(nf(R.nModules), `modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}`),
     card(nf(R.energy.annual) + ' kWh', 'annual generation (yr 1)'), card(nf(R.energy.SY), 'specific yield kWh/kWp'),
@@ -4499,7 +4516,7 @@ function histChanges(i) {
   return changeList(a, b);
 }
 function changeList(a, b, max = 3) {
-  const d = diffPaths(a, b);
+  const d = diffPaths(a, b).filter(c => c.path !== 'layout.fresh');   // internal flag; the KPIs show it
   const txt = d.slice(0, max).map(c => `${pathLabel(c.path)}: ${valTxt(c.path, c.from)} → ${valTxt(c.path, c.to)}`);
   if (d.length > max) txt.push(`+${d.length - max} more`);
   return txt;
@@ -4594,7 +4611,7 @@ function scrollLock(key, on) {
  * The AI engines run as agents over the app's own tools (read results, command parser, set fields, optimizer) and
  * loop until the request is done; changes go through the same validated paths as the form and are undoable.
  * ========================================================================================================== */
-const CHAT = { open: false, lmBase: null, lmState: 'unknown', busy: false, stop: false, engine: 'auto', memory: [], opt: null, groqModels: null };
+const CHAT = { open: false, lmBase: null, lmState: 'unknown', busy: false, stop: false, engine: 'auto', memory: [], opt: null, groqModels: null, cool: {}, h0: -1 };
 const CHAT_EXAMPLES = ['roof 12 x 9 m in Pune, 8 kW', 'fewest posts', 'add a lift room in the centre', '2 rows by 8 columns, portrait', 'walkway between rows', 'how many posts?', 'why is it failing?', 'optimize'];
 
 /* ---------- numbers & units ---------- */
@@ -4668,7 +4685,7 @@ function chatParse(text) {
   for (const c of CITIES) if (rx('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) { set('site.city', c.name); t = t.replace(rx('\\b(?:in|at|city|location|site)?\\s*' + c.name), ' '); break; }
   if ((m = take(rx('\\bgaps? (?:after|at) (?:modules?|columns?|module no\\.?|no\\.?)?\\s*([\\d ,]+(?:\\s*and\\s*\\d+)?)')))) { set('module.cleanEvery', -1); set('module.cleanAt', m[1].replace(/\s*and\s*/g, ', ').replace(/\s+/g, ' ').trim()); }
   // clauses
-  const clauses = t.split(/\s*(?:;|\n|\.\s|,(?!\s*\d)|\band then\b|\bthen\b|\band\b(?!\s*\d))\s*/i).map(s => s.trim()).filter(Boolean);
+  const clauses = t.split(/\s*(?:;|\n|\.\s|,(?!\s*\d)|\band then\b|\bthen\b|\band\b(?!\s*(?:[tr]\s*)?\d))\s*/i).map(s => s.trim()).filter(Boolean);
   for (const c0 of clauses) {
     let c = c0.toLowerCase();
     const cut = mm => { c = c.replace(mm[0], ' '); };
@@ -4682,6 +4699,16 @@ function chatParse(text) {
     if (/\b(load|show|open) (the )?demo\b/.test(c)) { acts.push('demo'); continue; }
     if (/\breset assumptions\b/.test(c)) { acts.push('resetA'); continue; }
     if (/^(help|\?|what can you do|commands)\b/.test(c)) { acts.push('help'); continue; }
+    // tables: "remove table T3", "delete tables 2 and 5", "put back table R1", "table T2 4 columns", "reset table edits"
+    if (/reset table edits|restore all tables|put (all )?(the )?tables back|bring back all tables/.test(c)) { ops.push({ fn: () => { tableEdit('reset_all'); }, why: 'reset tables' }); continue; }
+    if ((m = c.match(/\b(remove|delete|drop|hide|take out|put back|restore|bring back|undelete)\s+(?:the\s+)?tables?\s+((?:[tr]?\d+(?:\s*(?:,|and|&)\s*)?)+)/))) {
+      const back = /put back|restore|bring back|undelete/.test(m[1]), ids = m[2].match(/[tr]?\d+/g).map(x => (/^[tr]/.test(x) ? x.toUpperCase() : (back ? 'R' : 'T') + x));
+      ops.push({ fn: () => { tableEdit(back ? 'restore' : 'remove', ids).forEach(e => notes.push(e)); }, why: (back ? 'restore' : 'remove') + ' tables' }); continue;
+    }
+    if ((m = c.match(/\btables?\s+((?:t?\d+(?:\s*(?:,|and|&)\s*)?)+)\s*(?:to|with|=|:)?\s*(\d+)\s*(?:module\s*)?(?:columns?|cols?|modules? wide)/))) {
+      const ids = m[1].match(/t?\d+/g).map(x => 'T' + x.replace(/^t/, '')), n = +m[2];
+      ops.push({ fn: () => { tableEdit('set_columns', ids, n).forEach(e => notes.push(e)); }, why: 'table columns' }); continue;
+    }
     // roof / plot size
     if ((m = c.match(rx('(?:roof|plot|terrace|site|area)?(?: size| area| dimensions?)?(?: is| of| =|:)?\\s*' + NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + '(?:\\s*(?:roof|terrace|plot|area))?'))) && !/tank|lift|room|stair|zone|opening|unit|object|obstruction|row|column|gap|table/.test(c)) {
       set('install.roofL', toM(m[1], m[2] || m[4])); set('install.roofW', toM(m[3], m[4] || m[2])); cut(m);
@@ -4758,11 +4785,11 @@ function chatParse(text) {
     // generic: "set <field> to <value>" / "<field> = <value>"
     if (ops.length + acts.length === before && (m = c0.match(/^(?:set|change|make|update)?\s*(?:the )?(.+?)\s*(?:to|=|:|\bis\b|\bas\b)\s*(.+)$/i))) {
       const f = findField(m[1]);
-      if (f) { const v = coerce(f, m[2]); if (v !== undefined && !(typeof v === 'number' && !isFinite(v))) set(f.k, v); else notes.push(`I found “${pathLabel(f.k)}” but could not read “${m[2]}” as a value for it.`); }
+      if (f) { const v = coerce(f, m[2]); if (v !== undefined && !(typeof v === 'number' && !isFinite(v))) ops.push({ k: f.k, v, fuzzy: true }); else notes.push(`I found “${pathLabel(f.k)}” but could not read “${m[2]}” as a value for it.`); }
     }
     if (ops.length + acts.length === before && !/^(please|ok|okay|thanks|thank you|hi|hello)\b/.test(c)) ops.push({ unknown: c0 });
   }
-  return { ops, notes, acts };
+  return { ops, notes, acts, clauses };
 }
 /** Add an obstruction from words like "2 x 2 x 1.5 m in the north-east corner" or "at 3, 4". */
 function chatAddObst(type, txt) {
@@ -4805,7 +4832,7 @@ function chatHelp() {
   return `<p>Type what you want in plain words — several things at once is fine. Examples:</p><ul class="chat-ex">${[
     'new design, roof 14 x 10 m in Pune, 10 kW, elevated', 'fewest posts · lowest cost · 3 legs per rafter · posts every 2nd rafter · knee braces',
     'tilt 15 · auto tilt · face south-east', '2 rows by 8 columns portrait · 2P x 6', 'walkway between rows · gaps after 2, 6 · walk on the gaps',
-    'add a water tank 2 x 2 x 1.5 m in the north-east corner · add a lift room in the centre · remove the tank', 'chemical anchors · ballast · aluminium',
+    'add a water tank 2 x 2 x 1.5 m in the north-east corner · add a lift room in the centre · remove the tank', 'remove table T3 · put back table R1 · table T2 4 columns · reset table edits', 'chemical anchors · ballast · aluminium',
     'set parapet height to 1.2 m · set tariff to 9', 'how many posts? · why is it failing? · what is the payback?', 'optimize · undo · redo · share link · customer report'].map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
 }
 
@@ -4834,14 +4861,17 @@ const agentErr = (kind, msg) => Object.assign(new Error(msg), { kind });
 
 /* ---------- tools the agents can use ---------- */
 const AGENT_TOOLS = [
-  ['get_design', 'Current inputs and key results: installation type, roof, capacity, tables, structure (legs, posts, clear bay), obstructions, check status, failing checks, steel, cost, energy.', {}],
-  ['get_details', 'Detailed results on one topic. posts = support reactions per post (forces on the slab / footing) and base details; loads = total weights by component.', { topic: { type: 'string', enum: ['checks', 'posts', 'structure', 'space', 'energy', 'cost', 'bom', 'warnings', 'recommendations', 'layout', 'obstructions', 'wind', 'loads'] } }, ['topic']],
-  ['apply_commands', 'Change the design with the app\'s own plain-language command parser — preferred for common edits. One command per item, e.g. "new design", "roof 12 x 9 m", "in Pune", "10 kW", "max capacity", "tilt 15", "auto tilt", "face south", "2 rows by 8 columns", "portrait", "landscape", "3 legs per rafter", "posts every 2nd rafter", "fewest posts", "lowest cost", "knee braces", "diagonal braces", "rafter spacing 2.5 m", "elevated", "standard flat roof", "metal sheet roof", "pitched roof", "ground mount", "east-west", "carport", "ballast", "chemical anchors", "dowel pedestals", "aluminium", "building height 12 m", "parapet 1 m", "setback 0.5 m", "clear height 2.4 m", "wind 47 m/s", "550 wp", "walkway between rows", "gaps after 2, 6", "no gaps", "walk on the gaps", "add a water tank 2 x 2 x 1.5 m in the north-east corner", "add a lift room in the centre", "add an opening 3 x 3 m at 5, 4", "remove the tank", "set <input label> to <value>". Returns what changed, what was not understood, and the new key results.', { commands: { type: 'array', items: { type: 'string' } } }, ['commands']],
-  ['find_fields', 'Search the editable inputs by words. Returns path, label, unit, allowed options and current value — use before set_fields.', { query: { type: 'string' } }, ['query']],
-  ['set_fields', 'Set inputs by exact path from find_fields. Values in the field unit (lengths in metres); options by their value.', { changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } }, required: ['path', 'value'] } } }, ['changes']],
-  ['run_optimizer', 'Search alternatives (tilt, table size, structure) and return the best option per goal — value, energy, cost, space (fewest posts) — with metrics and the settings each would change. Applies nothing.', { tilt: { type: 'boolean' }, table: { type: 'boolean' }, structure: { type: 'boolean' } }],
-  ['apply_option', 'Apply one goal option from the last run_optimizer result.', { goal: { type: 'string', enum: ['value', 'energy', 'cost', 'space'] } }, ['goal']],
-  ['undo', 'Undo the last change to the design.', {}],
+  ['guide', 'How to do things in this app: commands, every input (paths, units, options), tables, roof objects & walkways, structure options, what the app does not check. Read it when unsure — it is free.', { topic: { type: 'string', enum: ['overview', 'commands', 'inputs', 'tables', 'objects', 'structure', 'limits'] } }, ['topic']],
+  ['get_design', 'Current inputs and key results (capacity, tables, posts, status, failing checks, cost).', {}],
+  ['get_details', 'Detailed results on one topic.', { topic: { type: 'string', enum: ['checks', 'posts', 'tables', 'objects', 'structure', 'space', 'energy', 'cost', 'bom', 'warnings', 'recommendations', 'layout', 'wind', 'loads'] } }, ['topic']],
+  ['apply_commands', 'Change the design with short plain commands, one per item (see guide "commands"), e.g. "roof 12 x 9 m", "fewest posts", "tilt 15", "add a water tank 2 x 2 x 1.5 m in the north-east corner".', { commands: { type: 'array', items: { type: 'string' } } }, ['commands']],
+  ['find_fields', 'Search inputs by words; returns path, unit, options, current value.', { query: { type: 'string' } }, ['query']],
+  ['set_fields', 'Set inputs by exact path (lengths in metres).', { changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } }, required: ['path', 'value'] } } }, ['changes']],
+  ['edit_tables', 'The only way to change single tables (not set_fields): remove tables, put removed ones back, or make tables shorter / longer (set_columns). Table ids (T1, T2… and R1… for removed positions) come from get_details "tables".', { action: { type: 'string', enum: ['remove', 'restore', 'set_columns', 'reset_all'] }, tables: { type: 'array', items: { type: 'string' } }, columns: { type: 'number' } }, ['action']],
+  ['edit_objects', 'Add, change or remove roof objects (tank, staircase room, lift room, AC unit, other, keep-out zone / opening) or custom walkways. Place with at (e.g. south-west) or ex = m from the west edge, sn = m from the north edge; sizes w (E–W), d (N–S), h. Call once per object. Index from get_details "objects".', { action: { type: 'string', enum: ['add', 'update', 'remove'] }, list: { type: 'string', enum: ['objects', 'walkways'] }, index: { type: 'number' }, at: { type: 'string', enum: ['north-west', 'north', 'north-east', 'west', 'centre', 'east', 'south-west', 'south', 'south-east'], description: 'place by name instead of ex/sn' }, type: { type: 'string', enum: ['tank', 'mumty', 'lift', 'ac', 'other', 'zone'] }, name: { type: 'string' }, ex: { type: 'number' }, sn: { type: 'number' }, w: { type: 'number' }, d: { type: 'number' }, h: { type: 'number' } }, ['action']],
+  ['run_optimizer', 'Compare alternatives (tilt, table size, structure); returns the best option per goal (value, energy, cost, space = fewest posts). Applies nothing.', { tilt: { type: 'boolean' }, table: { type: 'boolean' }, structure: { type: 'boolean' } }],
+  ['apply_option', 'Apply a goal option from the last run_optimizer.', { goal: { type: 'string', enum: ['value', 'energy', 'cost', 'space'] } }, ['goal']],
+  ['app_action', 'undo, redo, place_panels (fill an empty new project), or open for the user: optimizer, share, engineering_report, customer_report, download_file.', { action: { type: 'string', enum: ['undo', 'redo', 'place_panels', 'optimizer', 'share', 'engineering_report', 'customer_report', 'download_file'] } }, ['action']],
 ];
 const toolDefs = () => AGENT_TOOLS.map(([name, description, props, req]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: props, required: req || [] } } }));
 const r2n = v => (typeof v === 'number' && isFinite(v) ? (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 1000) / 1000) : v);
@@ -4879,6 +4909,7 @@ function agentDesign() {
     structure: st && st.ns ? { legs_per_rafter: st.ns, posts_every_nth_rafter: st.k || 1, rafter_spacing_m: r2n(st.s), design_goal: S.system.objective,
       frame: st.portal ? 'portal (knee braces)' : 'diagonal braces', posts: sp ? sp.posts : null, clear_bay_m: sp ? `${r2n(sp.bayEW)} x ${r2n(sp.bayNS)}` : null, headroom_m: sp ? r2n(sp.headroom) : null }
       : st ? { system: st.system } : null,
+    panels_placed: !R.layout.fresh,
     max_post_reaction: postReactions(),
     foundation: FOUNDS[I.foundation], material: S.system.material,
     obstructions: (I.obstacles || []).map(o => `${o.name} ${o.w}x${o.d}${o.h ? 'x' + o.h : ''} m at (${o.ex}, ${o.sn})`),
@@ -4900,7 +4931,9 @@ function agentDetails(topic) {
     case 'warnings': return R.warnings.map(w => `${w.level}: ${w.msg}`);
     case 'recommendations': return (R.recs || []).slice(0, 8).map(r => ({ title: r.title, detail: String(r.detail || '').replace(/<[^>]+>/g, '').slice(0, 220), impact: r.impact }));
     case 'layout': return compact({ ...R.layout, tables: R.layout.tables.length });
-    case 'obstructions': return S.install.obstacles;
+    case 'objects': return { objects: S.install.obstacles.map((o, index) => ({ index, name: o.name, type: o.type, ex: o.ex, sn: o.sn, w: o.w, d: o.d, h: o.h })),
+      walkways: S.layout.paths.map((w, index) => ({ index, name: w.name, ex: w.ex, sn: w.sn, w: w.w, d: w.d })), note: 'ex = m from west edge, sn = m from north edge' };
+    case 'tables': return { tables: tableList().map(({ key, ...t }) => t), module_columns_per_table: S.module.nc, rows_per_table: S.module.nr, orientation: S.module.orient };
     case 'wind': return compact(R.wind);
     case 'loads': return { note: 'total weights in kg; foundKg = self-weight of pedestals / ballast, not the post reaction (see topic posts)', ...compact(R.loads) };
     case 'posts': {
@@ -4921,13 +4954,95 @@ function agentFindFields(q) {
       return { path: f.k, label: x.label, unit: f.u || (f.t === 'check' ? 'yes/no' : ''), options: opts ? opts.slice(0, 14).map(o => `${o[0]}=${String(o[1]).replace(/<[^>]+>/g, '').slice(0, 40)}`) : undefined, value: getPath(S, f.k) };
     });
 }
+/** Tables on the roof (T1…) and positions the user removed (R1…), with the stable layout key behind each. */
+function tableList() {
+  if (!R || !R.layout) return [];
+  const L = R.layout, I = S.install, flush = IT[I.type].system === 'flush';
+  const at = fp => flush ? null : [r2n((fp.x0 + fp.x1) / 2 + I.roofL / 2), r2n((fp.z0 + fp.z1) / 2 + I.roofW / 2)];
+  const out = L.tables.map(t => ({ id: 'T' + t.id, key: t.key, row: t.row, col: t.col, modules: t.nr * t.nc, columns: t.nc, zone: t.zone, centre_from_west_north_m: at(t.fp) || undefined }));
+  (L.allUnits || []).filter(u => u.status === 'removed').forEach((u, i) => out.push({ id: 'R' + (i + 1), key: u.key, row: u.row, col: u.col, removed: true }));
+  return out;
+}
+/** Remove / restore / resize tables by their ids (shared by the AI tool and the offline commands). */
+function tableEdit(action, ids, columns) {
+  const LY = S.layout, list = tableList(), errs = [];
+  if (action === 'reset_all') { LY.removed = []; LY.ncOver = {}; return errs; }
+  for (const id of ids || []) {
+    const t = list.find(x => x.id.toLowerCase() === String(id).trim().toLowerCase());
+    if (!t) { errs.push(`there is no table ${id}`); continue; }
+    if (action === 'remove') { if (t.removed) errs.push(`${id} is already removed`); else { LY.removed.push(t.key); delete LY.ncOver[t.key]; } }
+    else if (action === 'restore') { if (!t.removed) errs.push(`${id} is not removed`); else LY.removed = LY.removed.filter(k => k !== t.key); }
+    else if (action === 'set_columns') {
+      const n = clamp(Math.round(+columns || 0), 1, S.module.nc);
+      if (!(+columns >= 1)) { errs.push('columns must be at least 1'); break; }
+      if (n >= S.module.nc) delete LY.ncOver[t.key]; else LY.ncOver[t.key] = n;
+      if (+columns > S.module.nc) errs.push(`a table can have at most ${S.module.nc} columns (the table size); change “Columns per table” to make all tables longer`);
+    }
+  }
+  return errs;
+}
+/** Add / change / remove a roof object or custom walkway (shared by the AI tool). */
+function objectEdit(a) {
+  const isW = a.list === 'walkways', arr = isW ? S.layout.paths : S.install.obstacles, I = S.install;
+  const num = v => (v === '' || v == null || !isFinite(+v) ? undefined : Math.round(+v * 100) / 100);
+  const geo = {};
+  for (const k of ['ex', 'sn', 'w', 'd', 'h']) { const v = num(a[k]); if (v !== undefined) geo[k] = k === 'ex' || k === 'sn' ? v : Math.max(0, v); }
+  const spot = o => {   // named spot → position; every object stays inside the roof
+    const w = o.w || 0, d = o.d || 0, at = String(a.at || '').toLowerCase().replace(/[\s_]+/g, '-').replace(/^(north|south)(east|west)$/, '$1-$2');
+    const SP = { 'north-west':'wn', nw:'wn', north:'cn', n:'cn', 'north-east':'en', ne:'en', west:'wc', w:'wc', centre:'cc', center:'cc', middle:'cc', c:'cc',
+      east:'ec', e:'ec', 'south-west':'ws', sw:'ws', south:'cs', s:'cs', 'south-east':'es', se:'es' }[at];
+    if (SP) {
+      o.ex = r2n({ w: 0.3, c: (I.roofL - w) / 2, e: I.roofL - w - 0.3 }[SP[0]]);
+      o.sn = r2n({ n: 0.3, c: (I.roofW - d) / 2, s: I.roofW - d - 0.3 }[SP[1]]);
+    }
+    o.ex = r2n(clamp(o.ex, 0, Math.max(0, I.roofL - w))); o.sn = r2n(clamp(o.sn, 0, Math.max(0, I.roofW - d)));
+  };
+  if (a.action === 'add') {
+    if (isW) { arr.push({ name: a.name || 'Walkway ' + (arr.length + 1), ex: 0.5, sn: 0.5, w: 4, d: 0.6, under: false, ...geo }); return null; }
+    const t = OBST_DEFAULTS[a.type] ? a.type : 'other', d0 = { ...OBST_DEFAULTS[t] };
+    const o = { ...d0, type: t, ex: r2n((I.roofL - (geo.w ?? d0.w)) / 2), sn: r2n((I.roofW - (geo.d ?? d0.d)) / 2), ...geo };
+    if (a.name) o.name = a.name;
+    if (t === 'zone') o.h = 0;
+    spot(o);
+    const twin = arr.findIndex(x => x.type === o.type && Math.abs(x.ex - o.ex) < 0.3 && Math.abs(x.sn - o.sn) < 0.3 && Math.abs(x.w - o.w) < 0.05 && Math.abs(x.d - o.d) < 0.05);
+    if (twin >= 0) return `that object is already there (index ${twin}) — not added twice`;
+    arr.push(o); return null;
+  }
+  const o = arr[a.index];
+  if (!o) return `there is no ${isW ? 'walkway' : 'object'} with index ${a.index}`;
+  if (a.action === 'remove') { arr.splice(a.index, 1); return null; }
+  Object.assign(o, geo); if (a.name) o.name = a.name;
+  if (!isW) spot(o);
+  if (!isW && a.type && OBST_DEFAULTS[a.type]) { o.type = a.type; if (a.type === 'zone') o.h = 0; }
+  return null;
+}
+/** The app's own manual for the agent, read on demand (keeps every request small). */
+function agentGuide(topic) {
+  const flds = () => [...FORM.map(s => [s.title, s.fields || []]), ['Walkways', WALK_FIELDS], ['Cost', COST_FIELDS]].map(([t, fs]) => `${String(t).replace(/<[^>]+>/g, '')}: ` + fs.map(f => {
+    const opts = f.opts ? (typeof f.opts === 'function' ? f.opts() : f.opts) : null;
+    return `${f.k}${f.u ? ' [' + f.u.replace(/<[^>]+>/g, '') + ']' : ''}${f.t === 'check' ? ' [yes/no]' : ''}${opts ? ' {' + opts.slice(0, 8).map(o => o[0]).join('|') + (opts.length > 8 ? '|…' : '') + '}' : ''}`;
+  }).join('; ')).join('\n');
+  const G = {
+    overview: `What you can do: read results (get_design, get_details: checks, posts, tables, objects, structure, space, energy, cost, bom, warnings, recommendations, layout, wind, loads); change inputs (apply_commands for common edits, find_fields + set_fields for any input); edit tables (edit_tables); roof objects and walkways (edit_objects); compare and apply alternatives (run_optimizer, apply_option); undo / redo / place panels / open dialogs (app_action). Guide topics: commands, inputs, tables, objects, structure, limits.`,
+    commands: `apply_commands understands (one per item): "new design"; "roof 12 x 9 m" (ft/in ok); "in Pune" (city presets incl. Delhi, Mumbai, Pune, Bengaluru, Chennai, Kolkata, Hyderabad, Ahmedabad, Jaipur…); "10 kW" / "max capacity"; "sanctioned load 8"; "tilt 15" / "auto tilt" / "face south-east"; "portrait" / "landscape"; "2 rows by 8 columns" / "2P x 6"; "3 legs per rafter" / "legs auto"; "posts every 2nd rafter"; "fewest posts" / "lowest cost" / "fewest posts and lowest cost"; "knee braces" / "diagonal braces"; "rafter spacing 2.5 m"; "elevated" / "standard flat roof" / "metal sheet roof" / "pitched roof" / "ground mount" / "east-west" / "carport"; "ballast" / "chemical anchors" / "dowel pedestals" / "dead-weight pedestals" / "piles"; "aluminium" / "hdg" / "pre-galv"; "building height 12 m" / "4 storeys"; "parapet 1 m"; "setback 0.5 m"; "clear height 2.4 m"; "wind 47 m/s" / "wind 160 km/h" (tender); "cyclone" / "no cyclone"; "550 wp"; "bifacial"; "walkway between rows"; "gaps after 2, 6"; "cleaning gap every 3"; "no gaps"; "walk on the gaps"; "walkway width 0.8 m"; "module gap 20 mm"; "add a water tank 2 x 2 x 1.5 m in the north-east corner" / "add a lift room in the centre" / "add an opening 3 x 3 m at 5, 4"; "remove the tank"; "remove table T3" / "put back table R1" / "table T2 4 columns" / "reset table edits"; "show feet"; "project name X"; "customer X"; "set <input label> to <value>".`,
+    inputs: `All inputs as path [unit] {options}. Use set_fields with these paths:\n${flds()}`,
+    tables: `Tables are placed automatically to fill the roof (or reach system.target kW). get_details "tables" lists T1… (on the roof: row, col, modules, columns, centre position) and R1… (positions the user removed). edit_tables: remove T-ids, restore R-ids, set_columns (1 … module.nc) for single tables, reset_all. Ids are renumbered after every change — read the list again before a second edit. To change all tables use module.nr / module.nc / module.orient; to get fewer tables overall set system.target (kW). A new project starts with an empty roof until app_action place_panels (or any panel / structure change).`,
+    objects: `Roof objects (install.obstacles): types tank, mumty (staircase room), lift (lift / access room with an optional hatch the walkway reaches), ac, other, zone (keep-out zone or opening, height 0). Position ex = metres from the west edge, sn = metres from the north edge (inside the parapet); size w (east–west), d (north–south), h (height). Panels keep a clearance around objects; an elevated structure can span over low objects. Custom walkways (layout.paths) use the same ex, sn, w, d. get_details "objects" lists both with their index; edit_objects add / update / remove.`,
+    structure: `Frame structures: system.objective {cost = lowest cost, value = cheapest with fewer posts, space = fewest posts / most open floor}; system.legs = legs per rafter (0 = auto); system.postEvery = posts under every Nth rafter (0 = auto; >1 uses steel girders along the legs to carry the rafters between posts); system.bracing {auto, diagonal, knee}; system.frameSpacing (m, 0 = auto); system.sections.{purlin, rafter, column, brace, girder} = 'auto' or a section id (ISMB_250, ISMC_150, SHS_132x132x4p8 …, see find_fields); system.material {hdg, pg, al}. Sections are auto-sized to the lightest that passes. Higher wind (site.Vb, site.life 50 yr, terrain, building height) → heavier members. Fewer posts → more steel but open floor; check post loads (get_details posts).`,
+    limits: `The app checks the PV structure (purlins, rafters, girders, columns, bracing, bases, anchors, overturning, deflection) with simplified IS 875-3 / IS 800 methods, energy (synthetic climate), BOM and cost. It does NOT check: the existing roof slab, beams or building (concentrated post loads, punching), connections and welds in detail, soil (only presumed bearing values), electrical design. A licensed engineer must approve the final design.`,
+  };
+  return G[topic] || G.overview;
+}
 /** Run one tool; changes go through the same code paths as the form, so every change is validated and undoable. */
 async function agentTool(name, a, ui) {
+  a = a || {};
   const before = JSON.parse(histSnap()), b0 = agentBrief();
   const changed = () => changeList(before, JSON.parse(histSnap()), 12);
   const recompute = () => { renderForm(); runCompute(); };
+  const done = extra => ({ changed: changed(), ...extra, before: b0, now: agentBrief() });
   let out;
   switch (name) {
+    case 'guide': out = { topic: a.topic || 'overview', text: agentGuide(a.topic) }; break;
     case 'get_design': out = agentDesign(); break;
     case 'get_details': out = agentDetails(a.topic); break;
     case 'find_fields': out = agentFindFields(a.query); break;
@@ -4935,24 +5050,33 @@ async function agentTool(name, a, ui) {
       const cmds = (Array.isArray(a.commands) ? a.commands : [a.commands]).filter(Boolean).map(String);
       const p = chatParse(cmds.join('; '));
       const res = runParsed(p);
-      out = { changed: res.applied, not_understood: res.unknown, notes: p.notes, ignored_actions: p.acts.length ? p.acts : undefined, before: b0, now: agentBrief() };
+      out = { changed: res.applied, not_understood: res.unknown.length ? res.unknown : undefined, notes: p.notes.length ? p.notes : undefined, hint: res.unknown.length ? 'see guide "commands", or use find_fields + set_fields / edit_tables / edit_objects' : undefined, before: b0, now: agentBrief() };
       break;
     }
     case 'set_fields': {
       const errs = [];
       for (const c of (a.changes || []).slice(0, 20)) {
         const f = fieldDef(c.path);
-        if (!f) { errs.push(`unknown path ${c.path}`); continue; }
+        if (!f) { errs.push(`unknown path ${c.path} (see guide "inputs")`); continue; }
         const v = coerce(f, c.value);
         if (v === undefined || (typeof v === 'number' && !isFinite(v))) { errs.push(`bad value “${c.value}” for ${c.path}`); continue; }
         applyField(c.path, v);
       }
-      recompute();
-      out = { changed: changed(), errors: errs.length ? errs : undefined, before: b0, now: agentBrief() };
+      recompute(); out = done({ errors: errs.length ? errs : undefined });
+      break;
+    }
+    case 'edit_tables': {
+      const errs = tableEdit(a.action, Array.isArray(a.tables) ? a.tables : a.tables ? [a.tables] : [], a.columns);
+      recompute(); out = done({ errors: errs.length ? errs : undefined, note: 'table ids are renumbered — read get_details "tables" again before another edit' });
+      break;
+    }
+    case 'edit_objects': {
+      const err = objectEdit(a);
+      recompute(); out = done({ error: err || undefined });
       break;
     }
     case 'run_optimizer': {
-      ui.status('Running the optimizer…');
+      ui.status('Comparing options…');
       const res = await runOptimizer(S, { tilt: a.tilt !== false, table: a.table !== false, structure: a.structure !== false }, () => {});
       CHAT.opt = res;
       const m = x => ({ kWp: r2n(x.kWp), kWh_yr: Math.round(x.kWh), structure_cost_inr: Math.round(x.structCost), steel_kg: Math.round(x.steel), posts: x.posts, util: r2n(x.util), status: x.status, table: x.table, tilt: x.tilt, legs: x.legs, posts_every: x.k });
@@ -4963,68 +5087,89 @@ async function agentTool(name, a, ui) {
     case 'apply_option': {
       const c = CHAT.opt && CHAT.opt.goals[a.goal];
       if (!c) { out = { error: 'run run_optimizer first (or that goal has no option)' }; break; }
-      applySettings(S, c.set); recompute();
-      out = { changed: changed(), before: b0, now: agentBrief() };
+      applySettings(S, c.set); recompute(); out = done({});
       break;
     }
-    case 'undo': histGo(-1); out = { changed: changed(), before: b0, now: agentBrief() }; break;
+    case 'undo': case 'app_action': {
+      const act = name === 'undo' ? 'undo' : a.action, hide = () => { if (!isDesktop()) closeChat(); };
+      const fn = { undo: () => histGo(-1), redo: () => histGo(1), place_panels: () => placePanels(), optimizer: () => { hide(); openOptimizer(); }, share: () => { hide(); openShare(); },
+        engineering_report: () => printReport('eng'), customer_report: () => printReport('cust'), download_file: () => $('#btnExport').click() }[act];
+      if (!fn) { out = { error: `unknown action ${act}` }; break; }
+      fn(); out = ['undo', 'redo', 'place_panels'].includes(act) ? done({}) : { done: `opened ${act.replace('_', ' ')} for the user` };
+      break;
+    }
     default: out = { error: `unknown tool ${name}` };
   }
   ui.step(name, a, out);
   return out;
 }
-const AGENT_SYS = `You are the design agent inside "PV Structure Designer", used by solar mounting-structure engineers in India (IS 875-3 wind, IS 800 steel). You act on the user's open design with tools; you are not a chat bot.
-How to work:
-- Look before acting: call get_design first unless the request needs no context.
-- Make the changes yourself — apply_commands (preferred) or find_fields + set_fields. Every change is undoable, so do not ask permission for ordinary edits.
-- Check the result each tool returns. If checks fail or the goal is not met, investigate (get_details, run_optimizer) and fix it, a few rounds at most.
-- Be precise about scope: the app checks the PV structure, its bases and anchors (simplified IS 875 / IS 800). It does not check the existing roof slab, beams or building — say so when safety or post loads come up.
-- Never state a number you did not get from a tool result; change tools return the key results before and now.
-- Only stop to ask when the user must decide or supply facts you cannot know (e.g. roof size of a new site, cost vs. open floor). Never invent site data.
-- Final message: 1–4 short plain sentences — what you changed and the outcome (kWp, posts, status), or the answer. No tables, no markdown headings.`;
+const AGENT_SYS = `You are the AI design agent inside "PV Structure Designer" (solar mounting structures in India; IS 875-3 wind, IS 800 steel). You act on the user's open design with tools.
+- Look before acting (get_design / get_details). When unsure how to do something, read guide — never tell the user something is impossible before checking guide.
+- Make the changes yourself; every change is undoable, so do not ask permission for ordinary edits. Check what each tool returns and fix failures, a few steps at most.
+- Ask the user only for decisions or facts only they know (site data, cost vs. open floor).
+- Scope: the app checks the PV structure, its bases and anchors (simplified); it does not check the existing roof slab, beams or building — say so when safety or post loads come up.
+- Never state a number you did not get from a tool; change tools return the key results before and now.
+- Final reply: 1–4 short plain sentences — what you did, or the answer. After changes the app itself shows the new totals (kWp, modules, tables, posts, status) under your reply: do not repeat them; mention only what matters (a failing check, a trade-off, what the user should decide). Copy any number exactly from a tool result. No tables or headings.`;
 
-/* ---------- Groq (user's own key; OpenAI-compatible API, native tool calls) ---------- */
-async function groqCall(messages, model, ui) {
-  const key = groqKey(); if (!key) throw agentErr('nokey', 'no Groq key saved');
+/* ---------- online AI (user's own key; OpenAI-compatible API, native tool calls) ----------
+ * Free keys have small per-minute limits. A rate-limited model is put on a cool-down and the next model or engine
+ * is used straight away; one request never waits more than a couple of seconds, and a whole run at most ~30 s. */
+function waitSecs(msg) {
+  const m = /try again in\s*((?:\d+(?:\.\d+)?h)?(?:\d+(?:\.\d+)?m(?!s))?(?:\d+(?:\.\d+)?(?:ms|s))?)/i.exec(msg || ''); if (!m || !m[1]) return 0;
+  let s = 0; const g = re => { const x = re.exec(m[1]); return x ? +x[1] : 0; };
+  s += g(/([\d.]+)h/) * 3600 + g(/([\d.]+)m(?!s)/) * 60 + g(/([\d.]+)s/) + g(/([\d.]+)ms/) / 1000;
+  return s;
+}
+const groqReady = () => [groqModel(), ...GROQ.models.map(m => m[0])].filter((m, i, a) => a.indexOf(m) === i).filter(m => !(CHAT.cool[m] > Date.now()));
+const groqRestSecs = () => { const t = Math.min(...Object.values(CHAT.cool).filter(v => v > Date.now())); return isFinite(t) ? Math.ceil((t - Date.now()) / 1000) : 0; };
+async function groqCall(messages, model, ui, deadline) {
+  const key = groqKey(); if (!key) throw agentErr('nokey', 'no key saved');
   let extras = /gpt-oss/.test(model) ? { reasoning_effort: 'low' } : /qwen/.test(model) ? { reasoning_format: 'hidden' } : {};
   for (let attempt = 0; ; attempt++) {
     if (CHAT.stop) throw agentErr('stopped', 'stopped');
+    const left = deadline - Date.now();
+    if (left < 2000) throw agentErr('slow', 'took too long');
     let res = null, j = null;
     try {
-      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), Math.min(20000, left));
       res = await fetch(GROQ.url + '/chat/completions', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({ model, messages, tools: toolDefs(), tool_choice: 'auto', temperature: 0.2, max_completion_tokens: 1500, ...extras }) });
+        body: JSON.stringify({ model, messages, tools: toolDefs(), tool_choice: 'auto', temperature: 0.2, max_completion_tokens: 1200, ...extras }) });
       clearTimeout(to);
       j = await res.json().catch(() => null);
     } catch (e) { res = null; }
     if (res && res.ok && j && j.choices && j.choices[0]) return j.choices[0].message;
-    const status = res ? res.status : 0, err = (j && j.error) || {}, msg = err.message || (res ? `HTTP ${status}` : 'network error or timeout'), code = err.code || '';
+    const status = res ? res.status : 0, err = (j && j.error) || {}, msg = err.message || (res ? `HTTP ${status}` : 'no response'), code = err.code || '';
     if (status === 401 || status === 403 || code === 'invalid_api_key') throw agentErr('auth', msg);
     if (status === 400 && Object.keys(extras).length && /reasoning|unsupported|not supported|property|parameter/i.test(msg)) { extras = {}; continue; }
-    if (status === 404 || /model_not_found|decommissioned|model_terms/.test(code)) throw agentErr('model', msg);
-    if (status === 413) throw agentErr('size', msg);
-    const retryable = !res || status === 429 || status === 408 || status >= 500 || /tool_use_failed|json_validate_failed/.test(code);
-    const ra = /try again in\s*(?:(\d+)m)?\s*([\d.]+)\s*(ms|s)/i.exec(msg);
-    let wait = ra ? (+(ra[1] || 0) * 60 + +ra[2] * (ra[3] === 'ms' ? 0.001 : 1)) : 0;
-    if (!retryable || attempt >= 2 || wait > 25) throw agentErr(status === 429 ? 'rate' : 'temp', msg);
-    wait = Math.max(wait + 0.3, [1.5, 4][attempt]);
-    ui.status(`AI is busy — trying again in ${Math.ceil(wait)} s…`);
-    await sleep(wait * 1000);
+    if (status === 404 || /model_not_found|decommissioned|model_terms/.test(code)) { CHAT.cool[model] = Date.now() + 3600e3; throw agentErr('model', msg); }
+    if (status === 429 || status === 413) {
+      const w = waitSecs(msg) || 20;
+      CHAT.cool[model] = Date.now() + Math.max(w, 5) * 1000;
+      if (status === 429 && w <= 2.5 && attempt === 0 && left > w * 1000 + 4000) { ui.status('AI is busy — one moment…'); await sleep(w * 1000 + 300); delete CHAT.cool[model]; continue; }
+      throw agentErr('rate', msg);
+    }
+    if ((!res || status >= 500 || status === 408 || /tool_use_failed|json_validate_failed/.test(code)) && attempt === 0 && left > 5000) { ui.status('AI did not answer — trying again…'); await sleep(1000); continue; }
+    throw agentErr('temp', msg);
   }
 }
 async function agentGroq(text, ui) {
-  const chain = [groqModel(), ...GROQ.models.map(m => m[0])].filter((m, i, a) => a.indexOf(m) === i);
+  const deadline = Date.now() + 30000;
+  let chain = groqReady();
+  if (!chain.length) throw agentErr('rate', 'all online models are resting');
   const msgs = [{ role: 'system', content: AGENT_SYS }, ...CHAT.memory.slice(-6), { role: 'user', content: text }];
   let mi = 0;
   for (let step = 0; step < 10; step++) {
-    // keep requests small (free tier ≈ 8k tokens/min): only the latest tool results stay in full
-    const tools = msgs.filter(m => m.role === 'tool');
-    tools.slice(0, -3).forEach(m => { if (m.content.length > 120) m.content = m.content.slice(0, 100) + '… (older result trimmed)'; });
+    // keep requests small (free keys allow only a few thousand tokens per minute): only the latest tool results stay in full
+    msgs.filter(m => m.role === 'tool').slice(0, -3).forEach(m => { if (m.content.length > 120) m.content = m.content.slice(0, 100) + '… (older result trimmed)'; });
     let m;
     for (;;) {
-      try { ui.status('Thinking…'); m = await groqCall(msgs, chain[mi], ui); break; }
+      try { ui.status('Thinking…'); m = await groqCall(msgs, chain[mi], ui, deadline); break; }
       catch (e) {
-        if (['rate', 'model', 'temp'].includes(e.kind) && mi < chain.length - 1) { mi++; ui.status('AI is busy — switching to a backup AI…'); continue; }
+        if (['rate', 'model', 'temp'].includes(e.kind) && mi < chain.length - 1) { mi++; ui.status('AI is busy — trying a backup…'); continue; }
+        if (HIST.i > CHAT.h0 && ['rate', 'slow', 'temp', 'model'].includes(e.kind)) {   // work already done: keep it and report instead of starting over elsewhere
+          return e.kind === 'slow' ? 'The AI is slow right now, so I stopped here. The changes so far are applied — ask again to continue.'
+            : 'The online AI reached its free usage limit partway through. The changes so far are applied — ask again in a minute to continue.';
+        }
         throw e;
       }
     }
@@ -5037,7 +5182,7 @@ async function agentGroq(text, ui) {
       if (CHAT.stop) throw agentErr('stopped', 'stopped');
       let args = {}; try { args = JSON.parse(c.function.arguments || '{}') || {}; } catch (e) { /* bad JSON → empty args */ }
       const out = await agentTool(c.function.name, args, ui);
-      msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out).slice(0, 2400) });
+      msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out).slice(0, c.function.name === 'guide' ? 7000 : 2400) });
     }
   }
   return 'I stopped after 10 steps — the changes so far are applied. Tell me to continue if needed.';
@@ -5045,7 +5190,7 @@ async function agentGroq(text, ui) {
 
 /* ---------- browser built-in AI (Chrome / Edge Prompt API) — same tools via a JSON action loop ---------- */
 const LM_SCHEMA = { type: 'object', properties: { say: { type: 'string' }, tool: { type: 'string', enum: ['none', ...AGENT_TOOLS.map(t => t[0])] },
-  args: { type: 'object', properties: { commands: { type: 'array', items: { type: 'string' } }, topic: { type: 'string' }, query: { type: 'string' }, goal: { type: 'string' },
+  args: { type: 'object', properties: { commands: { type: 'array', items: { type: 'string' } }, topic: { type: 'string' }, query: { type: 'string' }, goal: { type: 'string' }, action: { type: 'string' }, tables: { type: 'array', items: { type: 'string' } }, columns: { type: 'number' }, list: { type: 'string' }, index: { type: 'number' }, at: { type: 'string' }, type: { type: 'string' }, name: { type: 'string' }, ex: { type: 'number' }, sn: { type: 'number' }, w: { type: 'number' }, d: { type: 'number' }, h: { type: 'number' },
     changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } } } } } } }, required: ['say', 'tool'] };
 async function lmSession(ui) {
   const L = lmApi(); if (!L) throw agentErr('none', 'no browser AI');
@@ -5090,60 +5235,91 @@ function runParsed(p) {
     if (o.fn) { o.fn(); continue; }
     if (!applyField(o.k, o.v)) setPath(S, o.k, o.v);
   }
+  if (S.layout.fresh && p.ops.some(o => !o.unknown && !(o.fn && o.why === 'new design'))) S.layout.fresh = false;   // a design request places the panels
   const applied = changeList(before, JSON.parse(histSnap()), 10);
   if (applied.length || p.ops.some(o => o.fn)) { renderForm(); runCompute(); }
   return { applied, unknown };
 }
 /** Engines to try for this message, best first. Clear commands skip the small on-device model (the parser is exact). */
-function engineOrder(p, q) {
-  const parsedAll = p.ops.length && !p.ops.some(o => o.unknown) && !q;
+/* ---------- routing: clear commands run instantly offline; the AI gets only what needs understanding ---------- */
+// words that change the meaning of a command (conditions, relative positions, comparisons) → let the AI read it
+const NUANCE = /\b(not|don'?t|do not|never|without|except|unless|if|instead|but|near|next to|beside|around|close to|left|right|shorter|longer|bigger|larger|smaller|wider|narrower|more|less|increase|decrease|reduce|half|double|same|other|keep|move|swap|compare|better|best|cheaper|optimal|why|should|could|would|maybe|try|whichever|first|second|third|last|each|nearest)\b/i;
+/** True when the offline parser surely understood the whole message, so no AI is needed. */
+function clearEnough(p, q, text) {
+  const t = text.trim();
+  if (q) return t.split(/\s+/).length <= 8 && /^(how many|how much|what is|what's|whats|what are|show me|total)\b/i.test(t) && !NUANCE.test(t) && !!chatAnswer(t);
+  if (!p.ops.some(o => !o.unknown) && !p.acts.length) return false;
+  if (p.ops.some(o => o.unknown || o.fuzzy)) return false;
+  if (NUANCE.test(t)) return false;
+  return !(p.clauses || []).some(c => c.split(/\s+/).length > 12);
+}
+const aiOn = () => CHAT.engine !== 'rules' && ((CHAT.engine === 'auto' && groqKey()) || lmReady());
+function engineOrder(p, q, text, forceAI) {
   const list = [];
-  if (CHAT.engine === 'auto' && groqKey()) list.push('groq');
-  if (CHAT.engine !== 'rules' && lmReady() && (!parsedAll || CHAT.engine === 'browser')) list.push('lm');
+  if (forceAI || !clearEnough(p, q, text)) {
+    if (CHAT.engine === 'auto' && groqKey() && groqReady().length) list.push('groq');
+    if (CHAT.engine !== 'rules' && lmReady()) list.push('lm');
+  }
   list.push('rules');
   return list;
 }
-async function chatSend(text) {
+/** What the offline parser made of the message — given to the AI as a hint so it needs fewer steps. */
+function parseHint(p) {
+  const known = p.ops.filter(o => !o.unknown), unk = p.ops.filter(o => o.unknown).map(o => o.unknown);
+  if (!known.length) return '';
+  const read = known.map(o => o.k ? `${pathLabel(o.k)} = ${fieldValTxt(o.k, o.v)}` : o.why).filter(Boolean).slice(0, 10);
+  return `\n\n[Hint from the app's command reader — may be wrong: it read ${read.join('; ')}${unk.length ? `; it did not understand: ${unk.join('; ')}` : ''}. If that matches the request, apply_commands with the same words does it in one step.]`;
+}
+async function chatSend(text, forceAI = false) {
   text = text.trim(); if (!text || CHAT.busy || viewOnly) return;
-  chatAdd('user', esc(text));
+  if (!forceAI) chatAdd('user', esc(text));
   const p = chatParse(text);
   // instant actions (undo, redo, help, optimize, share, reports) need no agent
   if (p.acts.length && !p.ops.length) { if (p.acts.includes('help')) chatAdd('bot', chatHelp()); chatActs(p.acts.filter(a => a !== 'help')); return; }
   const q = /\?\s*$|^(what|why|how|which|is|are|does|do|can|could|should|tell me|show me|explain|suggest)\b/i.test(text);
   CHAT.busy = true; CHAT.stop = false; setSendBtn(true);
-  const h0 = HIST.i;
+  const h0 = HIST.i; CHAT.h0 = h0;
+  const order = engineOrder(p, q, text, forceAI);
+  if (order[0] === 'rules' && CHAT.engine === 'auto' && groqKey() && !groqReady().length && !clearEnough(p, q, text)) chatAdd('bot', `<span class="muted">The online AI has reached its free limit — back in about ${groqRestSecs()} s. Using ${lmReady() ? 'the AI on this device' : 'the offline assistant'} meanwhile.</span>`);
   try {
-    for (const eng of engineOrder(p, q)) {
-      if (eng === 'rules') { rulesReply(text, p, q, h0); return; }
+    for (const eng of order) {
+      if (eng === 'rules') { rulesReply(text, p, q, h0, order.length === 1 && aiOn() && !forceAI); return; }
       const ui = workMsg();
       try {
-        const final = await (eng === 'groq' ? agentGroq : agentLM)(text, ui);
+        const final = await (eng === 'groq' ? agentGroq : agentLM)(text + parseHint(p), ui);
         ui.done(final, h0);
         CHAT.memory.push({ role: 'user', content: text }, { role: 'assistant', content: (final || '(done)').slice(0, 600) });
         CHAT.memory = CHAT.memory.slice(-8);
         return;
       } catch (e) {
         if (e.kind === 'stopped') { ui.done('Stopped. Changes made so far are kept — use Undo to revert them.', h0); return; }
-        let why = eng === 'groq' ? 'The online AI did not respond' : 'The AI on this device did not respond';
+        let why = eng === 'groq' ? ({ rate: 'The online AI has reached its free limit for the moment', slow: 'The online AI is too slow right now' }[e.kind] || 'The online AI did not respond') : 'The AI on this device did not respond';
         if (eng === 'groq' && e.kind === 'auth') { lsSet(GROQ.keyStore, ''); why = 'Your AI key was not accepted, so it was removed from this device (you can add a new one under ⚙)'; }
         if (HIST.i > h0) { HIST.lock = false; histGo(h0 - HIST.i); why += ' — its unfinished changes were undone'; }
-        ui.fail(`${why}. Continuing with ${eng === 'groq' && engineOrder(p, q).includes('lm') ? 'the AI on this device' : 'the offline assistant'}.`);
+        ui.fail(`${why}. Continuing with ${eng === 'groq' && order.includes('lm') ? 'the AI on this device' : 'the offline assistant'}.`);
         console.warn(eng, e);
       }
     }
   } finally { CHAT.busy = false; setSendBtn(false); }
 }
 /** The offline assistant: the command parser plus answers from the current results. */
-function rulesReply(text, p, q, h0) {
+function rulesReply(text, p, q, h0, instant) {
   const known = p.ops.filter(o => !o.unknown).length;
-  if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I could not find that in the results. Try “how many posts?”, “why is it failing?”, “what is the payback?” or “help”.') + engineTag('Offline assistant')); return; }
+  const tag = instant ? engineTag('⚡ Instant — no AI needed') + `<button class="btn sm ghost ask-ai" type="button" data-q="${esc(text)}" data-h="${h0}">✨ Ask AI instead</button>` : engineTag('Offline assistant');
+  if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I could not find that in the results. Try “how many posts?”, “why is it failing?”, “what is the payback?” or “help”.') + tag); return; }
   const res = runParsed(p); chatActs(p.acts);
   if (!res.applied.length && !p.acts.length) {
     chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : 'Nothing to change — that is already the design. '}${p.notes.map(esc).join(' ')}${res.unknown.length ? chatHelp() : ''}`);
     return;
   }
-  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${chatTail(true)}${engineTag('Offline assistant')}`, h0);
+  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${chatTail(true)}${tag}`, h0);
 }
+// “Ask AI instead”: undo what the instant reply changed and hand the same message to the AI
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ask-ai'); if (!b || CHAT.busy) return;
+  const h = +b.dataset.h; if (HIST.i > h && HIST.i === h + 1) histGo(-1);
+  b.remove(); chatSend(b.dataset.q, true);
+});
 function chatActs(acts) {
   for (const a of acts) ({ undo: () => histGo(-1), redo: () => histGo(1), optimize: () => { closeChat(); openOptimizer(); }, share: () => { closeChat(); openShare(); },
     eng: () => printReport('eng'), cust: () => printReport('cust'), demo: () => { const h = HIST.i; loadDesign(demoDesign()); chatAdd('bot', 'Loaded the demo design.', h); },
@@ -5156,18 +5332,19 @@ function chatTail(changed) {
   return `<div class="chat-now">Now: <b>${nf(R.kWp, 2)} kWp</b> · ${R.nModules} modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}${sp ? ` · ${sp.posts} posts` : ''} · ${{ ok: '✅ checks OK', warn: '⚠️ warnings', fail: '❌ action needed' }[R.status]}</div>`;
 }
 const engineTag = t => `<div class="chat-eng">${esc(t)}</div>`;
-const TOOL_ICONS = { get_design: '🔎', get_details: '🔎', find_fields: '🔎', apply_commands: '✏️', set_fields: '✏️', run_optimizer: '⚙️', apply_option: '✏️', undo: '↶' };
+const TOOL_ICONS = { guide: '📖', get_design: '🔎', get_details: '🔎', find_fields: '🔎', apply_commands: '✏️', set_fields: '✏️', edit_tables: '✏️', edit_objects: '✏️', run_optimizer: '⚙️', apply_option: '✏️', app_action: '▶', undo: '↶' };
 const TOPIC_NAMES = { checks: 'strength checks', posts: 'post loads', structure: 'structure', space: 'open floor space', energy: 'energy yield', cost: 'costs', bom: 'material list',
-  warnings: 'warnings', recommendations: 'recommendations', layout: 'layout', obstructions: 'roof objects', wind: 'wind loads', loads: 'weights' };
+  warnings: 'warnings', recommendations: 'recommendations', layout: 'layout', objects: 'roof objects', tables: 'tables', wind: 'wind loads', loads: 'weights' };
 function toolLine(name, a, out) {
   const ch = out && out.changed ? (out.changed.length ? out.changed.join(' · ') : 'nothing changed') : '';
   const goal = g => (OPT_GOALS[g] ? OPT_GOALS[g].title : g);
   const txt = ({
     get_design: 'Read the current design', get_details: `Looked at the ${TOPIC_NAMES[a.topic] || a.topic || 'results'}`, find_fields: `Looked up “${a.query || ''}”`,
-    apply_commands: `Changed: ${ch}`, set_fields: `Changed: ${ch}`, apply_option: `Applied “${goal(a.goal)}”: ${ch}`, undo: 'Undid the last change',
+    apply_commands: `Changed: ${ch}`, set_fields: `Changed: ${ch}`, edit_tables: `Changed: ${ch}`, edit_objects: `Changed: ${ch}`, apply_option: `Applied “${goal(a.goal)}”: ${ch}`, undo: 'Undid the last change',
+    guide: `Read the guide (${a.topic || 'overview'})`, app_action: { undo: 'Undid the last change', redo: 'Redid the change', place_panels: `Placed the panels: ${ch}` }[a.action] || `Opened ${String(a.action || '').replace(/_/g, ' ')}`,
     run_optimizer: 'Compared design options' + (out && out.options ? ' — ' + Object.entries(out.options).map(([g, o]) => `${goal(g)}: ${o.posts ?? '–'} posts, ₹${Math.round(o.structure_cost_inr / 1000)}k`).join(' · ') : ''),
   })[name] || 'Worked on the design';
-  const extra = out && out.error ? ' — could not: ' + out.error : out && out.not_understood && out.not_understood.length ? ` (not understood: ${out.not_understood.join('; ')})` : '';
+  const extra = out && out.error ? ' — ' + out.error : out && out.errors ? ' — ' + out.errors.join('; ') : out && out.not_understood && out.not_understood.length ? ` (not understood: ${out.not_understood.join('; ')})` : '';
   return `${TOOL_ICONS[name] || '•'} ${esc(txt + extra).slice(0, 320)}`;
 }
 /** A live "working" bubble: steps the agent takes appear as they happen. */
@@ -5221,7 +5398,7 @@ function engineInfo() {
   const lm = { available: 'ready on this device', readily: 'ready on this device', downloadable: 'downloads on first use', downloading: 'downloading…' }[CHAT.lmState];
   const g = groqKey();
   if (CHAT.engine === 'rules') return 'Offline mode — I understand short commands such as “tilt 15” or “fewest posts” (type “help”).';
-  if (g && CHAT.engine === 'auto') return '✨ AI is on.';
+  if (g && CHAT.engine === 'auto') return '✨ AI is on. Clear commands like “tilt 15” run instantly without it.';
   if (lm) return `✨ Using the AI built into this browser${lm.startsWith('ready') ? '' : ' (' + lm + ')'}. For smarter help, add a free AI key under ⚙.`;
   return 'Offline mode — I understand short commands (type “help”). Add a free AI key under ⚙ for full AI help.';
 }
