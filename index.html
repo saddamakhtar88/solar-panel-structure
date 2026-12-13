@@ -38,7 +38,10 @@
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0}
 body{min-height:100dvh;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--bg);color:var(--text);overflow-x:clip}
-body.lock{overflow:hidden}
+body.lock{overflow:hidden;position:fixed;left:0;right:0;width:100%}
+html.lock{overflow:hidden;overscroll-behavior:none}
+.scrim{touch-action:none}
+.modal,.modal-card,#modalBody,.chat-log,.menu-pop{overscroll-behavior:contain}
 button,input,select,textarea{font:inherit;color:inherit}
 button{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -77,7 +80,7 @@ small,.muted{color:var(--muted)}
 .sheet-list hr{border:0;border-top:1px solid var(--border);margin:6px 0}
 .scrim{position:fixed;inset:0;background:rgba(15,20,25,.42);z-index:65}
 /* ---------- input sheet (full screen on phones) ---------- */
-#sidebar{position:fixed;inset:0;z-index:70;background:var(--panel);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-102%);transition:transform .22s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+#sidebar{position:fixed;inset:0;z-index:70;background:var(--panel);overflow-y:auto;overscroll-behavior:none;transform:translateX(-102%);transition:transform .22s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
 #sidebar.open{transform:none}
 .side-head{position:sticky;top:0;z-index:3;background:var(--panel);padding:calc(8px + env(safe-area-inset-top,0px)) var(--gr) 8px var(--gl);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
 .side-head b{font-size:16px}
@@ -236,6 +239,56 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
 .asm table.t td{padding:3px 6px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .cmp td.better{color:var(--ok);font-weight:600} .cmp td.worse{color:var(--fail);font-weight:600}
+.viewmode .edit-only,.viewmode #sidebar,.viewmode .ted,.viewmode .add-row,.viewmode #btnOpt2,.viewmode [data-act]{display:none!important}
+body:not(.viewmode) .view-only{display:none!important}
+.brand .b-short{display:none}
+@media (max-width:440px){.brand .b-full{display:none}.brand .b-short{display:inline}#btnRedo{display:none}}
+.view-badge{font-size:12px;padding:4px 9px;border-radius:99px;background:#eef3ff;color:var(--accent-ink);white-space:nowrap}
+.hist{display:flex;gap:4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;max-width:min(94vw,680px);display:flex;gap:8px;align-items:center;background:#1f2a37;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+.toast[hidden]{display:none}
+.toast .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:30px}
+.opt-allow{display:grid;gap:8px;margin:12px 0}.opt-allow label{display:flex;gap:8px;align-items:center}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:10px 0}
+.opt-card{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--border-2);background:var(--panel);border-radius:12px;padding:12px;cursor:pointer;font:inherit;color:inherit}
+.opt-card:hover{background:var(--panel-2)}.opt-card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{font:inherit;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef0f3;border:0;color:inherit}
+.chip.good{background:#e3f5ea;color:#11683a}.chip.bad{background:#fde8e8;color:#a32020}
+.opt-changes{display:grid;gap:6px;margin:8px 0}.opt-changes label{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.opt-detail{margin-top:14px}.opt-detail h4{margin:4px 0}
+.chat-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:11px 16px;background:var(--accent);color:#fff;font:inherit;font-weight:600;box-shadow:0 8px 24px rgba(16,24,40,.25);cursor:pointer}
+.chat-fab span{display:none}.chat-open .chat-fab{display:none}
+.ai-ico{width:20px;height:20px;fill:currentColor;flex:none;vertical-align:-4px}.chat-head .ai-ico{width:18px;height:18px;color:var(--accent)}
+.cfg-adv summary{cursor:pointer;color:var(--muted)}.cfg-adv label{margin-top:6px}
+.chat{position:fixed;left:0;right:0;bottom:0;height:min(78svh,640px);z-index:90;background:var(--panel);border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(16,24,40,.25);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.chat[hidden]{display:none}
+.chat-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}.chat-head b{flex:1}
+.chat-head select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--border-2);border-radius:8px;background:var(--panel)}
+.chat-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:88%;padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.45}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--panel-2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg .muted{font-size:12.5px}.msg-act{margin-top:6px}.chat-done{font-weight:500}.chat-now{margin-top:4px;font-size:13px}
+.chat-ex{margin:4px 0 0;padding-left:18px}.chat-ex li{margin:2px 0}
+.chat-status{padding:0 12px 6px;font-size:13px}
+.chat-cfg{display:grid;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--panel-2);font-size:13px}
+.chat-cfg[hidden]{display:none}.chat-cfg label{display:grid;gap:3px}
+.chat-cfg input,.chat-cfg select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;background:var(--panel)}
+.cfg-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.chat-cfg .note{margin:0;font-size:12px}
+.msg.work{min-width:60%}.msg.failed{opacity:.8}
+.work-status{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps{font-size:12.5px;margin:4px 0}.steps summary{cursor:pointer;color:var(--muted)}.steps ol{margin:4px 0 0;padding-left:20px}.steps li{margin:2px 0;word-break:break-word}
+.chat-eng{margin-top:4px;font-size:11.5px;color:var(--muted)}
+.chat-sugg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}.chat-sugg .chip{white-space:nowrap;cursor:pointer;padding:5px 10px}
+.chat-in{display:flex;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--border)}
+.chat-in textarea{flex:1;resize:none;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--border-2);border-radius:10px;min-height:44px}
+@media (min-width:900px){
+  .chat-fab span{display:inline}
+  .chat{left:auto;right:16px;bottom:16px;width:400px;height:min(72vh,620px);border:1px solid var(--border);border-radius:16px}
+  .chat-in textarea{font-size:14px}
+}
 .progress{height:6px;background:#eceff2;border-radius:3px;overflow:hidden;margin:10px 0}
 .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .15s}
 .costgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -343,11 +396,15 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
 </head>
 <body>
 <header class="topbar">
-  <button class="btn icon" id="btnSidebar" title="Show / hide inputs" aria-label="Inputs" aria-controls="sidebar">☰<span class="lbl">Inputs</span></button>
-  <div class="brand"><span class="dot"></span>PV Structure Designer <small class="muted">IS 875 · IS 800 · preliminary</small></div>
+  <button class="btn icon edit-only" id="btnSidebar" title="Show / hide inputs" aria-label="Inputs" aria-controls="sidebar">☰<span class="lbl">Inputs</span></button>
+  <div class="brand"><span class="dot"></span><span class="b-full">PV Structure Designer</span><span class="b-short">PV Designer</span> <small class="muted">IS 875 · IS 800 · preliminary</small></div>
   <span class="status-pill" id="statusPill">—</span>
+  <span class="view-badge view-only" title="This link opens the design read-only">👁 View only</span>
   <div class="spacer"></div>
-  <button class="btn accent" id="btnOptimize" title="Search tilt, orientation, table size and sections" aria-label="Optimize">⚡<span class="lbl">Optimize</span></button>
+  <button class="btn edit-only" id="btnNewTab" title="Start a new project in a new tab" aria-label="New project">＋<span class="lbl">New</span></button>
+  <div class="hist edit-only"><button class="btn icon" id="btnUndo" aria-label="Undo" title="Nothing to undo" disabled>↶</button><button class="btn icon" id="btnRedo" aria-label="Redo" title="Nothing to redo" disabled>↷</button></div>
+  <button class="btn view-only" id="btnEditCopy" title="Open this design in the editor (your own copy)">✎<span class="lbl">Edit a copy</span></button>
+  <button class="btn accent edit-only" id="btnOptimize" title="Find better options for tilt, table size and structure — you choose which changes to take" aria-label="Optimize">⚡<span class="lbl">Optimize</span></button>
   <div class="menu desk">
     <button class="btn" id="btnReports">Reports ▾</button>
     <div class="menu-pop" id="menuReports">
@@ -355,15 +412,16 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
       <button data-report="cust">Customer summary</button>
     </div>
   </div>
-  <div class="menu desk">
+  <div class="menu desk edit-only">
     <button class="btn" id="btnFile">Design ▾</button>
     <div class="menu-pop" id="menuFile">
-      <button id="btnShare">Copy share link</button>
+      <button id="btnShare">Share — edit or view-only link</button>
       <button id="btnPasteCode">Open a design link / code</button>
       <button id="btnExport">Download design file (JSON)</button>
       <button id="btnImport">Upload design file (JSON)</button>
       <button id="btnDemo">Load demo — Jaipur 5 kWp elevated</button>
-      <button id="btnNew">New design (keep assumptions)</button>
+      <button id="btnNewTab2">＋ New project (new tab)</button>
+      <button id="btnNew">Start over in this tab (keep assumptions)</button>
       <button id="btnResetA">Reset assumptions to defaults</button>
     </div>
   </div>
@@ -419,6 +477,22 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
 </div>
 <footer class="disclaimer">⚠ Preliminary design estimate. Final design must be verified by a qualified structural engineer as per applicable IS codes and local/DISCOM requirements.</footer>
 <div id="printArea"></div>
+<button class="chat-fab edit-only" id="btnChat" aria-label="Ask AI" title="Ask AI — create or change the design in plain words"><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg><span>Ask AI</span></button>
+<section class="chat" id="chat" hidden aria-label="AI assistant">
+  <div class="chat-head"><b><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg> AI assistant</b><button class="btn sm icon" id="chatCfgBtn" aria-label="AI settings" title="AI settings">⚙</button><button class="btn sm icon" id="chatClose" aria-label="Close assistant">✕</button></div>
+  <div class="chat-cfg" id="chatCfg" hidden>
+    <label>Assistant <select id="chatEngine"><option value="auto">Best available AI (recommended)</option><option value="browser">Only the AI built into this browser</option><option value="rules">Offline — simple commands only</option></select></label>
+    <label>AI key (optional) <input type="password" id="groqKey" autocomplete="off" spellcheck="false" placeholder="paste your key"></label>
+    <div class="cfg-row"><button class="btn sm accent" type="button" id="groqSave">Save</button><button class="btn sm" type="button" id="groqForget">Remove key</button><span class="muted" id="groqMsg"></span></div>
+    <p class="note">Gives smarter, faster answers. <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free key</a>. It is kept only on this device — never in design links, files or reports — and removed automatically if it stops working.</p>
+    <details class="cfg-adv"><summary>Advanced</summary><label>AI model <select id="groqModel"></select></label></details>
+  </div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <div class="chat-status muted" id="chatStatus" hidden></div>
+  <div class="chat-sugg" id="chatSugg"></div>
+  <form class="chat-in" id="chatForm"><textarea id="chatText" rows="2" placeholder="e.g. roof 12 x 9 m in Pune, 8 kW, fewest posts" aria-label="Message"></textarea><button class="btn accent" id="chatSend" type="submit">Send</button></form>
+</section>
+<div class="toast" id="toast" hidden role="status"></div>
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head"><h3 id="modalTitle">—</h3><button class="btn sm" id="modalClose">✕ Close</button></div>
@@ -441,6 +515,17 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
  *   irradiance region key, cyclone-prone default (east coast / Gujarat coast, ≤ 60 km),
  *   ISO 9223 corrosivity default, seismic zone (IS 1893-1:2016 — VERIFY)] */
 const CITY_DATA = [
+  ['Delhi','Delhi NCT',28.61,77.21,47,'NP',false,'C3','IV'],
+  ['Noida','Uttar Pradesh',28.54,77.39,47,'NP',false,'C3','IV'],
+  ['Gurugram','Haryana',28.46,77.03,47,'NP',false,'C3','IV'],
+  ['Mumbai','Maharashtra',19.08,72.88,44,'WC',false,'C4','III'],
+  ['Thane','Maharashtra',19.22,72.98,44,'WC',false,'C4','III'],
+  ['Pune','Maharashtra',18.52,73.86,39,'C',false,'C3','III'],
+  ['Ahmedabad','Gujarat',23.02,72.57,39,'NW',false,'C3','III'],
+  ['Bengaluru','Karnataka',12.97,77.59,33,'SI',false,'C2','II'],
+  ['Hyderabad','Telangana',17.39,78.49,44,'C',false,'C3','II'],
+  ['Chennai','Tamil Nadu',13.08,80.27,50,'EC',true,'C4','III'],
+  ['Kolkata','West Bengal',22.57,88.36,50,'EC',false,'C4','III'],
   ['Jaipur','Rajasthan',26.91,75.79,47,'NW',false,'C3','II'],
   ['Jodhpur','Rajasthan',26.24,73.02,47,'NW',false,'C3','II'],
   ['Udaipur','Rajasthan',24.59,73.71,47,'NW',false,'C3','II'],
@@ -571,13 +656,27 @@ const SECTION_DEFS = [
   ['C',  [75,40,15,2.0],  'steel', ['purlin','rafter','column']],
   ['C',  [100,50,15,2.0], 'steel', ['purlin','rafter','column']],
   ['C',  [100,50,20,2.5], 'steel', ['purlin','rafter','column']],
-  ['C',  [125,50,20,2.5], 'steel', ['purlin','rafter','column']],
-  ['C',  [150,65,20,2.5], 'steel', ['rafter','column']],
-  ['C',  [150,65,20,3.0], 'steel', ['rafter','column']],
+  ['C',  [125,50,20,2.5], 'steel', ['purlin','rafter','column','girder']],
+  ['C',  [150,65,20,2.5], 'steel', ['rafter','column','girder']],
+  ['C',  [150,65,20,3.0], 'steel', ['rafter','column','girder']],
   ['RHS',[40,60,2.9],     'steel', ['purlin','rafter']],
   ['RHS',[40,80,3.2],     'steel', ['purlin','rafter']],
-  ['RHS',[48,96,3.2],     'steel', ['rafter']],
-  ['RHS',[61,122,3.6],    'steel', ['rafter']],
+  ['RHS',[48,96,3.2],     'steel', ['rafter','girder']],
+  ['RHS',[61,122,3.6],    'steel', ['rafter','girder']],
+  // hot-rolled IS 808 beams and channels (tabulated: h, b, tw, tf, A cm², Ix cm⁴, Iy cm⁴, kg/m) — for long-span
+  // girders and rafters when posts are spaced out for open floor space
+  ['ISMC',[75,40,4.4,7.3,8.67,76.0,12.6,6.8],          'steel', ['girder']],
+  ['ISMC',[100,50,4.7,7.5,11.7,186.7,25.9,9.2],        'steel', ['girder']],
+  ['ISMB',[100,75,4.0,7.2,14.6,257.5,40.8,11.5],       'steel', ['girder']],
+  ['ISMC',[125,65,5.0,8.1,16.19,416.4,59.9,12.7],      'steel', ['rafter','girder']],
+  ['ISMB',[125,75,4.4,7.6,16.6,449.0,43.7,13.0],       'steel', ['rafter','girder']],
+  ['ISMB',[150,80,4.8,7.6,19.0,726.4,52.6,14.9],       'steel', ['rafter','girder']],
+  ['ISMC',[150,75,5.4,9.0,20.88,779.4,102.3,16.4],     'steel', ['rafter','girder']],
+  ['ISMB',[175,90,5.5,8.6,24.62,1272.0,85.0,19.3],     'steel', ['rafter','girder']],
+  ['ISMC',[200,75,6.1,11.4,28.21,1819.3,140.4,22.1],   'steel', ['rafter','girder']],
+  ['ISMB',[200,100,5.7,10.8,32.33,2235.4,150.0,25.4],  'steel', ['rafter','girder']],
+  ['ISMB',[225,110,6.5,11.8,39.72,3441.8,218.3,31.2],  'steel', ['rafter','girder']],
+  ['ISMB',[250,125,6.9,12.5,47.55,5131.6,334.5,37.3],  'steel', ['girder']],
   ['SHS',[40,40,2.0],     'steel', ['column','brace']],
   ['SHS',[50,50,2.9],     'steel', ['column','rafter']],
   ['SHS',[60,60,3.2],     'steel', ['column','rafter']],
@@ -586,12 +685,14 @@ const SECTION_DEFS = [
   ['SHS',[91.5,91.5,3.6], 'steel', ['column']],
   ['SHS',[100,100,4.0],   'steel', ['column']],
   ['SHS',[113.5,113.5,4.8],'steel',['column']],
+  ['SHS',[132,132,4.8],   'steel', ['column']],
+  ['SHS',[150,150,5.0],   'steel', ['column']],
   ['CHS',[33.7,3.2],      'steel', ['brace']],
   ['CHS',[42.4,3.2],      'steel', ['brace','column']],
   ['CHS',[48.3,3.2],      'steel', ['brace','column']],
   ['CHS',[60.3,3.6],      'steel', ['column','brace']],
-  ['CHS',[76.1,3.6],      'steel', ['column']],
-  ['CHS',[88.9,4.0],      'steel', ['column']],
+  ['CHS',[76.1,3.6],      'steel', ['column','brace']],
+  ['CHS',[88.9,4.0],      'steel', ['column','brace']],
   ['CHS',[114.3,4.5],     'steel', ['column']],
   ['L',  [40,4],          'steel', ['brace']],
   ['L',  [45,5],          'steel', ['brace']],
@@ -613,12 +714,19 @@ function buildSectionLibrary() {
     if (fam === 'CHS') { p = secCHS(d[0], d[1]); name = `CHS ${d[0]}×${d[1]}`; h = d[0]; b = d[0]; shape = 'cyl'; }
     if (fam === 'L')   { p = secAngle(d[0], d[1]); name = `ISA ${d[0]}×${d[0]}×${d[1]}`; h = d[0]; b = d[0]; shape = 'box'; }
     if (fam === 'AL')  { p = secBox(d[0], d[1], d[2]); name = `Al rail/box ${d[1]}×${d[0]}×${d[2]}`; h = d[1]; b = d[0]; shape = 'box'; }
+    if (fam === 'ISMB' || fam === 'ISMC') {      // tabulated, not computed
+      const [hh, bb, tw, tf, Acm, Ixcm, Iycm, kg] = d;
+      p = { A: Acm * 100, Ix: Ixcm * 1e4, Iy: Iycm * 1e4, Zx: Ixcm * 1e4 / (hh / 2), Av: hh * tw, tf, kgm: kg };
+      name = `${fam} ${hh}`; h = hh; b = bb; shape = 'box';
+    }
     const rho = mat === 'al' ? 2700 : 7850;
     const rmin = Math.sqrt(Math.min(p.Ix, p.Iy) / p.A);
-    const id = (fam + '_' + d.join('x')).replace(/\./g, 'p');
-    return { id, fam, name, mat, roles, h, b, shape,
+    const id = (fam === 'ISMB' || fam === 'ISMC' ? fam + '_' + d[0] : (fam + '_' + d.join('x'))).replace(/\./g, 'p');
+    const o = { id, fam, name, mat, roles, h, b, shape,
       A: +p.A.toFixed(1), Ix: Math.round(p.Ix), Zx: Math.round(p.Zx), rmin: +rmin.toFixed(2), Av: +p.Av.toFixed(1),
-      kgm: +(p.A * 1e-6 * rho).toFixed(3) };
+      kgm: p.kgm || +(p.A * 1e-6 * rho).toFixed(3) };
+    if (p.tf) { o.tf = p.tf; o.Iy = Math.round(p.Iy); o.ry = +Math.sqrt(p.Iy / p.A).toFixed(2); }   // rolled: lateral-torsional buckling computed
+    return o;
   });
 }
 
@@ -656,6 +764,8 @@ function defaultAssumptions() {
     Kbraced: 1.0, Kportal: 1.2,          // IS 800 Table 11 effective length factors
     lamMaxCol: 180, lamMaxBrace: 250, lamMaxTie: 350,   // IS 800 Table 3
     deflPurlin: 180, deflRafter: 180, swayLimit: 150,    // IS 800 Table 6 (configurable)
+    deflGirder: 240, girderMaxSpan: 8.0,  // girders carrying rafters between posts: deflection limit, longest span tried (m)
+    alphaLT: 0.21,                        // IS 800 cl. 8.2.2 imperfection factor, rolled sections
     LL: 0.25,                            // maintenance live load on structure, kN/m² plan (IS 875-2, reduced for no-access PV) [SIMPLIFIED]
     snowMu: 0.8,                         // IS 875-4 shape coefficient, monopitch ≤ 30°
     miscPct: 8,                          // clamps, cleats, plates, bolts as % of member mass
@@ -751,7 +861,10 @@ function demoState() {
     module: { preset:'m550', Wp:550, L:2278, W:1134, T:35, mass:28, bifacial:false, tc:-0.35, orient:'P', nr:2, nc:5,
               gap:20, cleanEvery:0, cleanAt:'', cleanRowsAt:'', cleanW:0.6, cleanWalk:false },   // module gap (mm); cleaning gaps every N modules, or (cleanEvery −1) after the modules listed in cleanAt
     system: { target:5, tiltMode:'auto', tilt:20, azimuth:180, material:'hdg', coating:80, frameSpacing:0,
-              sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto' }, legs:0 },   // legs per rafter (0 = auto)
+              sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto', girder:'auto' }, legs:0,   // legs per rafter (0 = auto)
+              postEvery:0,          // posts under every k-th rafter, girders carry the rest (0 = auto by objective)
+              objective:'cost',     // cost | value (girders allowed) | space (fewest posts)
+              bracing:'auto' },     // auto (by install type / objective) | diagonal | knee (keeps the space under the table free)
     energy: { syOverride:0, soiling:4, iam:3, mismatch:1.5, dcCable:1.5, inverter:3, acCable:1, avail:1, lid:1, albedo:0.30, bifaciality:0.70 },
     cost: { on:true, mode:'simple', rateWp:55, modWp:26, invWp:6, structKg:115, civilM3:8000, bosWp:6, instWp:4, nmFee:5000,
             gst:8.9, subsidyOn:true, sub1:30000, sub2:18000, subCap:78000, tariff:7.5, esc:3, degr:0.5, om:3000, omEsc:5,
@@ -793,6 +906,10 @@ function normaliseState(s) {
   const d = demoState();
   const out = mergeDeep(d, s || {});
   if (!Array.isArray(out.A.sections) || !out.A.sections.length) out.A.sections = buildSectionLibrary();
+  else for (const sec of buildSectionLibrary()) {   // designs saved with an older library: add new sections / roles
+    const have = out.A.sections.find(x => x.id === sec.id);
+    if (!have) out.A.sections.push(sec); else for (const r of sec.roles) if (!have.roles.includes(r)) have.roles.push(r);
+  }
   if (!IT[out.install.type]) out.install.type = 'rcc_std';
   if (!IT[out.install.type].founds.includes(out.install.foundation)) out.install.foundation = IT[out.install.type].founds[0];
   return out;
@@ -836,13 +953,15 @@ async function loadFromURL() {
   return null;
 }
 let urlLoadError = null, lastCode = '';
+/** Read-only (customer) view: opened with &m=view; never writes the browser's saved design. */
+let viewOnly = typeof location !== 'undefined' && new URLSearchParams(location.search).get('m') === 'view';
 /** Write the current design into the address bar (replaceState: no history spam, reload keeps the design). */
 async function writeURL() {
   try {
     const code = await encodeState(S);
     if (code === lastCode) return;
     lastCode = code;
-    const u = new URL(location.href); u.searchParams.set('d', code);
+    const u = new URL(location.href); u.searchParams.set('d', code); u.searchParams.delete('new');
     history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString() + u.hash);
   } catch (e) { /* e.g. file:// in some browsers — localStorage still keeps the design */ }
 }
@@ -856,6 +975,7 @@ function saveSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     let ok = true;
+    if (viewOnly) { writeURL(); return; }
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { ok = false; }
     writeURL().then(() => setSaveState((ok ? 'saved in link & browser ' : 'saved in link ') + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })));
   }, 500);
@@ -866,8 +986,18 @@ function setPath(o, p, v) { const ks = p.split('.'); let a = o; for (let i = 0; 
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /** The live design state (S) — every input lives here; S.A holds the editable code parameters. */
-/** Load order: design in the link (?d=…) → last design in this browser → demo. */
-let S = (await loadFromURL()) || loadSaved() || demoDesign();
+/** A blank design (default inputs, no roof objects); keeps the given assumptions if passed. */
+function blankDesign(A) {
+  const n = demoState(); if (A) n.A = A;
+  Object.assign(n.project, { name:'New design', client:'', site:'' });
+  Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_dw', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
+  n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], ncOver:{} }; n.system.target = 0;
+  return normaliseState(n);
+}
+/** ?new opens a clean project (the "New project" button opens it in a new tab). */
+const NEW_PROJECT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('new');
+/** Load order: new project → design in the link (?d=…) → last design in this browser → demo. */
+let S = NEW_PROJECT ? blankDesign() : (await loadFromURL()) || loadSaved() || demoDesign();
 
 /* =====================================================================================
  * SECTION 3 — CALCULATION ENGINE  (pure functions: design state S → results R; no DOM)
@@ -1373,15 +1503,25 @@ function pickLightest(list, fn) {
   return best || { util: 9, sec: null, fail: true };
 }
 /** Simply supported beam with optional cantilever: bending (down & uplift), shear, deflection. */
-function beamChecks(ctx, sec, m, wDown, wUp, wSvc, span, lim, cant = 0) {
+function beamChecks(ctx, sec, m, wDown, wUp, wSvc, span, lim, cant = 0, chi = null) {
   const A = ctx.A;
-  const Md = sec.Zx * m.fy / A.gm0 / 1e6, MdU = Md * A.chiLT;
+  const Md = sec.Zx * m.fy / A.gm0 / 1e6, MdU = Md * (chi ?? A.chiLT);
   const Mf = w => Math.max(w * span * span / 8, w * cant * cant / 2);
   const Mdn = Mf(wDown), Mup = Mf(wUp);
   const uM = Math.max(Mdn / Md, Mup / MdU);
   const Vd = sec.Av * m.fy / (Math.sqrt(3) * A.gm0) / 1000, V = Math.max(wDown, wUp) * Math.max(span / 2, cant), uV = V / Vd;
   const delta = 5 * wSvc * Math.pow(span * 1000, 4) / (384 * m.E * sec.Ix), dAll = span * 1000 / lim, uD = delta / dAll;
   return { Md, MdU, Mdn, Mup, uM, Vd, V, uV, delta, dAll, uD, util: Math.max(uM, uV, uD), span, cant, fy: m.fy, E: m.E };
+}
+/** IS 800 cl. 8.2.2 lateral-torsional buckling factor χ_LT for rolled I / channel sections over an unrestrained
+ * length Lu (m); M_cr from the Annex E simplified formula (c1 = 1). Other sections keep the assumed χ_LT. */
+function chiLTof(ctx, sec, m, Lu) {
+  const A = ctx.A;
+  if (!sec.tf || !sec.Iy) return A.chiLT;
+  const L = Math.max(Lu, 0.3) * 1000, hf = sec.h - sec.tf, ry = sec.ry || Math.sqrt(sec.Iy / sec.A);
+  const Mcr = Math.PI ** 2 * m.E * sec.Iy * hf / (2 * L * L) * Math.sqrt(1 + ((L / ry) / (hf / sec.tf)) ** 2 / 20);
+  const lam = Math.sqrt(sec.Zx * m.fy / Mcr), phi = 0.5 * (1 + (A.alphaLT ?? 0.21) * (lam - 0.2) + lam * lam);
+  return Math.min(1, 1 / (phi + Math.sqrt(Math.max(phi * phi - lam * lam, 0))));
 }
 /** Line-load envelope from combinations for a member with dead (DLn), live (LLn), wind down/up (Wd/Wu) components (kN/m). */
 function lineEnvelope(ctx, DLn, LLn, Wd, Wu) {
@@ -1415,7 +1555,8 @@ function rafterCheck(ctx, purl, sec, s, zf) {
   const LLn = ctx.LLs * Math.cos(b) ** 2 * s;
   const Wd = ctx.cp.down * zf * ctx.pdT * s, Wu = Math.abs(ctx.cp.up) * zf * ctx.pdT * s;
   const env = lineEnvelope(ctx, DLn, LLn, Wd, Wu);
-  const r = beamChecks(ctx, sec, m, env.wDown, env.wUp, env.wSvc, ctx.a, ctx.A.deflRafter, ctx.c);
+  // uplift puts the bottom flange in compression, unrestrained between legs (span a)
+  const r = beamChecks(ctx, sec, m, env.wDown, env.wUp, env.wSvc, ctx.a, ctx.A.deflRafter, ctx.c, sec.tf ? chiLTof(ctx, sec, m, ctx.a) : null);
   const N = 1.5 * ((ctx.qMod + qPurl) * s * Ls + wsw * Ls) * Math.sin(b) / 2;
   const Nd = sec.A * m.fy / ctx.A.gm0 / 1000, uNM = N / Nd + r.uM;
   return { ...r, ...env, DLn, LLn, Wd, Wu, N, Nd, uNM, util: Math.max(uNM, r.uV, r.uD) };
@@ -1445,10 +1586,11 @@ function legLayout(ctx, pedH) {
   legs.forEach((L, i) => { L.w = k[i] / sk; });
   return legs;
 }
-function frameForces(ctx, s, purl, raf, colKgm, zf, pedH) {
+function frameForces(ctx, s, purl, raf, colKgm, zf, pedH, gx = 0) {
   const A = ctx.A, b = ctx.beta, Ls = ctx.Ls, h0 = ctx.h0;
   const qPurl = 2 * ctx.td.nr * purl.kgm * GRAV / 1000 / Ls;
-  const G = (ctx.qMod + qPurl) * Ls * s + raf.kgm * GRAV / 1000 * (Ls + 0.1);
+  // gx: extra dead load on a post frame that carries girders (girder self-weight + the rafters it supports), kN
+  const G = (ctx.qMod + qPurl) * Ls * s + raf.kgm * GRAV / 1000 * (Ls + 0.1) + gx;
   const Q = ctx.LLs * Ls * Math.cos(b) * s;
   const Wd = ctx.cp.down * zf * ctx.pdT * Ls * s, Wu = Math.abs(ctx.cp.up) * zf * ctx.pdT * Ls * s;
   const legs = legLayout(ctx, pedH), n = legs.length;
@@ -1539,6 +1681,30 @@ function braceCheck(ctx, F, sec, nf) {
   return { items, util };
 }
 
+/** Girder along a leg line carrying the k−1 intermediate rafters between posts (span k·s, point loads at s).
+ * Simply supported (conservative where continuous). Downward: top flange held by the rafters at s; uplift: bottom
+ * flange unrestrained over the whole span → χ_LT over k·s. Fs = per-rafter frame forces (no column weight). */
+function girderCheck(ctx, Fs, sec, s, k) {
+  const A = ctx.A, m = matOf(ctx, sec), L = k * s, n = Fs.n;
+  let Pd = 0, Pu = 0;
+  for (const f of Fs.fc) for (const r of f.R) { Pd = Math.max(Pd, r); Pu = Math.max(Pu, -r); }
+  let Ps = 0;
+  for (let i = 0; i < n; i++) {
+    const dl = Fs.ch.DL[i];
+    Ps = Math.max(Ps, dl + Fs.ch.LL[i], ...Fs.ch.WD.map(w => dl + w[i]), ...Fs.ch.WU.map(w => -(dl + w[i])));
+  }
+  const wsw = sec.kgm * GRAV / 1000;
+  const kk = k % 2 === 0 ? k / 8 : (k * k - 1) / (8 * k);           // M = P·L·kk for k−1 equal loads at s
+  const Mdn = Pd * L * kk + 1.5 * wsw * L * L / 8, Mup = Math.max(0, Pu * L * kk - 0.9 * wsw * L * L / 8);
+  const Md = sec.Zx * m.fy / A.gm0 / 1e6, chiD = chiLTof(ctx, sec, m, s), chiU = chiLTof(ctx, sec, m, L);
+  const uM = Math.max(Mdn / (chiD * Md), Mup / (chiU * Md));
+  const V = Math.max(Pd, Pu) * (k - 1) / 2 + 1.5 * wsw * L / 2, Vd = sec.Av * m.fy / (Math.sqrt(3) * A.gm0) / 1000, uV = V / Vd;
+  const EI = m.E * sec.Ix, Lmm = L * 1000, P = Ps * 1000;
+  const dP = k === 2 ? P * Lmm ** 3 / (48 * EI) : k === 3 ? 23 * P * Lmm ** 3 / (648 * EI) : 5 * (P / (s * 1000)) * Lmm ** 4 / (384 * EI);
+  const delta = dP + 5 * wsw * Lmm ** 4 / (384 * EI), dAll = Lmm / (A.deflGirder || 240), uD = delta / dAll;
+  return { L, k, Pd, Pu, Ps, kk, Mdn, Mup, Md, chiD, chiU, uM, V, Vd, uV, delta, dAll, uD, util: Math.max(uM, uV, uD) };
+}
+
 /* ---------- 3.8 Foundations / fixings ---------- */
 const anchorInteraction = (T, Td, V, Vd) => Math.pow(Math.max(T, 0) / Td, 1.5) + Math.pow(Math.max(V, 0) / Vd, 1.5); // ETAG/EN 1992-4 form
 const boltInteraction = (T, Td, V, Vd) => Math.pow(Math.max(T, 0) / Td, 2) + Math.pow(Math.max(V, 0) / Vd, 2);     // IS 800 cl. 10.3.6
@@ -1568,10 +1734,15 @@ function foundationDesign(ctx, F, zf, zone) {
     return { ...L, RDL: RDL * mult, TW: TW * mult, H: H * mult };
   });
   const push = (leg, item, demand, cap, unit, u, formula) => { res.checks.push({ grp:'Foundation — ' + ZONE_NAMES[zone] + ' tables', item: (leg ? leg + ' base: ' : '') + item, demand, cap, unit, util:u, formula }); res.util = Math.max(res.util, u); };
+  // posts that carry girders get a heavy base: anchors / dowels / bolts sized to the demand (up to 12 / 12 / 8)
+  const heavy = (ctx.kPost || 1) > 1;
+  const nFor = (base, max, fn) => { let k = base; while (heavy && k < max && fn(k) > 1) k++; return k; };
   const boltChk = (L) => {
-    const T = Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / A.boltsPerBase, V = 1.5 * L.H / A.boltsPerBase;
+    const nb = nFor(A.boltsPerBase, 8, k => boltInteraction(Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / k, A.boltTd, 1.5 * L.H / k, A.boltVd));
+    L.nBolt = nb;
+    const T = Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / nb, V = 1.5 * L.H / nb;
     const u = boltInteraction(T, A.boltTd, V, A.boltVd);
-    push(L.name, `foundation bolts (${A.boltsPerBase} no.)`, T, A.boltTd, 'kN/bolt', u, `T = (1.5·T_W − 0.9·R_DL)/n = (1.5×${L.TW.toFixed(2)} − 0.9×${L.RDL.toFixed(2)})/${A.boltsPerBase} = ${T.toFixed(2)} kN; V = ${V.toFixed(2)} kN; (T/Td)² + (V/Vd)² = ${u.toFixed(2)}`);
+    push(L.name, `foundation bolts (${nb} no.)`, T, A.boltTd, 'kN/bolt', u, `T = (1.5·T_W − 0.9·R_DL)/n = (1.5×${L.TW.toFixed(2)} − 0.9×${L.RDL.toFixed(2)})/${nb} = ${T.toFixed(2)} kN; V = ${V.toFixed(2)} kN; (T/Td)² + (V/Vd)² = ${u.toFixed(2)}`);
   };
   if (type === 'pedestal_dw') {
     let pedH = A.pedHmin;
@@ -1593,9 +1764,11 @@ function foundationDesign(ctx, F, zf, zone) {
     }
     res.pedH = pedH;
   } else if (type === 'pedestal_anch') {
-    const B = A.pedB, h = A.pedHmin, Wp = A.rcc * B * B * h; res.pedH = h;
+    const h = A.pedHmin; res.pedH = h;
     for (const L of legData) {
-      const n = A.dowelsPerPed;
+      const need = (k, Wp) => anchorInteraction(Math.max(0, 1.5 * L.TW - 0.9 * (L.RDL + Wp)) / k, A.anchTd, 1.5 * L.H / k, A.anchVd);
+      const n = nFor(A.dowelsPerPed, 12, k => need(k, A.rcc * A.pedB * A.pedB * h));
+      const B = n > 8 ? Math.max(A.pedB, 0.75) : n > 4 ? Math.max(A.pedB, 0.6) : A.pedB, Wp = A.rcc * B * B * h;   // room for the dowels
       const T = Math.max(0, 1.5 * L.TW - 0.9 * (L.RDL + Wp)) / n, V = 1.5 * L.H / n;
       const u = anchorInteraction(T, A.anchTd, V, A.anchVd);
       let nReq = n; while (nReq < 16 && anchorInteraction(Math.max(0, 1.5 * L.TW - 0.9 * (L.RDL + Wp)) / nReq, A.anchTd, 1.5 * L.H / nReq, A.anchVd) > 1) nReq++;
@@ -1608,7 +1781,8 @@ function foundationDesign(ctx, F, zf, zone) {
   } else if (type === 'chem_anchor') {
     res.pedH = 0.02;
     for (const L of legData) {
-      const n = A.anchPerBase, T = Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / n, V = 1.5 * L.H / n, u = anchorInteraction(T, A.anchTd, V, A.anchVd);
+      const n = nFor(A.anchPerBase, 12, k => anchorInteraction(Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / k, A.anchTd, 1.5 * L.H / k, A.anchVd));
+      const T = Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / n, V = 1.5 * L.H / n, u = anchorInteraction(T, A.anchTd, V, A.anchVd);
       let nReq = n; while (nReq < 16 && anchorInteraction(Math.max(0, 1.5 * L.TW - 0.9 * L.RDL) / nReq, A.anchTd, 1.5 * L.H / nReq, A.anchVd) > 1) nReq++;
       L.anch = { n, nReq };
       push(L.name, `${n} chemical anchors into RCC slab`, T, A.anchTd, 'kN/anchor', u,
@@ -1656,8 +1830,8 @@ function foundationDesign(ctx, F, zf, zone) {
     for (const L of legData.slice(1)) {
       const arm = F.legs[L.i].u - F.uf;
       if (type === 'pedestal_dw' || type === 'pedestal_anch') Mr += nf * L.ped.W * arm;
-      if (type === 'pedestal_anch') Mr += nf * A.dowelsPerPed * A.anchTd * arm;
-      if (type === 'chem_anchor') Mr += nf * A.anchPerBase * A.anchTd * arm;
+      if (type === 'pedestal_anch') Mr += nf * L.ped.dowels * A.anchTd * arm;
+      if (type === 'chem_anchor') Mr += nf * L.anch.n * A.anchTd * arm;
     }
     if (type === 'ballast') Mr += res.ballast.Wb * F.d / 2;
     const fos = Mot > 0 ? Mr / Mot : 99;
@@ -1668,6 +1842,13 @@ function foundationDesign(ctx, F, zf, zone) {
 }
 
 /* ---------- 3.9 Structural design driver ---------- */
+/** Knee-braced (portal) frames keep the space between legs free of diagonals; chosen by the user, by an elevated
+ * install type, or by the "fewest posts" objective. E–W tents stay diagonal-braced. */
+function frameIsPortal(S) {
+  const it = IT[S.install.type], b = S.system.bracing || 'auto';
+  if (it.system === 'ew') return false;
+  return b === 'knee' || (b !== 'diagonal' && (it.frame === 'portal' || S.system.objective === 'space'));
+}
 function makeCtx(S, P, L, W) {
   const A = S.A, it = IT[S.install.type], td = L.td, beta = L.tilt * D2R;
   const zones = ['interior', 'edge', 'corner'].filter(z => L.tables.some(t => t.zone === z)); if (!zones.length) zones.push('corner');
@@ -1676,7 +1857,7 @@ function makeCtx(S, P, L, W) {
   return { S, A, it, td, mat: A.mat[S.system.material] || A.mat.hdg, isAl: S.system.material === 'al', tilt: L.tilt, beta,
     cp: cpValues(S, L.tilt), zones, zGov, zfGov: zoneFactor(A, zGov), Ls, Wt: td.Wt, c, a: Ls - 2 * c, h0: L.h0,
     qMod: S.module.mass * GRAV / 1000 / (td.along * td.across), LLs: A.LL + (S.site.snowOn ? A.snowMu * S.site.snow : 0),
-    Ah: seismicAh(S), pdT: W.pdTg, pdL: W.pdLg, portal: it.frame === 'portal', ew: it.system === 'ew',
+    Ah: seismicAh(S), pdT: W.pdTg, pdL: W.pdLg, portal: frameIsPortal(S), ew: it.system === 'ew',
     combos: A.combos.filter(cb => !cb.seismic || S.site.seismicOn), found: S.install.foundation };
 }
 function designStructure(S, P, L, W) {
@@ -1692,76 +1873,104 @@ function pedCostEstimate(ctx) {
   if (ctx.found === 'pile') return 2500;
   return 300;
 }
-function designForSpacing(ctx, nf, s, ov) {
-  const zf = ctx.zfGov; ctx.nfCur = nf;
+/** Frames (rafters) that get posts: every k-th one plus the last; the others sit on girders along the leg lines. */
+function postFrames(nf, k) { const out = []; for (let i = 0; i < nf; i++) if (i % k === 0 || i === nf - 1) out.push(i); return out; }
+function designForSpacing(ctx, nf, s, ov, k = 1) {
+  const zf = ctx.zfGov, pf = postFrames(nf, k), npf = pf.length; ctx.nfCur = npf;
+  const kMax = Math.max(1, ...pf.slice(1).map((x, i) => x - pf[i]));      // rafters per girder span (longest span)
+  ctx.kPost = kMax;
   const purl = pickLightest(sectionList(ctx, 'purlin'), sec => purlinCheck(ctx, sec, s, zf));
   const raf = pickLightest(sectionList(ctx, 'rafter'), sec => rafterCheck(ctx, purl.sec, sec, s, zf));
   if (!purl.sec || !raf.sec) return null;
+  let gir = null, gx = 0;
+  if (kMax > 1) {
+    const Fs = frameForces(ctx, s, purl.sec, raf.sec, 0, zf, 0);
+    gir = pickLightest(sectionList(ctx, 'girder'), sec => girderCheck(ctx, Fs, sec, s, kMax));
+    if (!gir.sec) return null;
+    gx = ((kMax - 1) * raf.sec.kgm * (ctx.Ls + 0.1) + ctx.ns * kMax * s * gir.sec.kgm) * GRAV / 1000;
+  }
+  const sP = kMax * s;   // length of table carried by one post frame
   let colKgm = 6, pedH = ctx.found.startsWith('pedestal') ? ctx.A.pedHmin : 0, F, fnd, col;
   for (let it = 0; it < 2; it++) {
-    F = frameForces(ctx, s, purl.sec, raf.sec, colKgm, zf, pedH);
+    F = frameForces(ctx, sP, purl.sec, raf.sec, colKgm, zf, pedH, gx);
     fnd = foundationDesign(ctx, F, zf, ctx.zGov);
     pedH = fnd.pedH;
-    F = frameForces(ctx, s, purl.sec, raf.sec, colKgm, zf, pedH);
+    F = frameForces(ctx, sP, purl.sec, raf.sec, colKgm, zf, pedH, gx);
     col = pickLightest(sectionList(ctx, 'column'), sec => columnCheck(ctx, F, sec, raf.sec));
     if (!col.sec) return null;
     colKgm = col.sec.kgm;
   }
-  const br = pickLightest(sectionList(ctx, 'brace'), sec => braceCheck(ctx, F, sec, nf));
+  const br = pickLightest(sectionList(ctx, 'brace'), sec => braceCheck(ctx, F, sec, npf));
   if (!br.sec) return null;
   // steel mass for a full table
   const nr = ctx.td.nr, Wt = ctx.Wt, Ls = ctx.Ls, n = F.n;
   // portal: knee braces each side of every leg (one at each end leg); braced: one diagonal per bay
   const braceLen = ctx.portal ? 2 * (n - 1) * ctx.A.knee * Math.SQRT2 : F.legs.slice(0, -1).reduce((x, L, i) => x + Math.hypot(F.legs[i + 1].u - L.u, L.h), 0);
-  const nb = nf >= 3 ? 2 : 1, Lx = Math.hypot(s, F.hr), xLines = ctx.portal ? 2 : 1;
+  const nb = npf >= 3 ? 2 : 1, Lx = Math.hypot(sP, F.hr), xLines = ctx.portal ? 2 : 1;
   // E–W: ridge legs are shared by two back-to-back tables → half a rear leg per table
   const colLen = F.legs.reduce((x, L, i) => x + L.h * (ctx.ew && i === n - 1 ? 0.5 : 1), 0);
   const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: nf * (Ls + 0.1) * raf.sec.kgm,
-    column: nf * colLen * col.sec.kgm, brace: (nf * braceLen + xLines * nb * 2 * Lx) * br.sec.kgm };
-  const steel = (kg.purlin + kg.rafter + kg.column + kg.brace) * (1 + ctx.A.miscPct / 100);
-  const legs = ctx.ew ? (n - 0.5) * nf : n * nf;
+    column: npf * colLen * col.sec.kgm, brace: (npf * braceLen + xLines * nb * 2 * Lx) * br.sec.kgm };
+  if (gir) kg.girder = n * ((nf - 1) * s + 0.1) * gir.sec.kgm;
+  const steel = (kg.purlin + kg.rafter + kg.column + kg.brace + (kg.girder || 0)) * (1 + ctx.A.miscPct / 100);
+  const legs = ctx.ew ? (n - 0.5) * nf : n * npf;
   const cost = steel * ctx.S.cost.structKg + legs * pedCostEstimate(ctx) + (fnd.ballast ? fnd.ballast.kg * 6 : 0);
-  const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util);
-  return { nf, ns: ctx.ns, s, ov, purl, raf, col, br, F, fnd, kg, steel, legs, cost, util };
+  const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util, gir ? gir.util : 0);
+  return { nf, ns: ctx.ns, s, ov, k: kMax, kReq: k, npf, pf, gx, purl, raf, col, br, gir, F, fnd, kg, steel, legs, cost, util };
 }
+/** Design objectives: which feasible frame layout to keep. */
+const OBJECTIVES = {
+  cost:  { name: 'Lowest cost — post under every rafter', short: 'Lowest cost' },
+  value: { name: 'Lowest cost — girders allowed (fewer posts where it pays)', short: 'Lowest cost, fewer posts' },
+  space: { name: 'Most open floor — fewest posts (heavier beams)', short: 'Fewest posts' },
+};
 function designFrame(ctx) {
-  const A = ctx.A, Wt = ctx.Wt;
+  const A = ctx.A, Wt = ctx.Wt, sys = ctx.S.system;
   ctx.trib = ctx.td.along / 2;  // two purlins per module row
   ctx.ewRidge = ctx.ew;
+  const obj = OBJECTIVES[sys.objective] ? sys.objective : 'cost';
   const ov = Math.min(A.purlinOverhang, Wt / 6), span0 = Wt - 2 * ov;
-  const fixedS = ctx.S.system.frameSpacing > 0 ? ctx.S.system.frameSpacing : 0;
+  const fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
   let nfList = [];
   if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
-  else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= 4.0) nfList.push(nf); }
+  else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= sMax) nfList.push(nf); }
   if (!nfList.length) nfList = [2];
   // legs per rafter: user value, else try 2 … enough legs to keep the rafter span near 1.8 m (E–W tents keep 2)
-  const userNs = Math.round(+ctx.S.system.legs || 0);
+  const userNs = Math.round(+sys.legs || 0);
   const nsMax = Math.min(6, Math.max(2, Math.ceil(ctx.Ls * 0.7 / 1.8) + 1));
   const nsList = ctx.ew ? [2] : userNs >= 2 ? [Math.min(userNs, 8)] : Array.from({ length: nsMax - 1 }, (_, i) => i + 2);
+  // posts under every k-th rafter: user value, else by objective (E–W tents always 1)
+  const userK = Math.round(+sys.postEvery || 0);
+  const kList = ctx.ew ? [1] : userK >= 1 ? [userK] : obj === 'cost' ? [1] : [1, 2, 3, 4, 5];
   const trials = [];
   let best = null;
+  const better = (r, b) => obj === 'space' ? (r.legs < b.legs - 1e-9 || (Math.abs(r.legs - b.legs) < 1e-9 && r.cost < b.cost)) : r.cost < b.cost;
   for (const ns of nsList) {
     setLegs(ctx, ns);
-    for (const nf of nfList) {
-      const s = span0 / (nf - 1), r = designForSpacing(ctx, nf, s, ov);
+    for (const nf of nfList) for (const k0 of kList) {
+      const s = span0 / (nf - 1), k = Math.min(k0, nf - 1);
+      if (k0 > 1 && k0 > nf - 1 && userK < 1) continue;
+      if (k > 1 && userK < 1 && k * s > (A.girderMaxSpan || 8)) continue;
+      const r = designForSpacing(ctx, nf, s, ov, Math.max(1, k));
       if (!r) continue;
-      trials.push({ ns, nf, s, util: r.util, steel: r.steel, cost: r.cost, purl: r.purl.sec.name, raf: r.raf.sec.name, col: r.col.sec.name, br: r.br.sec.name });
+      trials.push({ ns, nf, s, k: r.k, posts: r.legs, util: r.util, steel: r.steel, cost: r.cost, purl: r.purl.sec.name, raf: r.raf.sec.name, col: r.col.sec.name, br: r.br.sec.name, gir: r.gir ? r.gir.sec.name : '' });
       const feas = r.util <= 1;
-      if (!best || (feas && (!best.feas || r.cost < best.r.cost)) || (!feas && !best.feas && r.util < best.r.util)) best = { r, feas };
+      if (!best || (feas && (!best.feas || better(r, best.r))) || (!feas && !best.feas && r.util < best.r.util)) best = { r, feas };
     }
   }
   if (!best) return null;
-  const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.nf;
+  const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.npf; ctx.kPost = r.k;
   // per-zone evaluation with the chosen sections (for heat-map, foundations and reporting)
   const zoneRes = {};
   for (const z of ctx.zones) {
     const zf = zoneFactor(A, z);
     const p = purlinCheck(ctx, r.purl.sec, r.s, zf), rf = rafterCheck(ctx, r.purl.sec, r.raf.sec, r.s, zf);
-    let F = frameForces(ctx, r.s, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, r.fnd.pedH);
+    const gc = r.gir ? girderCheck(ctx, frameForces(ctx, r.s, r.purl.sec, r.raf.sec, 0, zf, 0), r.gir.sec, r.s, r.k) : null;
+    let F = frameForces(ctx, r.s * r.k, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, r.fnd.pedH, r.gx);
     const fnd = foundationDesign(ctx, F, zf, z);
-    F = frameForces(ctx, r.s, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, fnd.pedH);
-    const cc = columnCheck(ctx, F, r.col.sec, r.raf.sec), bc = braceCheck(ctx, F, r.br.sec, r.nf);
-    zoneRes[z] = { zf, purl:p, raf:rf, F, fnd, col:cc, br:bc, util:{ purlin:p.util, rafter:rf.util, column:cc.util, brace:bc.util, found:fnd.util } };
+    F = frameForces(ctx, r.s * r.k, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, fnd.pedH, r.gx);
+    const cc = columnCheck(ctx, F, r.col.sec, r.raf.sec), bc = braceCheck(ctx, F, r.br.sec, r.npf);
+    zoneRes[z] = { zf, purl:p, raf:rf, gir:gc, F, fnd, col:cc, br:bc, util:{ purlin:p.util, rafter:rf.util, girder: gc ? gc.util : 0, column:cc.util, brace:bc.util, found:fnd.util } };
   }
   const g = zoneRes[ctx.zGov];
   const checks = buildFrameChecks(ctx, r, g, zoneRes);
@@ -1769,9 +1978,9 @@ function designFrame(ctx) {
   let lo = 0.3, hi = 6;
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
-  return { system:'frame', portal:ctx.portal, ctx, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec },
-    nf:r.nf, ns:r.ns, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
-    maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs };
+  return { system:'frame', portal:ctx.portal, ctx, objective: obj, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec, girder: r.gir ? r.gir.sec : null },
+    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs, cost:r.cost };
 }
 function buildFrameChecks(ctx, r, g, zoneRes) {
   const A = ctx.A, C = [], zn = ZONE_NAMES[ctx.zGov];
@@ -1789,6 +1998,13 @@ function buildFrameChecks(ctx, r, g, zoneRes) {
     `w = max(${rf.wDown.toFixed(2)}, ${rf.wUp.toFixed(2)}) kN/m (frame spacing ${r.s.toFixed(2)} m, ${r.ns} legs per rafter)\nM = max(w·a²/8, w·c²/2) [span between legs a, simply supported — conservative for a continuous rafter], a = ${ctx.a.toFixed(2)} m, c = ${ctx.c.toFixed(2)} m → ${Math.max(rf.Mdn, rf.Mup).toFixed(2)} kNm; M_d = ${rf.Md.toFixed(2)} (uplift ${rf.MdU.toFixed(2)}) kNm\nN = ${rf.N.toFixed(2)} kN, N_d = ${rf.Nd.toFixed(1)} kN → ${rf.uNM.toFixed(2)}`);
   P('Rafter', 'Shear', rs, rf.V, rf.Vd, 'kN', rf.uV, `V = ${rf.V.toFixed(2)} kN; V_d = ${rf.Vd.toFixed(2)} kN`);
   P('Rafter', `Deflection (a/${A.deflRafter})`, rs, rf.delta, rf.dAll, 'mm', rf.uD, `δ = 5·w·a⁴/(384·E·I) = ${rf.delta.toFixed(1)} mm ≤ ${rf.dAll.toFixed(1)} mm`);
+  if (g.gir) {
+    const q = g.gir, gs = r.gir.sec;
+    P('Girder', `Bending (${q.k - 1} rafter${q.k > 2 ? 's' : ''} carried, span ${q.L.toFixed(2)} m)`, gs, Math.max(q.Mdn / q.chiD, q.Mup / q.chiU), q.Md, 'kNm', q.uM,
+      `P = rafter reaction on the girder line: ${q.Pd.toFixed(2)} kN down, ${q.Pu.toFixed(2)} kN uplift (factored)\nM = P·L·${q.kk.toFixed(3)} + w_sw·L²/8 = ${q.Mdn.toFixed(2)} kNm down / ${q.Mup.toFixed(2)} kNm uplift\nχ_LT = ${q.chiD.toFixed(2)} (top flange held by rafters at ${r.s.toFixed(2)} m), ${q.chiU.toFixed(2)} (uplift, bottom flange free over ${q.L.toFixed(2)} m); M_d = ${q.Md.toFixed(2)} kNm`);
+    P('Girder', 'Shear', gs, q.V, q.Vd, 'kN', q.uV, `V = P·(k−1)/2 + w_sw·L/2 = ${q.V.toFixed(2)} kN; V_d = ${q.Vd.toFixed(2)} kN`);
+    P('Girder', `Deflection (L/${A.deflGirder || 240}, service)`, gs, q.delta, q.dAll, 'mm', q.uD, `service P = ${q.Ps.toFixed(2)} kN per rafter → δ = ${q.delta.toFixed(1)} mm ≤ ${q.dAll.toFixed(1)} mm`);
+  }
   for (const L of g.col.legs) {
     const c = L.cap, w = L.worst;
     P('Column', `${L.name} (h = ${L.h.toFixed(2)} m) — ${w.N >= 0 ? 'compression' : 'tension'} + bending`, r.col.sec, w.u, 1, '—', w.u,
@@ -2076,11 +2292,17 @@ function tableMembers(R, t) {
   const f = st.found[t.zone] || st.found[st.zGov], pedH = f ? f.pedH : 0;
   const shared = i => t.sharedRear && i === n - 1;             // E–W ridge leg belongs to the neighbouring table
   const tops = [], bases = [];
+  // posts under every k-th rafter (+ the last); girders along each leg line carry the rafters in between
+  const pfs = postFrames(nf, st.k || 1), gird = pfs.length < nf && sec.girder, hg = gird ? sec.girder.h / 1000 : 0;
+  const xAt = k => ov + k * (Wt - 2 * ov) / (nf - 1);
+  if (gird) for (let i = 0; i < n; i++) if (!shared(i))
+    M('girder', sec.girder, P(xAt(0) - 0.05, c + i * aSp, -(hp + hr + hg / 2)), P(xAt(nf - 1) + 0.05, c + i * aSp, -(hp + hr + hg / 2)), { up: en });
   for (let k = 0; k < nf; k++) {
-    const x = ov + k * (Wt - 2 * ov) / (nf - 1);
+    const x = xAt(k);
     M('rafter', sec.rafter, P(x, -0.05, -(hp + hr / 2)), P(x, Ls + 0.05, -(hp + hr / 2)), { up: en });
+    if (!pfs.includes(k)) continue;
     const tp = [], bp = [];
-    for (let i = 0; i < n; i++) { const top = P(x, c + i * aSp, -(hp + hr)); tp.push(top); bp.push([top[0], y0 + pedH, top[2]]); }
+    for (let i = 0; i < n; i++) { const top = P(x, c + i * aSp, -(hp + hr + hg)); tp.push(top); bp.push([top[0], y0 + pedH, top[2]]); }
     tops.push(tp); bases.push(bp);
     for (let i = 0; i < n; i++) if (!shared(i)) M('column', sec.column, bp[i], tp[i], { leg: i === 0 ? 'front' : i === n - 1 ? 'rear' : 'mid', up: ev });
     if (st.portal) {
@@ -2098,12 +2320,14 @@ function tableMembers(R, t) {
       if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) out.supports.push({ kind: 'pedestal', pos: [b0[0], y0, b0[2]], size: [leg.ped.B, leg.ped.h, leg.ped.B], util: zu.found || 0, table: t.id, kg: leg.ped.kg });
       else if (f && f.type === 'ballast') out.supports.push({ kind: 'ballast', pos: [b0[0], y0, b0[2]], size: [0.5, 0.15, 0.4], blocks: f.ballast.perLeg, util: zu.found || 0, table: t.id });
       else if (f && f.type === 'pile') out.supports.push({ kind: 'pile', pos: [b0[0], y0, b0[2]], size: [leg.pile.D, leg.pile.Lreq, leg.pile.D], util: zu.found || 0, table: t.id });
-      out.supports.push({ kind: 'plate', pos: [b0[0], y0 + pedH, b0[2]], size: [0.2, 0.01, 0.2], table: t.id });
+      out.supports.push({ kind: 'plate', pos: [b0[0], y0 + pedH, b0[2]], size: gird ? [0.3, 0.012, 0.3] : [0.2, 0.01, 0.2], table: t.id,
+        nBolt: leg && leg.nBolt, nDowel: leg && leg.ped && leg.ped.dowels, nAnch: leg && leg.anch && leg.anch.n, heavy: !!gird });
     }
   }
   // longitudinal X-bracing in the end bays between the rear legs (elevated: front and rear legs)
-  if (nf >= 2) {
-    const bays = nf >= 3 ? [0, nf - 2] : [0];
+  const npf = tops.length;
+  if (npf >= 2) {
+    const bays = npf >= 3 ? [0, npf - 2] : [0];
     const lines = st.portal ? [0, n - 1] : [n - 1];
     for (const bi of bays) for (const li of lines) {
       if (shared(li)) continue;
@@ -2122,7 +2346,7 @@ function computeBOM(R) {
   if (!L.tables.length) return { rows, steelKg: 0, alKg: 0, concreteM3: 0, ballastKg: 0, walkKg: 0, walkArea: 0, walkCost: 0 };
   rows.push({ cat:'Modules', item:`PV module ${S.module.Wp} Wp (${S.module.L}×${S.module.W}×${S.module.T} mm)`, spec: S.module.bifacial ? 'Bifacial' : 'Monofacial', qty: L.nModules, unit:'no.', kg: L.nModules * S.module.mass });
   const agg = {}; let nMid = 0, nEnd = 0, bolts = 0, plates = 0, ped = {}, piles = {}, feet = 0, ballastBlocks = 0, anchors = 0, dowels = 0, fbolts = 0;
-  let openArea = 0, nOpen = 0, nAccess = 0;
+  let openArea = 0, nOpen = 0, nAccess = 0, postArea = 0, baseArea = 0; const plateList = [];
   for (const t of L.tables) {
     const g = tableMembers(R, t);
     openArea += (g.openings || []).reduce((a, o) => a + o.area, 0); nOpen += (g.openings || []).length; nAccess += (g.accessLadders || []).length;
@@ -2133,7 +2357,8 @@ function computeBOM(R) {
     }
     nMid += t.nr * 2 * (t.nc - 1); nEnd += t.nr * 2 * 2;
     for (const s of g.supports) {
-      if (s.kind === 'plate') plates++;
+      if (s.kind === 'plate') { plates++; plateList.push(s); postArea += s.size[0] * s.size[2]; }
+      if (s.kind === 'pedestal' || s.kind === 'ballast' || s.kind === 'pile') baseArea += s.size[0] * s.size[2];
       if (s.kind === 'pedestal') { const k = s.size[0].toFixed(2) + '×' + s.size[0].toFixed(2) + '×' + s.size[1].toFixed(2); ped[k] = ped[k] || { n: 0, vol: s.size[0] * s.size[0] * s.size[1] }; ped[k].n++; }
       if (s.kind === 'pile') { const k = 'Ø' + (s.size[0] * 1000).toFixed(0) + ' × ' + s.size[1].toFixed(1) + ' m'; piles[k] = (piles[k] || 0) + 1; }
       if (s.kind === 'foot') feet++;
@@ -2145,17 +2370,20 @@ function computeBOM(R) {
     }
   }
   const f = st.found && st.found[st.zGov];
-  if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) fbolts = plates * A.boltsPerBase;
-  if (f && f.type === 'pedestal_anch') dowels = plates * A.dowelsPerPed;
-  if (f && f.type === 'chem_anchor') anchors = plates * A.anchPerBase;
+  if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) fbolts = plateList.reduce((a, p) => a + (p.nBolt || A.boltsPerBase), 0);
+  if (f && f.type === 'pedestal_anch') dowels = plateList.reduce((a, p) => a + (p.nDowel || A.dowelsPerPed), 0);
+  if (f && f.type === 'chem_anchor') anchors = plateList.reduce((a, p) => a + (p.nAnch || A.anchPerBase), 0);
   let steelKg = 0, alKg = 0;
-  const roleName = { purlin: st.system === 'flush' ? 'Mounting rail' : 'Purlin', rafter: 'Rafter', column: 'Column / leg', brace: 'Bracing' };
-  for (const a of Object.values(agg).sort((x, y) => ['purlin','rafter','column','brace'].indexOf(x.role) - ['purlin','rafter','column','brace'].indexOf(y.role))) {
+  const roleName = { purlin: st.system === 'flush' ? 'Mounting rail' : 'Purlin', rafter: 'Rafter', girder: 'Girder (carries rafters between posts)', column: 'Column / leg', brace: 'Bracing' };
+  const ord = ['purlin','rafter','girder','column','brace'];
+  for (const a of Object.values(agg).sort((x, y) => ord.indexOf(x.role) - ord.indexOf(y.role))) {
     const kg = a.len * a.sec.kgm; if (a.sec.mat === 'al') alKg += kg; else steelKg += kg;
     rows.push({ cat:'Structure', item: roleName[a.role] + ' — ' + a.sec.name, spec: (a.sec.mat === 'al' ? 'Al 6063-T6' : (S.system.material === 'pg' ? 'Pre-galv.' : 'HDG ' + S.system.coating + ' µm')) + ` · ${a.sec.kgm} kg/m · ${a.n} pcs`, qty: +a.len.toFixed(1), unit:'m', kg });
   }
   const misc = (steelKg + alKg) * A.miscPct / 100;
-  if (plates) { const kgp = plates * (st.portal ? 2.5 : 1.4); steelKg += kgp; rows.push({ cat:'Structure', item:'Base plates', spec: st.portal ? '200×200×8 mm' : '150×150×6 mm', qty: plates, unit:'no.', kg: kgp }); }
+  const nHeavy = plateList.filter(p => p.heavy).length, nStd = plates - nHeavy;
+  if (nStd) { const kgp = nStd * (st.portal ? 2.5 : 1.4); steelKg += kgp; rows.push({ cat:'Structure', item:'Base plates', spec: st.portal ? '200×200×8 mm' : '150×150×6 mm', qty: nStd, unit:'no.', kg: kgp }); }
+  if (nHeavy) { const kgp = nHeavy * 8.5; steelKg += kgp; rows.push({ cat:'Structure', item:'Heavy base plates (posts carrying girders)', spec: '300×300×12 mm with stiffeners', qty: nHeavy, unit:'no.', kg: kgp }); }
   rows.push({ cat:'Structure', item:'Cleats, splices & connection plates (allowance)', spec: A.miscPct + ' % of member mass', qty: 1, unit:'lot', kg: misc });
   if (S.system.material === 'al') alKg += misc; else steelKg += misc;
   rows.push({ cat:'Fasteners', item:'Mid clamps', spec:'Al, with SS304 bolt', qty: nMid, unit:'no.' });
@@ -2218,7 +2446,7 @@ function computeBOM(R) {
     rows.push({ cat:'Earthing & LPS', item:'GI earthing strip 25×3 mm', spec:'indicative length', qty: Math.round(per), unit:'m' });
     rows.push({ cat:'Earthing & LPS', item:'Lightning arrester (conventional / ESE)', spec:'IS/IEC 62305 risk assessment', qty: 1, unit:'no.' });
   }
-  return { rows, steelKg, alKg, concreteM3, ballastKg, nMid, nEnd, walkKg, walkArea, walkCost };
+  return { rows, steelKg, alKg, concreteM3, ballastKg, nMid, nEnd, walkKg, walkArea, walkCost, posts: plates, postFootprint: baseArea || postArea };
 }
 
 /* ---------- 3.13 Cost & ROI ---------- */
@@ -2288,6 +2516,7 @@ function compute(S, opts = {}) {
   R.energy = energyCalc(S, L.tilt, R.kWp, R.shading.monthly, hClear);
   if (!opts.lite) R.sweep = tiltSweep(S, hClear);
   R.bom = computeBOM(R);
+  R.space = spaceMetrics(S, R);
   R.cost = costCalc(S, R);
   // loads on roof
   const modKg = L.nModules * S.module.mass, structKg = R.bom.steelKg + R.bom.alKg;
@@ -2301,6 +2530,19 @@ function compute(S, opts = {}) {
   R.status = !L.tables.length ? 'fail' : R.maxUtil > 1 || R.warnings.some(w => w.level === 'fail') ? 'fail' : R.warnings.some(w => w.level === 'warn') ? 'warn' : 'ok';
   if (!opts.lite) R.recs = buildRecs(S, R);
   return R;
+}
+/** How much of the floor under the array stays usable: posts on the roof, their footprint, the largest clear bay
+ * between posts and the headroom under the lowest beam. */
+function spaceMetrics(S, R) {
+  const st = R.struct, L = R.layout;
+  if (!st || st.system !== 'frame' || !L.tables.length) return null;
+  const g = st.zoneRes[st.zGov], F = g && g.F, cosb = Math.cos(L.tilt * D2R);
+  const bayEW = (st.k || 1) * st.s, bayNS = st.ns > 1 ? st.aRaf * cosb : 0;
+  const hg = st.sections.girder && st.k > 1 ? st.sections.girder.h / 1000 : 0;
+  const headroom = F ? Math.min(...F.legs.map(l => l.h)) - hg : 0;
+  const posts = R.bom.posts || 0, foot = R.bom.postFootprint || 0, area = L.footprint || 1;
+  return { posts, perTable: st.legs, foot, freePct: Math.max(0, 1 - foot / area) * 100, per100: posts / area * 100,
+    bayEW, bayNS, bayArea: bayEW * bayNS, headroom, diagonals: !st.portal, k: st.k || 1, ns: st.ns };
 }
 /** Posts, braces and pedestals of tables that pass over a low object must not run into it. */
 function structureClashes(S, R) {
@@ -2493,7 +2735,18 @@ function buildRecs(S, R) {
   } else if (R.layoutAlt && R.layoutAlt.fitModules > L.fitModules * 1.1 && L.Nneed === Infinity) {
     add('Optional', 'Layout', `${R.P.orient === 'P' ? 'Landscape' : 'Portrait'} orientation fits more modules`, `${R.layoutAlt.fitModules} vs ${L.fitModules} modules with the same table configuration.`, `+${((R.layoutAlt.fitModules - L.fitModules) * S.module.Wp / 1000).toFixed(2)} kWp`);
   }
-  if (it.frame === 'portal') add('Recommended', 'Structure', 'Moment connections and base plates for the elevated frame', 'Columns are designed as sway (portal) members: design base plates and knee-brace connections for the column moments shown in the Structural tab; use grout under base plates and double nuts.', st ? `Max column moment ${Math.max(...Object.values(st.zoneRes).flatMap(z => z.col.legs.map(l => l.worst.M))).toFixed(2)} kNm` : '');
+  // --- reserve and concentrated post loads (girder systems put the whole array on a few posts) ---
+  if (st && st.system === 'frame' && R.maxUtil > 0.95 && R.maxUtil <= 1) {
+    const g = st.checks.slice().sort((x, y) => y.util - x.util)[0];
+    add('Recommended', 'Structure', `Little reserve: ${g.grp.toLowerCase()} at ${f0(g.util * 100)} %`, `${g.item}${g.sec ? ' (' + (g.sec.name || g.sec) + ')' : ''} is close to its limit. It passes, but there is no margin for fabrication tolerance, corrosion loss or a higher wind speed in the tender — consider the next heavier section for this member (Structure inputs → Sections).`, 'more margin, slightly more steel');
+  }
+  if (st && st.system === 'frame' && st.zoneRes) {
+    let down = 0, up = 0, hz = 0;
+    for (const z of Object.values(st.zoneRes)) for (const c of (z.F && z.F.fc) || []) { down = Math.max(down, ...c.R); up = Math.max(up, ...c.R.map(v => -v)); hz = Math.max(hz, Math.abs(c.H)); }
+    if ((st.k || 1) > 1 || down > 40) add(it.roof === 'ground' ? 'Optional' : 'Recommended', 'Roof', `Point loads on the ${it.roof === 'ground' ? 'ground' : 'slab'}: up to ${f0(down)} kN down / ${f0(up)} kN uplift per post (factored)`,
+      `${(st.k || 1) > 1 ? `With posts under every ${st.k}${['', 'st', 'nd', 'rd'][st.k] || 'th'} rafter, each post carries the load of ${st.k} frames. ` : ''}Horizontal force up to ${f0(hz)} kN per post. ${it.roof === 'ground' ? 'Size the footing for these loads from the soil report.' : `Locate every post over a beam or column of the building (not mid-slab) and have the building's structural engineer confirm the slab / beam for these concentrated loads and the punching shear under the pedestal. Check the chemical-anchor pull-out for the actual slab thickness, edge distance and cracked concrete with the anchor maker's data (ETA / ICC-ES).`}`, 'safety of the existing building');
+  }
+  if (st && st.portal) add('Recommended', 'Structure', 'Moment connections and base plates for the knee-braced (portal) frame', 'Columns are designed as sway (portal) members: design base plates and knee-brace connections for the column moments shown in the Structural tab; use grout under base plates and double nuts.', st ? `Max column moment ${Math.max(...Object.values(st.zoneRes).flatMap(z => z.col.legs.map(l => l.worst.M))).toFixed(2)} kNm` : '');
   if (S.site.seismicOn && it.frame === 'portal' && (S.site.zone === 'IV' || S.site.zone === 'V')) add('Recommended', 'Structure', `Seismic zone ${S.site.zone}: check the elevated structure for EQ`, 'Seismic combinations are included in a simplified way (A_h·W). Provide bracing in both directions and verify slab connections for EQ shear.', `A_h = ${seismicAh(S).toFixed(3)}`);
   if (it.frame === 'portal' && !S.module.bifacial) {
     const g = S.energy.bifaciality * S.energy.albedo * (0.25 + 0.10 * Math.min(L.h0, 2.5));
@@ -2509,41 +2762,123 @@ function buildRecs(S, R) {
 }
 
 /** Optimizer: grid search over tilt, orientation, table configuration (sections auto) → NPV-like score. */
-async function runOptimizer(S0, onProgress) {
-  const it = IT[S0.install.type], base = compute(S0, { lite: true, shading: R ? R.shading : null });
-  const tilts = it.system === 'flush' ? [S0.install.roofPitch] : it.system === 'ew' ? [5, 8, 10, 12, 15] : [10, 12, 15, 18, 20, 22, 25, 28];
-  const cfgs = [];
-  for (const o of ['P', 'L']) for (const nr of (o === 'P' ? [1, 2, 3] : [1, 2, 3, 4])) for (const nc of [2, 3, 4, 5, 6, 8]) {
-    if (it.system === 'ew' && nr > 2) continue;
-    cfgs.push({ o, nr, nc });
-  }
+/* ---------- Optimizer: options per goal, each with the exact list of changes ----------
+ * Layout variants (tilt × orientation × table size) and structure variants (design goal, legs per rafter, posts
+ * under every k-th rafter, bracing) are evaluated with the full calculation; the best feasible one per goal is
+ * returned together with the parameter changes it needs, so the designer can pick which changes to take. */
+const OPT_STRUCT = [
+  { id:'cost',  sys:{ objective:'cost',  legs:0, postEvery:0, bracing:'auto', frameSpacing:0 } },
+  { id:'value', sys:{ objective:'value', legs:0, postEvery:0, bracing:'auto', frameSpacing:0 } },
+  { id:'sp4',   sys:{ objective:'space', legs:4, postEvery:0, bracing:'auto', frameSpacing:0 } },
+  { id:'sp3',   sys:{ objective:'space', legs:3, postEvery:0, bracing:'auto', frameSpacing:0 } },
+  { id:'sp',    sys:{ objective:'space', legs:0, postEvery:0, bracing:'auto', frameSpacing:0 } },
+];
+const OPT_GOALS = {
+  value:  { icon:'⚖️', title:'Best value', why:'Highest 25-year energy value minus investment' },
+  energy: { icon:'☀️', title:'Most energy', why:'Highest annual generation that passes all checks' },
+  cost:   { icon:'₹',  title:'Lowest structure cost', why:'Cheapest steel + foundations for the same capacity' },
+  space:  { icon:'🏠', title:'Most open floor', why:'Fewest posts on the roof for the same capacity' },
+};
+function optMetrics(S0, r) {
   const C = S0.cost, years = 25;
   const pvFactor = Array.from({ length: years }, (_, i) => Math.pow(1 - C.degr / 100, i) * Math.pow(1 + C.esc / 100, i) / Math.pow(1 + C.disc / 100, i + 1)).reduce((a, b) => a + b, 0);
-  const perWp = C.modWp + C.invWp + C.bosWp + C.instWp;
-  const score = r => {
-    const value = r.energy.annual * C.tariff * pvFactor;
-    const capex = r.kWp * 1000 * perWp + (r.bom.steelKg + r.bom.alKg) * C.structKg + r.bom.concreteM3 * C.civilM3 + r.bom.ballastKg * 6;
-    return value - capex;
-  };
-  // With a target capacity the module count must match it (≤ 5 % over, partial tables allowed); without one, more modules score higher.
+  const structCost = (r.bom.steelKg + r.bom.alKg) * C.structKg + r.bom.concreteM3 * C.civilM3 + r.bom.ballastKg * 6;
+  const capex = r.kWp * 1000 * (C.modWp + C.invWp + C.bosWp + C.instWp) + structCost;
+  const sp = r.space || {};
+  return { kWp: r.kWp, kWh: r.energy.annual, steel: r.bom.steelKg + r.bom.alKg, structCost, score: r.energy.annual * C.tariff * pvFactor - capex,
+    posts: sp.posts ?? null, bayEW: sp.bayEW || 0, bayNS: sp.bayNS || 0, headroom: sp.headroom || 0, knee: r.struct ? !!r.struct.portal : false,
+    util: r.maxUtil, status: r.status, tilt: r.layout.tilt, table: `${r.P.nr}${r.P.orient} × ${r.P.nc}`,
+    legs: r.struct ? r.struct.ns : 0, k: r.struct ? r.struct.k || 1 : 1, s: r.struct ? r.struct.s : 0 };
+}
+/** Settings an option needs, relative to S0 (resolved values, so the result is reproducible). */
+function optSettings(S0, r, layout, sys) {
+  const out = {};
+  if (layout) {
+    if (layout.t != null) Object.assign(out, { 'system.tiltMode':'manual', 'system.tilt':layout.t });
+    Object.assign(out, { 'module.orient':layout.o, 'module.nr':layout.nr, 'module.nc':layout.nc });
+  }
+  if (sys && r.struct && r.struct.system === 'frame') {
+    const st = r.struct;
+    out['system.objective'] = sys.objective;
+    out['system.legs'] = st.ns;
+    out['system.postEvery'] = st.k || 1;
+    out['system.bracing'] = st.portal ? 'knee' : 'diagonal';
+    out['system.frameSpacing'] = Math.ceil(st.s * 100) / 100;
+    for (const role of ['purlin', 'rafter', 'column', 'brace', 'girder']) out['system.sections.' + role] = 'auto';
+  }
+  for (const k of Object.keys(out)) if (JSON.stringify(getPath(S0, k)) === JSON.stringify(out[k])) delete out[k];
+  return out;
+}
+function applySettings(S1, set) { for (const [k, v] of Object.entries(set)) setPath(S1, k, v); return S1; }
+async function runOptimizer(S0, opts, onProgress) {
+  const it = IT[S0.install.type], base = compute(S0, { lite: true, shading: R ? R.shading : null });
+  const allowTilt = opts.tilt !== false && it.system !== 'flush', allowTable = opts.table !== false, allowStruct = opts.structure !== false && it.system === 'frame';
+  const tilts = !allowTilt ? [null] : it.system === 'ew' ? [5, 8, 10, 12, 15] : [10, 12, 15, 18, 20, 22, 25, 28];
+  const cfgs = [];
+  if (allowTable) for (const o of ['P', 'L']) for (const nr of (o === 'P' ? [1, 2, 3, 4] : [1, 2, 3, 4])) for (const nc of [2, 3, 4, 5, 6, 8, 10]) {
+    if (it.system === 'ew' && nr > 2) continue;
+    cfgs.push({ o, nr, nc });
+  } else cfgs.push(null);
   const okCount = l => l.Nneed === Infinity || (l.nModules >= l.Nneed && l.nModules <= Math.max(l.Nneed, Math.floor(l.Nneed * 1.05)));
   const feasible = r => r.struct && r.struct.maxUtil <= 1 && r.layout.tables.length && okCount(r.layout) && !r.warnings.some(w => w.level === 'fail' && !/check\(s\) fail/.test(w.msg));
-  const results = []; let n = 0; const total = tilts.length * cfgs.length;
-  for (const t of tilts) for (const c of cfgs) {
-    const S1 = clone(S0);
-    S1.system.tiltMode = 'manual'; S1.system.tilt = t; S1.module.orient = c.o; S1.module.nr = c.nr; S1.module.nc = c.nc;
-    S1.system.sections = { purlin:'auto', rafter:'auto', column:'auto', brace:'auto' }; S1.system.frameSpacing = 0;
+  const cands = [], seen = new Set();
+  const total = (allowTilt || allowTable ? tilts.length * cfgs.length : 0) + (allowStruct ? OPT_STRUCT.length * 2 : 0);
+  let n = 0;
+  const tick = async () => { if (++n % 6 === 0) { onProgress(Math.min(1, n / total)); await new Promise(res => setTimeout(res, 0)); } };
+  const tryOne = (S1, layout, sys, tag) => {
     try {
       const r = compute(S1, { lite: true, shading: base.shading });
-      if (feasible(r)) results.push({ t, ...c, r, sc: score(r) });
-    } catch (e) { /* skip invalid combination */ }
-    if (++n % 8 === 0) { onProgress(n / total); await new Promise(res => setTimeout(res, 0)); }
+      const set = optSettings(S0, r, layout, sys), key = JSON.stringify(set);
+      if (!feasible(r) || seen.has(key)) return null;
+      seen.add(key);
+      const c = { set, m: optMetrics(S0, r), tag, layout, sys };
+      cands.push(c); return c;
+    } catch (e) { return null; }
+  };
+  // 1) layout: tilt × orientation × table size (structure settings as they are now)
+  if (allowTilt || allowTable) for (const t of tilts) for (const c of cfgs) {
+    const S1 = clone(S0), lay = { t, o: c ? c.o : S0.module.orient, nr: c ? c.nr : S0.module.nr, nc: c ? c.nc : S0.module.nc };
+    if (t !== null) { S1.system.tiltMode = 'manual'; S1.system.tilt = t; }
+    if (c) Object.assign(S1.module, { orient: c.o, nr: c.nr, nc: c.nc });
+    tryOne(S1, lay, null, 'layout');
+    await tick();
+  }
+  // 2) structure variants on the current layout and on the best-value layout
+  const baseM = optMetrics(S0, base);
+  if (allowStruct) {
+    const bestLay = cands.filter(c => c.tag === 'layout').sort((a, b) => b.m.score - a.m.score)[0];
+    for (const lay of [null, bestLay ? bestLay.layout : null]) {
+      for (const v of OPT_STRUCT) {
+        const S1 = clone(S0);
+        if (lay) { if (lay.t != null) { S1.system.tiltMode = 'manual'; S1.system.tilt = lay.t; } Object.assign(S1.module, { orient: lay.o, nr: lay.nr, nc: lay.nc }); }
+        Object.assign(S1.system, v.sys); S1.system.sections = { purlin:'auto', rafter:'auto', column:'auto', brace:'auto', girder:'auto' };
+        tryOne(S1, lay, v.sys, lay ? 'both' : 'struct');
+        await tick();
+      }
+      if (!bestLay) break;
+    }
   }
   onProgress(1);
-  results.sort((a, b) => b.sc - a.sc);
-  return { base, baseScore: base.struct ? score(base) : null, baseFeasible: feasible(base), best: results[0] || null, top: results.slice(0, 5), evaluated: total, feasibleCount: results.length };
+  // best option per goal; cost / space keep the capacity (≥ 97 % of the current kWp)
+  const keepCap = c => c.m.kWp >= baseM.kWp * 0.97 - 1e-9;
+  const pick = (list, cmp) => list.slice().sort(cmp)[0] || null;
+  const goals = {
+    value: pick(cands, (a, b) => b.m.score - a.m.score),
+    energy: pick(cands, (a, b) => b.m.kWh - a.m.kWh || a.m.structCost - b.m.structCost),
+    cost: pick(cands.filter(keepCap), (a, b) => a.m.structCost - b.m.structCost),
+    space: allowStruct ? pick(cands.filter(c => keepCap(c) && c.m.posts != null), (a, b) => a.m.posts - b.m.posts || a.m.structCost - b.m.structCost) : null,
+  };
+  // posts-vs-cost trade-off on the current layout (one row per post count, cheapest first)
+  // (Pareto front: a row is kept only if it is cheaper than every option with fewer posts; the current design always shows)
+  const tradeoff = [];
+  let minCost = Infinity;
+  for (const c of cands.filter(c => c.tag === 'struct' && c.m.posts != null).concat(base.space ? [{ set: {}, m: baseM, current: true }] : []).sort((a, b) => a.m.posts - b.m.posts || a.m.structCost - b.m.structCost)) {
+    const prev = tradeoff[tradeoff.length - 1];
+    if (prev && prev.m.posts === c.m.posts && !c.current) continue;
+    if (c.current || c.m.structCost < minCost - 1) { tradeoff.push(c); minCost = Math.min(minCost, c.m.structCost); }
+  }
+  return { base, baseM, baseFeasible: feasible(base), goals, tradeoff, cands, evaluated: n, feasibleCount: cands.length };
 }
-
 /* =====================================================================================
  * SECTION 5 — 3D SCENE BUILDER (Three.js r160, loaded lazily so calculations work offline)
  * ===================================================================================== */
@@ -3101,7 +3436,7 @@ function pick3D(ev) {
   const h = hits[0], p = V.pick.find(q => q.mesh === h.object), info = p.info[h.instanceId];
   const R0 = V.R, rows = [];
   if (info.kind === 'member') {
-    const mm = info.m, roleN = { purlin: R0.struct.system === 'flush' ? 'Mounting rail' : 'Purlin', rafter: 'Rafter', column: 'Column / leg', brace: mm.xb ? 'Longitudinal X-brace' : (R0.struct.portal ? 'Knee brace' : 'Frame diagonal') }[mm.role];
+    const mm = info.m, roleN = { purlin: R0.struct.system === 'flush' ? 'Mounting rail' : 'Purlin', rafter: 'Rafter', girder: 'Girder (carries rafters between posts)', column: 'Column / leg', brace: mm.xb ? 'Longitudinal X-brace' : (R0.struct.portal ? 'Knee brace' : 'Frame diagonal') }[mm.role];
     rows.push(['Section', mm.sec.name], ['Length', mm.len.toFixed(2) + ' m'], ['Mass', (mm.len * mm.sec.kgm).toFixed(1) + ' kg'], ['Table', '#' + mm.table + ' (' + ZONE_NAMES[mm.zone] + ' zone)'],
       ['Utilisation', `<span class="st ${statusOf(mm.util)}">${(mm.util * 100).toFixed(0)} %</span>`]);
     pop.innerHTML = `<h4>${roleN}</h4><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
@@ -3232,13 +3567,20 @@ const FORM = [
     F('system.azimuth','Azimuth (180° = south)',{ u:'°', step:5, hint:() => R && !isFlush() && S.system.tiltMode === 'auto' ? `Auto tilt = ${R.P.tilt}° (max. annual yield)` : '' }),
     F('system.material','Structure material',{ t:'select', wide:true, opts:[['hdg','HDG steel IS 2062 E250 (IS 4759 / IS 2629)'],['pg','Pre-galvanised steel'],['al','Aluminium 6063-T6']] }),
     F('system.coating','HDG coating thickness',{ u:'µm', step:5, show:() => S.system.material === 'hdg' }),
-    F('system.legs','Legs per rafter (up the slope)',{ t:'select', num:true, opts:[[0,'Auto (lightest overall)'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
-      hint:() => R && R.struct && R.struct.ns ? `${R.struct.ns} legs per rafter, ${R.struct.nf} rafters per table → ${R.struct.ns * R.struct.nf} legs per table` : '' }),
+    F('system.objective','Design goal',{ t:'select', wide:true, opts:() => Object.entries(OBJECTIVES).map(([k, o]) => [k, o.name]), show:() => !isFlush() && IT[S.install.type].system !== 'ew',
+      hint:() => R && R.space ? `${R.space.posts} posts on the roof (${nf(R.space.per100, 1)} per 100 m² of array) · largest clear bay ${lenTxt(R.space.bayEW, 1)} × ${lenTxt(R.space.bayNS, 1)} · headroom ${lenTxt(R.space.headroom, 2)}${R.space.diagonals ? ' · diagonal braces between legs' : ' · knee braces only'}` : '' }),
+    F('system.legs','Legs per rafter (up the slope)',{ t:'select', num:true, opts:[[0,'Auto (by design goal)'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
+      hint:() => R && R.struct && R.struct.ns ? `${R.struct.ns} legs per rafter, ${R.struct.nf} rafters per table${R.struct.k > 1 ? `, posts under ${R.struct.npf} of them` : ''} → ${R.struct.legs} posts per full table` : '' }),
+    F('system.postEvery','Posts under',{ t:'select', num:true, opts:[[0,'Auto (by design goal)'],[1,'every rafter'],[2,'every 2nd rafter (girders between)'],[3,'every 3rd rafter'],[4,'every 4th rafter'],[5,'every 5th rafter']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
+      hint:() => R && R.struct && R.struct.k > 1 ? `Girders ${esc(R.struct.sections.girder.name)} along each leg line span ${lenTxt(R.struct.k * R.struct.s, 2)} between posts and carry ${R.struct.k - 1} rafter${R.struct.k > 2 ? 's' : ''}` : 'Girders along the leg lines let you leave out posts' }),
+    F('system.bracing','Frame bracing',{ t:'seg', opts:[['auto','Auto'],['diagonal','Diagonal'],['knee','Knee only']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
+      hint:() => R && R.struct ? (R.struct.portal ? 'Knee braces at the post tops — nothing crosses the space between legs (columns take bending)' : 'One diagonal per bay between legs — lightest, but it crosses the space under the table') : '' }),
     F('system.frameSpacing','Frame (rafter) spacing',{ u:'m', step:0.1, show:() => !isFlush(), hint:'0 = auto (lowest steel + foundation cost)' }),
     F('system.sections.purlin',() => isFlush() ? 'Rail section' : 'Purlin section',{ t:'select', wide:true, opts:() => sectionOpts('purlin') }),
     F('system.sections.rafter','Rafter section',{ t:'select', wide:true, opts:() => sectionOpts('rafter'), show:() => !isFlush() }),
     F('system.sections.column','Column section',{ t:'select', wide:true, opts:() => sectionOpts('column'), show:() => !isFlush() }),
-    F('system.sections.brace','Bracing section',{ t:'select', wide:true, opts:() => sectionOpts('brace'), show:() => !isFlush() }) ] },
+    F('system.sections.brace','Bracing section',{ t:'select', wide:true, opts:() => sectionOpts('brace'), show:() => !isFlush() }),
+    F('system.sections.girder','Girder section',{ t:'select', wide:true, opts:() => sectionOpts('girder'), show:() => !isFlush() && R && R.struct && R.struct.k > 1 }) ] },
   { id:'found', title:'Foundation / fixing', open:true, fields:[
     F('install.foundation','Foundation / fixing type',{ t:'select', wide:true, opts:() => IT[S.install.type].founds.map(f => [f, FOUNDS[f]]) }),
     F('install.soil','Soil category',{ t:'select', opts:() => S.A.soils.map(s => [s.id, s.name]), show:() => S.install.foundation === 'pile' }),
@@ -3373,7 +3715,7 @@ function editTable(act, key) {
 }
 let planSel = null;   // selected table position in the Layout-tab plan
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled || viewOnly) return;
   const act = b.dataset.act;
   if (act === 'close') { $('#memberPop').hidden = true; return; }
   if (['remove', 'restore', 'ncm', 'ncp', 'resetEdits'].includes(act)) {
@@ -3418,6 +3760,7 @@ function refreshForm(root = document) {
 function fieldDef(k) { return [...FORM.flatMap(s => s.fields || []), ...WALK_FIELDS, ...COST_FIELDS].find(f => f.k === k); }
 /** Apply a field change with dependent defaults. */
 function applyField(k, raw) {
+  if (viewOnly) return false;
   const f = fieldDef(k); let v = raw;
   if (f && (f.t === undefined || f.num)) { v = parseFloat(raw); if (!isFinite(v)) return false; }
   if (f && f.t === 'check') v = !!raw;
@@ -3432,7 +3775,7 @@ function applyField(k, raw) {
   if (['site.lat','site.lon','site.Vb'].includes(k)) S.site.city = 'Custom';
   if (k === 'module.preset' && v !== 'custom') { const m = MODULES[v]; Object.assign(S.module, { Wp:m.Wp, L:m.L, W:m.W, T:m.T, mass:m.mass, bifacial:m.bifacial, tc:m.tc }); }
   if (['module.Wp','module.L','module.W','module.T','module.mass'].includes(k)) S.module.preset = 'custom';
-  if (k === 'system.material') S.system.sections = { purlin:'auto', rafter:'auto', column:'auto', brace:'auto' };
+  if (k === 'system.material') S.system.sections = { purlin:'auto', rafter:'auto', column:'auto', brace:'auto', girder:'auto' };
   if (k === 'install.type') {
     const t = v, I = S.install;
     if (!IT[t].founds.includes(I.foundation)) I.foundation = IT[t].founds[0];
@@ -3570,6 +3913,7 @@ function renderKPIs() {
     card(nf(R.energy.annual) + ' kWh', 'annual generation (yr 1)'), card(nf(R.energy.SY), 'specific yield kWh/kWp'),
     card(nf(R.layout.footprint, 1) + ' m²', `area used · GCR ${nf(R.layout.gcr, 2)}`),
     card(nf(R.loads.structKg) + ' kg', `structure · ${nf(R.loads.kgPerKWp)} kg/kWp`),
+    ...(R.space ? [card(nf(R.space.posts) + ' posts', `on the roof · clear bay ${lenTxt(R.space.bayEW, 1)} × ${lenTxt(R.space.bayNS, 1)}`)] : []),
     card(st ? pct(R.maxUtil) : '—', 'max utilisation', st ? statusOf(R.maxUtil) : ''),
     card(c ? (c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr') : '—', c ? 'simple payback' : 'cost off'),
     card(statusTxt, 'overall status', R.status),
@@ -3593,12 +3937,13 @@ function renderCurrentTab() {
   const body = $('#tabBody'), y = body.scrollTop;
   if (curTab === 'cost' && $('#costInputs', body)) {   // keep the input column (and focus) — only refresh outputs
     const o = tabCost(R, false), tmp = document.createElement('div'); tmp.innerHTML = o.html;
-    $('#costOut', body).replaceWith($('#costOut', tmp)); o.after(body); body.scrollTop = y; return;
+    $('#costOut', body).replaceWith($('#costOut', tmp)); o.after(body); body.scrollTop = y; lockViewInputs(body); return;
   }
   const fn ={ layout: tabLayout, energy: tabEnergy, wind: tabWind, struct: tabStruct, recs: tabRecs, bom: tabBom, cost: tabCost, asm: tabAsm }[curTab];
   const out = fn(R, false);
   body.innerHTML = out.html; if (out.after) out.after(body);
   body.scrollTop = y;
+  lockViewInputs(body);
 }
 const warnBox = R => R.warnings.length ? `<div class="warnbox ${R.warnings.some(w => w.level === 'fail') ? 'fail' : ''}"><b>Warnings</b><ul>${R.warnings.map(w => `<li>${w.level === 'fail' ? '❌' : '⚠️'} ${esc(w.msg)}</li>`).join('')}</ul></div>` : '';
 
@@ -3842,12 +4187,12 @@ function tabStruct(R) {
   let html = warnBox(R);
   html += `<div class="grid2"><div class="card"><h3>Members — ${esc(A.mat[S.system.material].name)}${S.system.material === 'hdg' ? ', ' + S.system.coating + ' µm' : ''}</h3>
     <div class="tw"><table class="t"><tr><th>Role</th><th>Section</th><th class="n">kg/m</th><th title="auto = lightest passing section from the library">Sel.</th><th class="n">A mm²</th><th class="n">I mm⁴</th><th class="n">Z mm³</th><th class="n">r<sub>min</sub></th></tr>
-    ${roleRow('purlin', st.system === 'flush' ? 'Rail' : 'Purlin')}${roleRow('rafter', 'Rafter')}${roleRow('column', 'Column')}${roleRow('brace', st.portal ? 'Knee & X-bracing' : 'Bracing')}</table></div>
-    <div class="kv" style="margin-top:10px">${st.system === 'frame' ? `<div>Frames per table</div><div>${st.nf} @ ${nf(st.s, 2)} m (purlin overhang ${nf(st.ov, 2)} m)${S.system.frameSpacing > 0 ? ' — user spacing' : ' — auto (min. steel + foundation cost)'}</div><div>Frame type</div><div>${st.portal ? 'Portal (sway) with knee braces, longitudinal X-bracing front & rear' : 'Braced 2-leg frame with diagonal; longitudinal X-bracing on rear legs'}</div>` : `<div>Rails</div><div>${st.rails} per table, fixings every ${nf(st.span, 2)} m (${st.fixPerRail} per rail)</div>`}
+    ${roleRow('purlin', st.system === 'flush' ? 'Rail' : 'Purlin')}${roleRow('rafter', 'Rafter')}${roleRow('girder', 'Girder')}${roleRow('column', 'Column')}${roleRow('brace', st.portal ? 'Knee & X-bracing' : 'Bracing')}</table></div>
+    <div class="kv" style="margin-top:10px">${st.system === 'frame' ? `<div>Design goal</div><div>${esc(OBJECTIVES[st.objective].name)}</div><div>Rafters per table</div><div>${st.nf} @ ${nf(st.s, 2)} m (purlin overhang ${nf(st.ov, 2)} m)${S.system.frameSpacing > 0 ? ' — user spacing' : ' — auto'}</div><div>Posts</div><div>${st.ns} legs per post frame${st.k > 1 ? `, posts under ${st.npf} of ${st.nf} rafters (every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'}); girders span ${nf(st.k * st.s, 2)} m` : ', under every rafter'} → ${st.legs} per full table</div><div>Frame type</div><div>${st.portal ? 'Portal (sway) with knee braces — space between legs kept free; longitudinal X-bracing front & rear' : `Braced frame with one diagonal per bay; longitudinal X-bracing on rear legs`}</div>${R.space ? `<div>Floor under the array</div><div>${R.space.posts} posts, footprint ${nf(R.space.foot, 2)} m² (${nf(100 - R.space.freePct, 1)} % of the array area) · clear bay ${lenTxt(R.space.bayEW, 2)} × ${lenTxt(R.space.bayNS, 2)} · headroom ${lenTxt(R.space.headroom, 2)}</div>` : ''}` : `<div>Rails</div><div>${st.rails} per table, fixings every ${nf(st.span, 2)} m (${st.fixPerRail} per rail)</div>`}
     <div>Max. ${st.system === 'flush' ? 'fixing' : 'purlin support / clamp-rail'} spacing</div><div>${nf(st.maxSpan, 2)} m for ${esc(secs.purlin.name)} (${ZONE_NAMES[st.zGov].toLowerCase()} zone)</div>
     <div>Steel per full table</div><div>${nf(st.steelTable, 1)} kg</div><div>Checks</div><div>${st.checks.length} total · <span style="color:var(--fail)">${nF} fail</span> · <span style="color:var(--warn)">${nW} marginal</span></div></div></div>
     <div class="card"><h3>Utilisation by wind zone</h3><table class="t"><tr><th>Member</th>${Object.keys(st.zoneRes).map(z => `<th class="n">${ZONE_NAMES[z]}</th>`).join('')}</tr>
-    ${(st.system === 'frame' ? ['purlin', 'rafter', 'column', 'brace', 'found'] : ['purlin', 'found']).map(r => `<tr><td>${{ purlin: st.system === 'flush' ? 'Rail' : 'Purlin', rafter: 'Rafter', column: 'Column', brace: 'Bracing', found: st.system === 'flush' ? 'Fixings' : 'Foundation / anchorage' }[r]}</td>${Object.values(st.zoneRes).map(z => `<td class="n">${ubar(z.util[r] || 0)}</td>`).join('')}</tr>`).join('')}</table>
+    ${(st.system === 'frame' ? ['purlin', 'rafter', ...(st.k > 1 ? ['girder'] : []), 'column', 'brace', 'found'] : ['purlin', 'found']).map(r => `<tr><td>${{ purlin: st.system === 'flush' ? 'Rail' : 'Purlin', rafter: 'Rafter', girder: 'Girder', column: 'Column', brace: 'Bracing', found: st.system === 'flush' ? 'Fixings' : 'Foundation / anchorage' }[r]}</td>${Object.values(st.zoneRes).map(z => `<td class="n">${ubar(z.util[r] || 0)}</td>`).join('')}</tr>`).join('')}</table>
     <p class="note">Sections are selected for the governing (${ZONE_NAMES[st.zGov].toLowerCase()}) zone and used for all tables; foundations are sized per zone. Toggle “Utilization” in the 3D view to see this as a heat-map.</p></div></div>`;
   html += `<div class="card" style="margin-top:16px"><h3>Checks — IS 800:2007 (LSM), γ<sub>m0</sub> = ${A.gm0} <span class="muted" style="font-weight:400">· click a row for the full calculation</span></h3><div class="tw"><table class="t" id="checksTbl"><tr><th>Group</th><th>Check</th><th>Section / type</th><th class="n">Demand</th><th class="n">Capacity / limit</th><th class="n">Utilisation</th><th>Status</th></tr>
     ${st.checks.map((c, i) => `<tr data-ci="${i}" style="cursor:pointer"><td>${esc(c.grp)}</td><td>${esc(c.item)}</td><td>${esc(c.sec || '')}</td><td class="n">${c.demand == null ? '' : nf(c.demand, 2) + ' ' + c.unit}</td><td class="n">${c.cap == null ? '' : nf(c.cap, 2) + ' ' + c.unit}</td><td class="n">${ubar(c.util)}</td><td>${stBadge(c.util)}</td></tr><tr data-cf="${i}" hidden><td colspan="7"><div class="formula">${esc(c.formula || '')}</div></td></tr>`).join('')}
@@ -3856,8 +4201,8 @@ function tabStruct(R) {
     html += `<div class="grid2" style="margin-top:16px"><div class="card"><h3>Foundation design per zone — ${esc(FOUNDS[S.install.foundation])}</h3><table class="t"><tr><th>Zone</th><th>Leg</th><th class="n">R<sub>DL</sub> kN</th><th class="n">T<sub>W</sub> uplift kN</th><th class="n">H kN</th><th>Design</th></tr>
       ${Object.entries(st.found).flatMap(([z, f]) => f.legs.map(l => `<tr><td>${ZONE_NAMES[z]}</td><td>${l.name}</td><td class="n">${nf(l.RDL, 2)}</td><td class="n">${nf(l.TW, 2)}</td><td class="n">${nf(l.H, 2)}</td><td>${l.ped ? `${nf(l.ped.B, 2)}×${nf(l.ped.B, 2)}×${nf(l.ped.h, 2)} m, ${nf(l.ped.kg)} kg${l.ped.dowels ? `, ${l.ped.dowels} dowels${l.ped.nReq > l.ped.dowels ? ` (<b style="color:var(--fail)">needs ${l.ped.nReq}</b>)` : ''}` : ''}` : l.anch ? `${l.anch.n} anchors${l.anch.nReq > l.anch.n ? ` (<b style="color:var(--fail)">needs ${l.anch.nReq}</b>)` : ''}` : l.pile ? `Ø${nf(l.pile.D * 1000)} × ${nf(l.pile.Lreq, 1)} m` : f.ballast ? `${f.ballast.kg} kg ballast / table (${nf(f.ballast.kgm2)} kg/m²)` : ''}</td></tr>`)).join('')}</table>
       <p class="note">Characteristic reactions per leg of an interior frame (zone wind factor applied). Uplift FoS ${A.fosUplift}, sliding FoS ${A.fosSlide} (μ = ${A.mu}), overturning FoS ${A.fosOT}. Anchor capacities: ${A.anchTd} kN tension / ${A.anchVd} kN shear per anchor (verify with ETA).</p></div>
-      <div class="card"><h3>Frame-spacing search</h3><div class="tw"><table class="t"><tr><th class="n">Frames</th><th class="n">Spacing m</th><th>Purlin</th><th>Rafter</th><th>Column</th><th>Brace</th><th class="n">Steel kg/table</th><th class="n">Max util.</th></tr>
-      ${st.trials.map(t => `<tr${t.nf === st.nf ? ' class="sub"' : ''}><td class="n">${t.nf}</td><td class="n">${nf(t.s, 2)}</td><td>${esc(t.purl)}</td><td>${esc(t.raf)}</td><td>${esc(t.col)}</td><td>${esc(t.br)}</td><td class="n">${nf(t.steel, 1)}</td><td class="n">${pct(t.util)}</td></tr>`).join('')}</table></div></div></div>`;
+      <div class="card"><h3>Frame layout search <span class="muted" style="font-weight:400">· ${st.trials.length} layouts tried, chosen one highlighted</span></h3><div class="tw" style="max-height:360px;overflow:auto"><table class="t"><tr><th class="n">Legs</th><th class="n">Rafters</th><th class="n">Spacing m</th><th class="n">Posts every</th><th class="n">Posts</th><th>Rafter</th><th>Girder</th><th>Column</th><th class="n">Steel kg/table</th><th class="n">Max util.</th></tr>
+      ${st.trials.map(t => `<tr${t.nf === st.nf && t.ns === st.ns && t.k === st.k ? ' class="sub"' : ''}><td class="n">${t.ns}</td><td class="n">${t.nf}</td><td class="n">${nf(t.s, 2)}</td><td class="n">${t.k}</td><td class="n">${nf(t.posts)}</td><td>${esc(t.raf)}</td><td>${esc(t.gir || '—')}</td><td>${esc(t.col)}</td><td class="n">${nf(t.steel, 1)}</td><td class="n">${pct(t.util)}</td></tr>`).join('')}</table></div></div></div>`;
   }
   return { html, after: b => {
     $('#checksTbl', b).addEventListener('click', e => { const tr = e.target.closest('tr[data-ci]'); if (!tr) return; const f = $(`tr[data-cf="${tr.dataset.ci}"]`, b); f.hidden = !f.hidden; });
@@ -3979,8 +4324,8 @@ function tabAsm(R, print) {
 async function resetAssumptions() { if (!(await confirmBox('Reset all assumptions (code tables, section library, factors) to their defaults?', 'Reset assumptions'))) return; S.A = defaultAssumptions(); renderForm(); scheduleCompute(10); }
 
 /* ---------- Modal, in-page confirmation (browser confirm()/alert() are not used) ---------- */
-function openModal(title, html, wide) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html; $('.modal-card').classList.toggle('wide', !!wide); $('#modal').hidden = false; }
-function closeModal() { $('#modal').hidden = true; if (closeModal.onClose) { const f = closeModal.onClose; closeModal.onClose = null; f(); } }
+function openModal(title, html, wide) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html; $('.modal-card').classList.toggle('wide', !!wide); $('#modal').hidden = false; scrollLock('modal', true); }
+function closeModal() { $('#modal').hidden = true; scrollLock('modal', false); if (closeModal.onClose) { const f = closeModal.onClose; closeModal.onClose = null; f(); } }
 function confirmBox(message, okLabel) {
   return new Promise(res => {
     openModal('Please confirm', `<p>${esc(message)}</p><div class="toolbar" style="justify-content:flex-end"><button class="btn" id="cfNo">Cancel</button><button class="btn accent" id="cfYes">${esc(okLabel || 'OK')}</button></div>`);
@@ -3990,41 +4335,952 @@ function confirmBox(message, okLabel) {
   });
 }
 function messageBox(title, message) { openModal(title, `<p>${esc(message)}</p>`); }
+/* ---------- Optimizer dialog: choose what may change → options per goal → tick the changes to take ---------- */
+const OPT_KEYS = { 'system.tilt': 'Tilt', 'module.orient': 'Module orientation', 'module.nr': 'Module rows per table', 'module.nc': 'Module columns per table',
+  'system.objective': 'Design goal', 'system.legs': 'Legs per rafter', 'system.postEvery': 'Posts under', 'system.bracing': 'Frame bracing', 'system.frameSpacing': 'Rafter spacing' };
+/** Group an option's settings into the changes the designer ticks (tilt + tilt mode together, all sections together). */
+function optChanges(set) {
+  const items = [];
+  const has = k => Object.prototype.hasOwnProperty.call(set, k);
+  if (has('system.tilt') || has('system.tiltMode')) {
+    const t = has('system.tilt') ? set['system.tilt'] : S.system.tilt;
+    items.push({ id: 'tilt', paths: ['system.tiltMode', 'system.tilt'].filter(has), label: 'Tilt', from: S.system.tiltMode === 'auto' ? `auto (${R ? R.P.tilt : '—'}°)` : S.system.tilt + '°', to: t + '°' });
+  }
+  for (const k of Object.keys(OPT_KEYS)) if (k !== 'system.tilt' && has(k)) items.push({ id: k, paths: [k], label: OPT_KEYS[k], from: fieldValTxt(k, getPath(S, k)), to: fieldValTxt(k, set[k]) });
+  const sec = Object.keys(set).filter(k => k.startsWith('system.sections.'));
+  if (sec.length) items.push({ id: 'sections', paths: sec, label: 'Member sections', from: sec.map(k => k.split('.').pop()).join(', ') + ' manual', to: 'auto (re-sized)' });
+  return items;
+}
+function optMetricRows(cols) {
+  const rows = [
+    ['System size', m => m.kWp, v => nf(v, 2) + ' kWp', 'high'], ['Annual energy', m => m.kWh, v => nf(v) + ' kWh', 'high'],
+    ['Tilt', m => m.tilt, v => nf(v, 0) + '°'], ['Table', m => m.table, v => v],
+    ['Posts on the roof', m => m.posts, v => v == null ? '—' : nf(v), 'low'], ['Largest clear bay', m => m.bayEW * m.bayNS, (v, m) => m.posts == null ? '—' : `${nf(m.bayEW, 1)} × ${nf(m.bayNS, 1)} m`, 'high'],
+    ['Bracing', m => m.knee, (v, m) => m.posts == null ? '—' : v ? 'knee only' : 'diagonals', null],
+    ['Structure steel', m => m.steel, v => nf(v) + ' kg', 'low'], ['Structure + foundation cost', m => m.structCost, v => inrShort(v), 'low'],
+    ['Max utilisation', m => m.util, v => pct(v), null], ['Value score (25 yr)', m => m.score, v => inrShort(v), 'high'],
+  ];
+  const b = cols[0].m;
+  return rows.map(([lbl, f, fmt, better]) => `<tr><td>${lbl}</td>${cols.map((c, i) => {
+    if (!c.m) return '<td class="n muted">—</td>';
+    const v = f(c.m), vb = f(b);
+    const cls = i === 0 || better == null || v === vb || v == null ? '' : (better === 'high' ? v > vb : v < vb) ? 'better' : 'worse';
+    return `<td class="n ${cls}">${fmt(v, c.m)}</td>`;
+  }).join('')}</tr>`).join('');
+}
 async function openOptimizer() {
-  if (!R) return;
-  openModal('Optimize design', `<p>Searching tilt × orientation × table size with automatic section selection… <span class="muted">(${S.install.foundation ? esc(FOUNDS[S.install.foundation]) : ''} and material kept)</span></p><div class="progress"><i id="optBar"></i></div><p class="muted" id="optTxt">Starting…</p>`);
+  if (!R || viewOnly) return;
+  const frame = IT[S.install.type].system === 'frame', flush = IT[S.install.type].system === 'flush';
+  openModal('Optimize design', `<p>Choose what the optimizer may change. It returns a few options — each lists every change it makes, and you tick the ones you want. Nothing changes until you apply.</p>
+    <div class="opt-allow">
+      <label><input type="checkbox" id="oaTilt" ${flush ? 'disabled' : 'checked'}> Tilt angle</label>
+      <label><input type="checkbox" id="oaTable" checked> Table size &amp; module orientation</label>
+      <label><input type="checkbox" id="oaStruct" ${frame ? 'checked' : 'disabled'}> Structure: legs, posts &amp; girders, bracing, rafter spacing, sections</label>
+    </div>
+    <p class="note">Never changed: site, roof &amp; obstructions, walkways, foundation type, material, module and assumptions.</p>
+    <div class="toolbar"><button class="btn accent" id="oaRun">Find options</button></div>`, true);
+  $('#oaRun').onclick = () => runOptimizerUI({ tilt: $('#oaTilt').checked, table: $('#oaTable').checked, structure: $('#oaStruct').checked });
+}
+async function runOptimizerUI(opts) {
+  $('#modalBody').innerHTML = `<p>Evaluating options with the full calculation…</p><div class="progress"><i id="optBar"></i></div><p class="muted" id="optTxt">Starting…</p>`;
   await new Promise(r => setTimeout(r, 30));
-  const res = await runOptimizer(S, p => { const b = $('#optBar'); if (b) b.style.width = (p * 100).toFixed(0) + '%'; const t = $('#optTxt'); if (t) t.textContent = `${(p * 100).toFixed(0)} % evaluated`; });
-  if (!res.best) { $('#modalBody').innerHTML = `<p>No feasible alternative found among ${res.evaluated} combinations (all checks passing${S.system.target > 0 ? ' and target capacity met' : ''}). Try another foundation type, reduce the target, or adjust assumptions.</p>`; return; }
-  const b = res.base, a = res.best.r;
-  const row = (lbl, f, fmt, better) => { const vb = f(b), va = f(a); const cls = better == null || vb === va ? '' : (better === 'high' ? va > vb : va < vb) ? 'better' : 'worse'; return `<tr><td>${lbl}</td><td class="n">${fmt(vb)}</td><td class="n ${cls}">${fmt(va)}</td></tr>`; };
-  const upl = r => r.struct ? Math.abs(r.cp.up) * zoneFactor(S.A, r.struct.zGov) * r.wind.pdTg * r.layout.td.Ls * r.layout.td.Wt : 0;
-  const foundTxt = r => { if (!r.struct || !r.struct.found) return '—'; const f = r.struct.found[r.struct.zGov]; if (!f) return '—'; if (f.ballast) return f.ballast.kg + ' kg ballast/table'; const l = f.legs.reduce((x, y) => ((y.ped ? y.ped.kg : 0) > (x.ped ? x.ped.kg : 0) ? y : x)); return l.ped ? `pedestal ${nf(l.ped.kg)} kg` : l.anch ? `${l.anch.nReq} anchors/base` : l.pile ? `pile ${nf(l.pile.Lreq, 1)} m` : '—'; };
-  const html = `<p>Evaluated <b>${res.evaluated}</b> combinations, <b>${res.feasibleCount}</b> feasible (all checks ≤ 100 %${S.system.target > 0 ? ', target met' : ''}). Score = 25-year discounted energy value − capex (modules/BOS per Wp + steel + civil).</p>
-    <div class="tw"><table class="t cmp"><tr><th>Metric</th><th class="n">Current</th><th class="n">Optimized</th></tr>
-      ${row('Tilt', r => r.layout.tilt, v => nf(v, 0) + '°')}
-      ${row('Orientation × table', r => `${r.P.nr}${r.P.orient} × ${r.P.nc}`, v => v)}
-      ${row('Modules / capacity', r => r.kWp, v => nf(v, 2) + ' kWp', 'high')}
-      ${row('Annual energy', r => r.energy.annual, v => nf(v) + ' kWh', 'high')}
-      ${row('Specific yield', r => r.energy.SY, v => nf(v) + ' kWh/kWp', 'high')}
-      ${row('Structure mass', r => r.bom.steelKg + r.bom.alKg, v => nf(v) + ' kg', 'low')}
-      ${row('Steel intensity', r => r.loads.kgPerKWp, v => nf(v) + ' kg/kWp', 'low')}
-      ${row('Uplift per table (gov. zone)', upl, v => nf(v, 1) + ' kN', 'low')}
-      ${row('Foundation (gov. zone)', foundTxt, v => v)}
-      ${row('Max utilisation', r => r.maxUtil, v => pct(v), 'low')}
-      ${row('Score (₹, NPV proxy)', r => (r === b ? res.baseScore : res.best.sc), v => v == null ? '—' : inrShort(v), 'high')}
-    </table></div>${res.baseFeasible ? '' : '<p class="warnbox fail" style="margin-top:10px">The current design is not feasible (failing checks or target not met).</p>'}
-    <h4>Top alternatives</h4><table class="t"><tr><th>#</th><th>Tilt</th><th>Table</th><th class="n">kWp</th><th class="n">kWh/yr</th><th class="n">Steel kg</th><th class="n">Max util.</th><th class="n">Score</th><th></th></tr>
-    ${res.top.map((x, i) => `<tr><td>${i + 1}</td><td>${x.t}°</td><td>${x.nr}${x.o} × ${x.nc}</td><td class="n">${nf(x.r.kWp, 2)}</td><td class="n">${nf(x.r.energy.annual)}</td><td class="n">${nf(x.r.bom.steelKg + x.r.bom.alKg)}</td><td class="n">${pct(x.r.maxUtil)}</td><td class="n">${inrShort(x.sc)}</td><td><button class="btn sm ${i === 0 ? 'accent' : ''}" data-apply="${i}">Apply</button></td></tr>`).join('')}</table>`;
-  $('#modalBody').innerHTML = html;
-  $$('#modalBody [data-apply]').forEach(btn => btn.onclick = () => {
-    const x = res.top[+btn.dataset.apply];
-    Object.assign(S.system, { tiltMode:'manual', tilt:x.t, frameSpacing:0, sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto' } });
-    Object.assign(S.module, { orient:x.o, nr:x.nr, nc:x.nc });
-    closeModal(); renderForm(); scheduleCompute(10);
-  });
+  const res = await runOptimizer(S, opts, p => { const b = $('#optBar'); if (b) b.style.width = (p * 100).toFixed(0) + '%'; const t = $('#optTxt'); if (t) t.textContent = `${(p * 100).toFixed(0)} % evaluated`; });
+  // options: one per goal (merged when two goals pick the same), plus the posts-vs-cost rows
+  const options = [];
+  const addOpt = (c, title, why, icon) => {
+    if (!c || !Object.keys(c.set).length) return;
+    const same = options.find(o => JSON.stringify(o.c.set) === JSON.stringify(c.set));
+    if (same) { same.title += ' · ' + title; return; }
+    options.push({ c, title, why, icon });
+  };
+  for (const [g, c] of Object.entries(res.goals)) addOpt(c, OPT_GOALS[g].title, OPT_GOALS[g].why, OPT_GOALS[g].icon);
+  const chip = (lbl, v, vb, fmt, better) => { const d = v - vb; if (v == null || vb == null || Math.abs(d) < 1e-6) return ''; const good = better === 'high' ? d > 0 : d < 0; return `<span class="chip ${good ? 'good' : 'bad'}">${lbl} ${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`; };
+  const B = res.baseM;
+  const cardHTML = (o, i) => { const m = o.c.m, n = optChanges(o.c.set).length;
+    return `<button type="button" class="opt-card" data-opt="${i}"><b>${o.icon} ${esc(o.title)}</b><span class="muted">${esc(o.why)}</span><span class="chips">${[
+      chip('posts', m.posts, B.posts, v => nf(v), 'low'), chip('kWh', m.kWh, B.kWh, v => nf(v), 'high'), chip('kWp', m.kWp, B.kWp, v => nf(v, 2), 'high'),
+      chip('steel', m.steel, B.steel, v => nf(v) + ' kg', 'low'), chip('cost', m.structCost, B.structCost, v => inrShort(v), 'low')].join('') || '<span class="chip">same key figures</span>'}</span><span class="muted">${n} change${n === 1 ? '' : 's'} →</span></button>`; };
+  const tradeRows = res.tradeoff.length > 1 ? res.tradeoff.map(c => {
+    let i = options.findIndex(o => JSON.stringify(o.c.set) === JSON.stringify(c.set));
+    if (i < 0 && !c.current) { options.push({ c, title: `${c.m.posts} posts`, why: 'From the posts-vs-cost comparison', icon: '🏗️', hidden: true }); i = options.length - 1; }
+    const m = c.m;
+    return `<tr${c.current ? ' class="sub"' : ''}><td class="n">${m.posts}</td><td>${nf(m.bayEW, 1)} × ${nf(m.bayNS, 1)} m</td><td>${m.legs} legs, posts every ${m.k === 1 ? 'rafter' : m.k + ' rafters'}</td><td>${m.knee ? 'knee only' : 'diagonals'}</td><td class="n">${nf(m.steel)}</td><td class="n">${inrShort(m.structCost)}</td><td class="n">${pct(m.util)}</td><td>${c.current ? '<span class="muted">current</span>' : `<button class="btn sm" data-opt="${i}">Choose</button>`}</td></tr>`;
+  }).join('') : '';
+  options.forEach((o, i) => { o.idx = i; });
+  if (!options.length) {
+    $('#modalBody').innerHTML = `<p>Evaluated <b>${res.evaluated}</b> combinations, <b>${res.feasibleCount}</b> feasible. None is better than the current design for any goal${S.system.target > 0 ? ' at the target capacity' : ''}.</p>${res.baseFeasible ? '' : '<p class="warnbox fail">The current design itself is not feasible — check the failing items in the Checks tab.</p>'}<div class="toolbar"><button class="btn" id="optBack">← Change what may vary</button></div>`;
+    $('#optBack').onclick = openOptimizer; return;
+  }
+  $('#modalBody').innerHTML = `<p>Evaluated <b>${res.evaluated}</b> combinations, <b>${res.feasibleCount}</b> pass all checks${S.system.target > 0 ? ' at the target capacity' : ''}. Pick an option to see exactly what it changes.</p>
+    ${res.baseFeasible ? '' : '<p class="warnbox fail">The current design is not feasible (failing checks or target not met).</p>'}
+    <div class="opt-grid">${options.map((o, i) => o.hidden ? '' : cardHTML(o, i)).join('')}</div>
+    ${tradeRows ? `<h4 style="margin:16px 0 6px">Posts vs cost — same panels, structure options</h4><div class="tw"><table class="t"><tr><th class="n">Posts</th><th>Clear bay</th><th>Frame</th><th>Bracing</th><th class="n">Steel kg</th><th class="n">Structure ₹</th><th class="n">Max util.</th><th></th></tr>${tradeRows}</table></div><p class="note">Only options that save money over every option with fewer posts are listed. Fewer posts need girders and heavier posts / bases; knee braces keep the space between legs free.</p>` : ''}
+    <div id="optDetail"></div><div class="toolbar"><button class="btn sm" id="optBack">← Change what may vary</button></div>`;
+  $('#optBack').onclick = openOptimizer;
+  $$('#modalBody [data-opt]').forEach(b => b.onclick = () => showOptDetail(options[+b.dataset.opt], res));
+  showOptDetail(options.find(o => !o.hidden), res);
+}
+function showOptDetail(o, res) {
+  $$('#modalBody .opt-card').forEach(b => b.classList.toggle('sel', +b.dataset.opt === o.idx));
+  const ch = optChanges(o.c.set);
+  const box = $('#optDetail');
+  box.innerHTML = `<div class="card opt-detail"><h3>${o.icon} ${esc(o.title)}</h3>
+    <div class="grid2"><div><h4>Changes — tick the ones to apply</h4><div class="opt-changes">${ch.map((c, i) => `<label><input type="checkbox" data-ch="${i}" checked> <span><b>${esc(c.label)}</b>: ${esc(String(c.from))} → <b>${esc(String(c.to))}</b></span></label>`).join('')}</div>
+      <p class="note">Unticked changes stay as they are now. The “Your selection” column is recalculated as you tick; it can differ from the full option.</p>
+      <div class="toolbar"><button class="btn accent" id="optApply">Apply selected changes</button><span class="muted" id="optMsg"></span></div></div>
+    <div><div class="tw"><table class="t cmp"><tr><th>Metric</th><th class="n">Current</th><th class="n">Full option</th><th class="n">Your selection</th></tr><tbody id="optCmp"></tbody></table></div></div></div></div>`;
+  const chosen = () => { const set = {}; $$('#optDetail [data-ch]').forEach(cb => { if (cb.checked) for (const p of ch[+cb.dataset.ch].paths) set[p] = o.c.set[p]; }); return set; };
+  let selM = o.c.m;
+  const draw = () => { $('#optCmp').innerHTML = optMetricRows([{ m: res.baseM }, { m: o.c.m }, { m: selM }]); };
+  const preview = () => {
+    const set = chosen(), n = Object.keys(set).length;
+    if (!n) selM = res.baseM;
+    else if (JSON.stringify(set) === JSON.stringify(o.c.set)) selM = o.c.m;
+    else { try { const r = compute(applySettings(clone(S), set), { lite: true, shading: R.shading }); selM = optMetrics(S, r); selM.fail = r.maxUtil > 1; } catch (e) { selM = null; } }
+    draw();
+    $('#optMsg').innerHTML = selM && selM.util > 1 ? '<span style="color:var(--fail)">This combination fails a check — tick more changes.</span>' : '';
+    $('#optApply').disabled = !n;
+  };
+  $$('#optDetail [data-ch]').forEach(cb => cb.onchange = preview);
+  draw();
+  $('#optApply').onclick = () => {
+    const set = chosen(), items = ch.filter((c, i) => $(`#optDetail [data-ch="${i}"]`).checked);
+    applySettings(S, set);
+    closeModal(); renderForm(); runCompute();
+    showToast(`Applied ${items.length} change${items.length === 1 ? '' : 's'}: ${items.map(c => `${c.label} → ${c.to}`).join(' · ')}`, true);
+  };
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
+/* ==========================================================================================================
+ * SECTION 7 — EDIT / VIEW MODE, UNDO & REDO
+ * A link with &m=view opens read-only (for customers): no inputs, optimizer, assistant or undo/redo, and it never
+ * overwrites the design saved in this browser. While editing, every change that triggers a recalculation is a
+ * step in the undo history (kept for this browser tab).
+ * ========================================================================================================== */
+const HIST = { stack: [], i: -1, max: 80, lock: false, key: 'pvsd.hist.v1' };
+/** Snapshot without the sun slider position (moving the sun is not an edit). */
+function histSnap() { const o = clone(S); if (o.view) { delete o.view.day; delete o.view.hour; } return JSON.stringify(o); }
+function histRecord() {
+  if (viewOnly || HIST.lock) return;
+  const j = histSnap();
+  if (HIST.i >= 0 && HIST.stack[HIST.i] === j) return;
+  HIST.stack.splice(HIST.i + 1);
+  HIST.stack.push(j);
+  if (HIST.stack.length > HIST.max) HIST.stack.shift();
+  HIST.i = HIST.stack.length - 1;
+  syncHistUI();
+  try { sessionStorage.setItem(HIST.key, JSON.stringify({ i: HIST.i, stack: HIST.stack.slice(-30) })); } catch (e) { /* quota — memory only */ }
+}
+function histRestore() {
+  try {
+    const h = JSON.parse(sessionStorage.getItem(HIST.key) || 'null');
+    if (h && h.stack && h.stack.length && h.stack[Math.min(h.i, h.stack.length - 1)] === histSnap()) { HIST.stack = h.stack; HIST.i = Math.min(h.i, h.stack.length - 1); }
+  } catch (e) { /* ignore */ }
+}
+function histGo(d) {
+  if (viewOnly) return;
+  const i = HIST.i + d; if (i < 0 || i >= HIST.stack.length) return;
+  const changes = histChanges(d < 0 ? HIST.i : i);
+  HIST.i = i;
+  const st = JSON.parse(HIST.stack[i]);
+  st.view = { ...(st.view || {}), day: S.view.day, hour: S.view.hour };
+  HIST.lock = true;
+  S = normaliseState(st); planSel = null; renderForm(); runCompute();
+  HIST.lock = false;
+  syncHistUI();
+  try { sessionStorage.setItem(HIST.key, JSON.stringify({ i: HIST.i, stack: HIST.stack.slice(-30) })); } catch (e) { /* ignore */ }
+  showToast(`${d < 0 ? 'Undone' : 'Redone'}: ${changes.length ? changes.join(' · ') : 'last change'}`);
+}
+/** Readable list of what changed between history step i−1 and i. */
+function histChanges(i) {
+  if (i <= 0 || i >= HIST.stack.length) return [];
+  const a = JSON.parse(HIST.stack[i - 1]), b = JSON.parse(HIST.stack[i]);
+  return changeList(a, b);
+}
+function changeList(a, b, max = 3) {
+  const d = diffPaths(a, b);
+  const txt = d.slice(0, max).map(c => `${pathLabel(c.path)}: ${valTxt(c.path, c.from)} → ${valTxt(c.path, c.to)}`);
+  if (d.length > max) txt.push(`+${d.length - max} more`);
+  return txt;
+}
+function diffPaths(a, b, pre = '', out = []) {
+  if (out.length > 20) return out;
+  const leaf = x => x === null || typeof x !== 'object' || Array.isArray(x);
+  if (leaf(a) || leaf(b) || /^(install\.obstacles|layout\.paths|layout\.ncOver|A\.sections)$/.test(pre)) {
+    if (JSON.stringify(a) !== JSON.stringify(b)) out.push({ path: pre, from: a, to: b });
+    return out;
+  }
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diffPaths(a[k], b[k], pre ? pre + '.' + k : k, out);
+  return out;
+}
+const PATH_NAMES = { 'install.obstacles': 'Obstructions', 'layout.paths': 'Custom walkways', 'layout.removed': 'Removed tables', 'layout.ncOver': 'Table sizes', 'A.sections': 'Section library' };
+function pathLabel(p) {
+  if (PATH_NAMES[p]) return PATH_NAMES[p];
+  const f = typeof fieldDef === 'function' ? fieldDef(p) : null;
+  if (f) return String(typeof f.l === 'function' ? f.l() : f.l).replace(/<[^>]+>/g, '');
+  if (p.startsWith('A.')) return 'Assumption ' + p.slice(2);
+  return p;
+}
+/** Value as the form shows it (option label for selects, unit for numbers). */
+function fieldValTxt(p, v) {
+  const f = typeof fieldDef === 'function' ? fieldDef(p) : null;
+  if (f && f.opts) { const o = (typeof f.opts === 'function' ? f.opts() : f.opts).find(x => String(x[0]) === String(v)); if (o) return String(o[1]).replace(/ — .*$/, ''); }
+  if (p === 'system.legs' && +v === 0) return 'auto';
+  if (p === 'system.frameSpacing') return +v > 0 ? nf(v, 2) + ' m' : 'auto';
+  if (typeof v === 'boolean') return v ? 'on' : 'off';
+  if (typeof v === 'number') return nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (f && f.u ? ' ' + f.u : '');
+  return v == null || v === '' ? '—' : String(v);
+}
+function valTxt(p, v) {
+  if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? '' : 's'}`;
+  if (v && typeof v === 'object') return `${Object.keys(v).length} entr${Object.keys(v).length === 1 ? 'y' : 'ies'}`;
+  return fieldValTxt(p, v);
+}
+function syncHistUI() {
+  const u = $('#btnUndo'), r = $('#btnRedo'); if (!u) return;
+  u.disabled = HIST.i <= 0; r.disabled = HIST.i >= HIST.stack.length - 1;
+  const ul = histChanges(HIST.i), rl = histChanges(HIST.i + 1);
+  u.title = HIST.i > 0 ? 'Undo (Ctrl+Z): ' + (ul.join(' · ') || 'last change') : 'Nothing to undo';
+  r.title = HIST.i < HIST.stack.length - 1 ? 'Redo (Ctrl+Y): ' + (rl.join(' · ') || 'next change') : 'Nothing to redo';
+}
+
+/* Toast: short confirmation at the bottom; optional Undo button */
+let toastTimer = null;
+function showToast(text, withUndo = false) {
+  const t = $('#toast'); if (!t) return;
+  t.innerHTML = `<span>${esc(text)}</span>${withUndo && !viewOnly ? '<button class="btn sm" id="toastUndo">Undo</button>' : ''}<button class="btn sm icon" id="toastX" aria-label="Dismiss">✕</button>`;
+  t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, withUndo ? 9000 : 4500);
+  $('#toastX').onclick = () => { t.hidden = true; };
+  if ($('#toastUndo')) $('#toastUndo').onclick = () => { t.hidden = true; histGo(-1); };
+}
+
+/* View-only mode */
+function setViewMode(on) {
+  viewOnly = on;
+  document.body.classList.toggle('viewmode', on);
+  const u = new URL(location.href);
+  if (on) u.searchParams.set('m', 'view'); else u.searchParams.delete('m');
+  try { history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString() + u.hash); } catch (e) { /* file:// */ }
+  if (on) { openInputs(false); if (typeof closeChat === 'function') closeChat(); }
+  else { histRecord(); setSaveState('editing — changes are saved in the link & browser'); }
+  setTimeout(() => { resize3D(); renderCurrentTab(); }, 50);
+}
+function viewLink() { const u = new URL(shareLink()); u.searchParams.set('m', 'view'); return u.href; }
+function editLink() { const u = new URL(shareLink()); u.searchParams.delete('m'); return u.href; }
+/** In view mode, inputs inside the results (assumptions, costs, plan editor) are shown but locked. */
+function lockViewInputs(el) { if (!viewOnly || !el) return; $$('input, select, textarea', el).forEach(x => { x.disabled = true; }); }
+
+/* ---------- background scroll lock (phones) ----------
+ * While the side menu, a dialog or the AI sheet is open, the page behind must not scroll or rubber-band (iOS ignores
+ * overflow:hidden on <body>), so the body is pinned with position:fixed and restored to the same scroll position. */
+const LOCKS = new Set(); let lockY = 0;
+function scrollLock(key, on) {
+  const was = LOCKS.size > 0;
+  if (on && !isDesktop()) LOCKS.add(key); else LOCKS.delete(key);
+  const now = LOCKS.size > 0, b = document.body;
+  if (now === was) return;
+  if (now) { lockY = window.scrollY; b.style.top = `-${lockY}px`; b.classList.add('lock'); document.documentElement.classList.add('lock'); }
+  else { b.classList.remove('lock'); document.documentElement.classList.remove('lock'); b.style.top = ''; window.scrollTo(0, lockY); }
+}
+
+/* ==========================================================================================================
+ * SECTION 8 — DESIGN ASSISTANT (chat / agent)
+ * Plain-language design creation and editing. Three engines, tried in this order (each falls back to the next):
+ *  1. Groq — only when the user has saved their own API key in this browser (never in the code, links or files);
+ *  2. the browser's built-in on-device AI (Chrome / Edge Prompt API, `LanguageModel`);
+ *  3. the built-in command parser — always available, offline.
+ * The AI engines run as agents over the app's own tools (read results, command parser, set fields, optimizer) and
+ * loop until the request is done; changes go through the same validated paths as the form and are undoable.
+ * ========================================================================================================== */
+const CHAT = { open: false, lmBase: null, lmState: 'unknown', busy: false, stop: false, engine: 'auto', memory: [], opt: null, groqModels: null };
+const CHAT_EXAMPLES = ['roof 12 x 9 m in Pune, 8 kW', 'fewest posts', 'add a lift room in the centre', '2 rows by 8 columns, portrait', 'walkway between rows', 'how many posts?', 'why is it failing?', 'optimize'];
+
+/* ---------- numbers & units ---------- */
+const NUM = '(\\d+(?:\\.\\d+)?)';
+const UNIT = '\\s*(mm|cm|m|metres?|meters?|mtrs?|ft|feet|foot|\'|in|inch(?:es)?|")?';
+function toM(v, u) {
+  v = parseFloat(v); if (!isFinite(v)) return NaN;
+  u = (u || '').toLowerCase();
+  if (u === 'mm') return v / 1000;
+  if (u === 'cm') return v / 100;
+  if (/^(ft|feet|foot|')$/.test(u)) return v * 0.3048;
+  if (/^(in|inch|inches|")$/.test(u)) return v * 0.0254;
+  return v;
+}
+const rx = s => new RegExp(s, 'i');
+
+/* ---------- field index for "set <field> to <value>" ---------- */
+function chatFields() {
+  return [...FORM.flatMap(s => s.fields || []), ...WALK_FIELDS, ...COST_FIELDS].map(f => ({ f, label: String(typeof f.l === 'function' ? f.l() : f.l).replace(/<[^>]+>/g, '').toLowerCase() }));
+}
+const stem = w => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '');
+const words = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 1 && !['the', 'of', 'to', 'in', 'a', 'an', 'per', 'and', 'for', 'set', 'is', 'my'].includes(w)).map(stem);
+function findField(name) {
+  const q = words(name); if (!q.length) return null;
+  let best = null;
+  for (const x of chatFields()) {
+    const lw = words(x.label + ' ' + x.f.k.split('.').pop());
+    const hit = q.filter(w => lw.includes(w)).length, sc = hit / q.length - lw.length * 0.01;
+    if (hit && (!best || sc > best.sc)) best = { ...x, sc };
+  }
+  return best && best.sc >= 0.45 ? best.f : null;
+}
+function coerce(f, raw) {
+  const r = String(raw).trim();
+  if (f.t === 'check') return /^(yes|on|true|1|enable|enabled)$/i.test(r) ? true : /^(no|off|false|0|disable|disabled)$/i.test(r) ? false : undefined;
+  if (f.opts) {
+    const opts = typeof f.opts === 'function' ? f.opts() : f.opts;
+    const o = opts.find(o => String(o[0]).toLowerCase() === r.toLowerCase()) || opts.find(o => String(o[1]).toLowerCase().includes(r.toLowerCase())) || opts.find(o => r.toLowerCase().includes(String(o[1]).toLowerCase().split(/[ —(]/)[0]));
+    return o ? o[0] : undefined;
+  }
+  if (f.t === 'text') return r;
+  const m = r.match(rx(NUM + UNIT));
+  if (!m) return undefined;
+  return f.u === 'm' ? toM(m[1], m[2]) : parseFloat(m[1]);
+}
+
+/* ---------- the command parser ---------- */
+function newBlankDesign() {
+  const A = S.A, n = demoState(); n.A = A;
+  Object.assign(n.project, { name: 'New design', client: '', site: '' });
+  Object.assign(n.install, { type: 'rcc_std', obstacles: [], foundation: 'pedestal_dw', roofL: 15, roofW: 10, roofCap: 0, sanctioned: 0 });
+  n.layout = { rowWalk: 1, colWalk: 0, walkType: 'clear', paths: [], removed: [], ncOver: {} }; n.system.target = 0;
+  S = normaliseState(n); planSel = null;
+}
+const OBST_WORDS = [[/water tank|\btanks?\b/, 'tank'], [/stair(case)?( room)?|mumty|mumtee/, 'mumty'], [/lift( room)?|access room|elevator/, 'lift'], [/\bac\b|a\/c|air.?con\w*|outdoor unit/, 'ac'],
+  [/opening|skylight|sunlight|keep.?out|no.?panel zone|\bzone\b/, 'zone'], [/obstruction|object|chimney|duct/, 'other']];
+const FOUND_WORDS = [[/ballast/, 'ballast'], [/dowel/, 'pedestal_anch'], [/chemical anchor|anchor bolt|base plate/, 'chem_anchor'], [/dead.?weight|pedestal/, 'pedestal_dw'], [/\bpiles?\b|ground screw/, 'pile'], [/roof hook/, 'roof_hook'], [/l.?feet|purlin fix/, 'purlin_fix'], [/sheet clamp|mini.?rail/, 'sheet_fix']];
+const TYPE_WORDS = [[/elevated|raised structure|high.?rise structure/, 'rcc_elev'], [/east.?west|\be-?w\b/, 'ew'], [/metal sheet|tin (roof|shed)|industrial (roof|shed)|sheet roof/, 'metal'], [/pitched|tiled? roof|sloping roof/, 'pitched'],
+  [/carport|car park|parking/, 'carport'], [/ground.?mount|on the ground|open land|ground (site|plot)/, 'ground'], [/standard|low.?rise|normal flat/, 'rcc_std']];
+/** Parse one message into operations; ops change S directly (through applyField where a form field exists). */
+function chatParse(text) {
+  const ops = [], notes = [], acts = [];
+  let t = ' ' + text.replace(/[×✕]/g, 'x').replace(/(\d),(\d{3})\b/g, '$1$2') + ' ';
+  const set = (k, v, why) => ops.push({ k, v, why });
+  const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
+  let m;
+  // whole-message items first (they may contain "and" or commas)
+  if ((m = take(/\b(?:new|fresh|blank)\s+(?:design|project)\b|\bstart (?:over|fresh|a new design)\b|\bcreate (?:a )?(?:new )?design\b/i))) ops.push({ fn: newBlankDesign, why: 'new design' });
+  if ((m = take(/\b(?:project|design) name\s*(?:is|to|=|:)?\s*["“']?([^"”',;\n]+?)["”']?(?=\s*(?:[,;\n]|$| and ))/i))) set('project.name', m[1].trim());
+  if ((m = take(/\b(?:customer|client)(?: name)?\s*(?:is|to|=|:)?\s*["“']?([^"”',;\n]+?)["”']?(?=\s*(?:[,;\n]|$| and ))/i))) set('project.client', m[1].trim());
+  for (const c of CITIES) if (rx('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) { set('site.city', c.name); t = t.replace(rx('\\b(?:in|at|city|location|site)?\\s*' + c.name), ' '); break; }
+  if ((m = take(rx('\\bgaps? (?:after|at) (?:modules?|columns?|module no\\.?|no\\.?)?\\s*([\\d ,]+(?:\\s*and\\s*\\d+)?)')))) { set('module.cleanEvery', -1); set('module.cleanAt', m[1].replace(/\s*and\s*/g, ', ').replace(/\s+/g, ' ').trim()); }
+  // clauses
+  const clauses = t.split(/\s*(?:;|\n|\.\s|,(?!\s*\d)|\band then\b|\bthen\b|\band\b(?!\s*\d))\s*/i).map(s => s.trim()).filter(Boolean);
+  for (const c0 of clauses) {
+    let c = c0.toLowerCase();
+    const cut = mm => { c = c.replace(mm[0], ' '); };
+    const before = ops.length + acts.length;
+    // actions
+    if (/^(undo|go back|revert)\b/.test(c)) { acts.push('undo'); continue; }
+    if (/^redo\b/.test(c)) { acts.push('redo'); continue; }
+    if (/\boptimi[sz]e\b|\boptimi[sz]ation\b/.test(c)) { acts.push('optimize'); continue; }
+    if (/\b(share|link)\b/.test(c) && !/walkway/.test(c)) { acts.push('share'); continue; }
+    if (/\breport\b/.test(c)) { acts.push(/customer|client|summary/.test(c) ? 'cust' : 'eng'); continue; }
+    if (/\b(load|show|open) (the )?demo\b/.test(c)) { acts.push('demo'); continue; }
+    if (/\breset assumptions\b/.test(c)) { acts.push('resetA'); continue; }
+    if (/^(help|\?|what can you do|commands)\b/.test(c)) { acts.push('help'); continue; }
+    // roof / plot size
+    if ((m = c.match(rx('(?:roof|plot|terrace|site|area)?(?: size| area| dimensions?)?(?: is| of| =|:)?\\s*' + NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + '(?:\\s*(?:roof|terrace|plot|area))?'))) && !/tank|lift|room|stair|zone|opening|unit|object|obstruction|row|column|gap|table/.test(c)) {
+      set('install.roofL', toM(m[1], m[2] || m[4])); set('install.roofW', toM(m[3], m[4] || m[2])); cut(m);
+    }
+    if ((m = c.match(rx('roof (length|width)\\s*(?:to|=|is|of)?\\s*' + NUM + UNIT)))) { set(m[1] === 'length' ? 'install.roofL' : 'install.roofW', toM(m[2], m[3])); continue; }
+    // capacity
+    if (/\b(max(imum)?|fill|as (much|many) as possible|largest)\b.*\b(capacity|size|roof|panels?|system)\b|\bno target\b/.test(c)) { set('system.target', 0); continue; }
+    if ((m = c.match(rx('sanctioned(?: load)?\\s*(?:is|to|=|of)?\\s*' + NUM)))) { set('install.sanctioned', +m[1]); continue; }
+    if ((m = c.match(rx(NUM + '\\s*(?:kwp|kw)\\b')))) { set('system.target', +m[1]); cut(m); }
+    // tilt / azimuth / orientation
+    if (/\b(auto|optimum|best|optimal)\b.*\btilt\b|\btilt\b.*\b(auto|optimum|best|optimal)\b/.test(c)) { set('system.tiltMode', 'auto'); continue; }
+    if ((m = c.match(/\btilt(?: angle)?\s*(?:to|=|of|at|is)?\s*(\d+(?:\.\d+)?)/)) || (m = c.match(/(\d+(?:\.\d+)?)\s*(?:°|deg(?:rees?)?)\s*tilt/))) { set('system.tiltMode', 'manual'); set('system.tilt', +m[1]); cut(m); }
+    if ((m = c.match(/\bazimuth\s*(?:to|=|of|is)?\s*(\d+)/))) { set('system.azimuth', +m[1]); continue; }
+    if ((m = c.match(/\bfac(?:e|ing)\s+(south[- ]?east|south[- ]?west|south|east|west|north)/))) { set('system.azimuth', { 'south': 180, 'east': 90, 'west': 270, 'north': 0 }[m[1]] ?? (/east/.test(m[1]) ? 135 : 225)); continue; }
+    // table configuration
+    if ((m = c.match(/(\d+)\s*([pl])\s*x\s*(\d+)/))) { set('module.nr', +m[1]); set('module.orient', m[2].toUpperCase()); set('module.nc', +m[3]); continue; }
+    if ((m = c.match(/(\d+)\s*rows?\s*(?:x|by|and|of|,)?\s*(\d+)\s*(?:columns?|cols?|modules?(?: wide| long| along)?)/))) { set('module.nr', +m[1]); set('module.nc', +m[2]); if (/portrait/.test(c)) set('module.orient', 'P'); if (/landscape/.test(c)) set('module.orient', 'L'); continue; }
+    if ((m = c.match(/tables? (?:of )?(\d+)\s*x\s*(\d+)/))) { set('module.nr', +m[1]); set('module.nc', +m[2]); continue; }
+    if (/\bportrait\b/.test(c)) set('module.orient', 'P');
+    if (/\blandscape\b/.test(c)) set('module.orient', 'L');
+    if ((m = c.match(/(\d+)\s*rows?\b(?! walkway)/)) && !/after row/.test(c)) set('module.nr', +m[1]);
+    if ((m = c.match(/(\d+)\s*(?:columns?|cols?)\b/)) && !/after|every/.test(c)) set('module.nc', +m[1]);
+    // posts, legs, girders, bracing
+    const space = /(fewe(st|r)|minimum|min|less|reduce|remove|fewer)\s+(posts?|pillars?|columns?|legs|supports)|open (up )?(the )?(floor|space|ceiling|roof)|usable (space|floor)|(more|maximum) (open|free) (space|floor)|pillars? .*(too many|everywhere)/.test(c);
+    const cheap = /(lowest|least|min(imum)?|reduce|cut|save)\s+(the )?(cost|price|steel|budget)|\bcheap(er|est)?\b|\beconomical\b/.test(c);
+    if (space && cheap) { Object.entries({ 'system.objective': 'value', 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
+    else if (space) { Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
+    else if (cheap) { set('system.objective', 'cost'); set('system.postEvery', 0); }
+    if ((m = c.match(/(\d)\s*legs?\b/))) set('system.legs', +m[1]);
+    if (/legs? (?:per rafter )?(?:to )?auto/.test(c)) set('system.legs', 0);
+    if ((m = c.match(/posts?\s*(?:under|at|on)?\s*every\s*(\d)(?:st|nd|rd|th)?\s*rafter/))) set('system.postEvery', +m[1]);
+    else if (/posts?\s*(?:under|at|on)?\s*every rafter/.test(c)) set('system.postEvery', 1);
+    if (/knee.?brac/.test(c)) set('system.bracing', 'knee');
+    if (/diagonal.?brac/.test(c)) set('system.bracing', 'diagonal');
+    if ((m = c.match(rx('(?:rafter|frame) spacing\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('system.frameSpacing', toM(m[1], m[2]));
+    else if (/(rafter|frame) spacing (to )?auto/.test(c)) set('system.frameSpacing', 0);
+    // installation type, foundation, material
+    if (!/\bfloor\b/.test(c)) for (const [re, v] of TYPE_WORDS) if (re.test(c) && !/foundation/.test(c)) { set('install.type', v); break; }
+    for (const [re, v] of FOUND_WORDS) if (re.test(c)) { if (IT[S.install.type].founds.includes(v) || ops.some(o => o.k === 'install.type' && IT[o.v].founds.includes(v))) set('install.foundation', v); else notes.push(`${FOUNDS[v]} is not offered for ${IT[S.install.type].name.toLowerCase()}.`); break; }
+    if (/alumin(i)?um/.test(c)) set('system.material', 'al');
+    if (/\bhdg\b|hot.?dip/.test(c)) set('system.material', 'hdg');
+    if (/pre.?galv/.test(c)) set('system.material', 'pg');
+    // site
+    if ((m = c.match(/(?:basic )?wind(?: speed)?\s*(?:to|=|of|is)?\s*(\d+(?:\.\d+)?)\s*(m\/s|km\/?h|kmph)?/))) { if (m[2] && /k/.test(m[2])) set('site.vOverride', +m[1]); else set('site.Vb', +m[1]); }
+    if ((m = c.match(rx('(?:clear(?:ance)?|head ?room)(?: height)?\\s*(?:to|=|of|is|under)?\\s*' + NUM + UNIT)))) set('install.clearH', toM(m[1], m[2]));
+    if ((m = c.match(rx('building(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('site.bldgH', toM(m[1], m[2]));
+    else if ((m = c.match(/(\d+)\s*(?:stor(?:e)?y|stories|storeys|floors?)\b/)) && !/ground floor/.test(c)) set('site.bldgH', Math.round(+m[1] * 3.2 * 2) / 2);
+    if ((m = c.match(rx('parapet(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.parapetH', toM(m[1], m[2]));
+    if ((m = c.match(rx('setback\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.setback', toM(m[1], m[2]));
+    if (/\bcyclone\b/.test(c)) set('site.cyclone', !/\bno(t)?\b/.test(c));
+    // modules
+    if ((m = c.match(/(\d{3})\s*(?:wp|w)\b/))) { const p = Object.entries(MODULES).find(([, v]) => v.Wp === +m[1]); if (p) set('module.preset', p[0]); else set('module.Wp', +m[1]); }
+    if (/\bbifacial\b/.test(c)) set('module.bifacial', !/\bnot?\b|mono.?facial/.test(c));
+    // walkways & cleaning gaps
+    if (/walkway between (the )?(module )?rows|row walkway|walkway across/.test(c)) { if (S.module.nr > 1 || ops.some(o => o.k === 'module.nr' && o.v > 1)) { const nr = (ops.filter(o => o.k === 'module.nr').pop() || {}).v || S.module.nr; set('module.cleanRowsAt', String(Math.floor(nr / 2))); set('module.cleanWalk', true); } else notes.push('Tables have one module row — there is no row to put a walkway between.'); }
+    if ((m = c.match(/(?:cleaning )?gaps? (?:after )?every (\d+)/))) set('module.cleanEvery', +m[1]);
+    if (/\bno (cleaning )?gaps?\b|remove (the )?gaps/.test(c)) { set('module.cleanEvery', 0); set('module.cleanRowsAt', ''); }
+    if (/walk(able)? (on|over) (the )?gaps|grating in (the )?gaps|grating walkway/.test(c)) set('module.cleanWalk', true);
+    if ((m = c.match(rx('walkway(?: width)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT))) && !/between/.test(c)) set('install.walkway', toM(m[1], m[2]));
+    if ((m = c.match(rx('(?:module )?gap(?: between modules)?\\s*(?:to|=|of|is)?\\s*' + NUM + '\\s*mm')))) set('module.gap', +m[1]);
+    // obstructions
+    if ((m = c.match(/\b(add|place|put|there is|there's|with)\b\s+(?:a |an |one )?(.*)/))) {
+      const what = OBST_WORDS.find(([re]) => re.test(m[2]));
+      const txt = m[2];
+      if (what) ops.push({ fn: () => chatAddObst(what[1], txt), why: 'add ' + what[1] });
+    }
+    if ((m = c.match(/\b(remove|delete|clear)\b\s+(?:the |all )?(.*)/)) && !/gap|post|pillar|leg/.test(c)) {
+      const what = OBST_WORDS.find(([re]) => re.test(m[2])), all = /obstruction|obstacle|object|everything/.test(m[2]) && /all|clear/.test(c);
+      if (what || all) ops.push({ fn: () => { const before = S.install.obstacles.length; S.install.obstacles = S.install.obstacles.filter(o => !(all || o.type === what[1] || (what[1] === 'zone' && isZone(o)))); if (S.install.obstacles.length === before) notes.push('There was nothing of that kind to remove.'); }, why: 'remove' });
+    }
+    // units
+    if (/\b(feet|inch(es)?|imperial|ft)\b/.test(c) && /\b(show|use|display|units?|in)\b/.test(c) && ops.length + acts.length === before) set('view.units', 'both');
+    if (/\bmetric only\b|\bonly metric\b/.test(c)) set('view.units', 'metric');
+    // generic: "set <field> to <value>" / "<field> = <value>"
+    if (ops.length + acts.length === before && (m = c0.match(/^(?:set|change|make|update)?\s*(?:the )?(.+?)\s*(?:to|=|:|\bis\b|\bas\b)\s*(.+)$/i))) {
+      const f = findField(m[1]);
+      if (f) { const v = coerce(f, m[2]); if (v !== undefined && !(typeof v === 'number' && !isFinite(v))) set(f.k, v); else notes.push(`I found “${pathLabel(f.k)}” but could not read “${m[2]}” as a value for it.`); }
+    }
+    if (ops.length + acts.length === before && !/^(please|ok|okay|thanks|thank you|hi|hello)\b/.test(c)) ops.push({ unknown: c0 });
+  }
+  return { ops, notes, acts };
+}
+/** Add an obstruction from words like "2 x 2 x 1.5 m in the north-east corner" or "at 3, 4". */
+function chatAddObst(type, txt) {
+  const d = { ...OBST_DEFAULTS[type] }, I = S.install;
+  const m = txt.match(rx(NUM + UNIT + '\\s*(?:x|by)\\s*' + NUM + UNIT + '(?:\\s*(?:x|by)\\s*' + NUM + UNIT + ')?'));
+  if (m) { d.w = toM(m[1], m[2] || m[4]); d.d = toM(m[3], m[4] || m[2]); if (m[5]) d.h = toM(m[5], m[6] || m[4]); }
+  const hm = txt.match(rx('(?:height|high|tall)\\s*(?:of)?\\s*' + NUM + UNIT)) || txt.match(rx(NUM + UNIT + '\\s*(?:high|tall)'));
+  if (hm) d.h = toM(hm[1], hm[2]);
+  if (/opening|skylight|sunlight/.test(txt)) d.name = 'Sunlight opening';
+  if (type === 'lift' && !m) d.h = R && R.layout ? Math.max(1.2, Math.round(R.layout.h0 * 0.5 * 10) / 10) : d.h;
+  let ex = (I.roofL - d.w) / 2, sn = (I.roofW - d.d) / 2;
+  const at = txt.match(rx('at\\s*' + NUM + UNIT + '\\s*(?:,|and|x)\\s*' + NUM + UNIT));
+  if (at) { ex = toM(at[1], at[2]); sn = toM(at[3], at[4]); }
+  else {
+    if (/north/.test(txt)) sn = 0.3; if (/south/.test(txt)) sn = I.roofW - d.d - 0.3;
+    if (/west/.test(txt)) ex = 0.3; if (/east/.test(txt)) ex = I.roofL - d.w - 0.3;
+  }
+  const r2 = v => Math.round(v * 100) / 100;
+  I.obstacles.push({ ...d, type, ex: r2(Math.max(0, ex)), sn: r2(Math.max(0, sn)), w: r2(d.w), d: r2(d.d), h: r2(d.h) });
+}
+
+/* ---------- answers from the current results ---------- */
+function chatAnswer(q) {
+  const c = q.toLowerCase(); if (!R) return null;
+  const st = R.struct, sp = R.space, k = R.cost;
+  const fails = st ? st.checks.filter(x => x.util > 1) : [];
+  if (/post|pillar|column|leg|floor|space|ceiling/.test(c) && sp) return `${sp.posts} posts on the roof (${nf(sp.per100, 1)} per 100 m² of array, footprint ${nf(sp.foot, 2)} m²). Largest clear bay ${lenTxt(sp.bayEW, 1)} × ${lenTxt(sp.bayNS, 1)}, headroom ${lenTxt(sp.headroom, 2)}, ${sp.diagonals ? 'diagonal braces between legs' : 'knee braces only'}. ${S.system.objective !== 'space' ? 'Say “fewest posts” to open up the floor (girders carry rafters between posts).' : ''}`;
+  if (/fail|problem|wrong|issue|why|status|ok\b|safe/.test(c)) {
+    if (!fails.length && R.status !== 'fail') return `Status: ${R.status === 'ok' ? 'all checks pass' : 'passes, with warnings'} (max utilisation ${pct(R.maxUtil)}).${R.warnings.length ? ' Warnings: ' + R.warnings.slice(0, 3).map(w => w.msg).join(' ') : ''}`;
+    return `${fails.length} check(s) fail: ${fails.slice(0, 4).map(x => `${x.grp} — ${x.item} (${pct(x.util)})`).join('; ')}.${R.recs && R.recs[0] ? ' First recommendation: ' + R.recs[0].title + '.' : ''}`;
+  }
+  if (/cost|price|payback|saving|roi|money|budget/.test(c)) return k ? `Investment ${inr(k.net)} (${nf(k.perWp, 1)} ₹/Wp), year-1 saving ${inr(k.y1)}, payback ${k.payback != null ? nf(k.payback, 1) + ' years' : '> 25 years'}.` : 'Costing is switched off (Cost section).';
+  if (/energy|generat|units|yield|kwh|production/.test(c)) return `${nf(R.energy.annual)} kWh per year (${nf(R.energy.SY)} kWh/kWp), ${nf(R.kWp, 2)} kWp with ${R.nModules} modules.`;
+  if (/wind/.test(c)) return `Basic wind speed ${S.site.Vb} m/s; design wind speed ${nf(R.wind.Vzg * 3.6)} km/h at the array.`;
+  if (/steel|weight|kg|mass|load/.test(c)) return `Structure ${nf(R.loads.structKg)} kg (${nf(R.loads.kgPerKWp)} kg/kWp); load on the roof ${nf(R.loads.perM2)} kg/m² over the array.`;
+  if (/size|capacity|kw|module|panel|how (big|many)/.test(c)) return `${nf(R.kWp, 2)} kWp: ${R.nModules} modules on ${R.layout.tables.length} table(s), ${R.P.nr}${R.P.orient} × ${R.P.nc}, tilt ${R.P.tilt}°.`;
+  return null;
+}
+function chatHelp() {
+  return `<p>Type what you want in plain words — several things at once is fine. Examples:</p><ul class="chat-ex">${[
+    'new design, roof 14 x 10 m in Pune, 10 kW, elevated', 'fewest posts · lowest cost · 3 legs per rafter · posts every 2nd rafter · knee braces',
+    'tilt 15 · auto tilt · face south-east', '2 rows by 8 columns portrait · 2P x 6', 'walkway between rows · gaps after 2, 6 · walk on the gaps',
+    'add a water tank 2 x 2 x 1.5 m in the north-east corner · add a lift room in the centre · remove the tank', 'chemical anchors · ballast · aluminium',
+    'set parapet height to 1.2 m · set tariff to 9', 'how many posts? · why is it failing? · what is the payback?', 'optimize · undo · redo · share link · customer report'].map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
+}
+
+/* ---------- engines ----------
+ * Auto order: Groq (only if the user saved their own key in this browser) → the browser's built-in AI → the command parser.
+ * Both AI engines work as agents: they call the app's tools (read the design, run the command parser, set fields,
+ * run the optimizer, check results) in a loop and only come back to the user with a result or a real question. */
+const GROQ = { url: 'https://api.groq.com/openai/v1', keyStore: 'pvsd.groq.key', modelStore: 'pvsd.groq.model',
+  models: [['openai/gpt-oss-120b', 'Standard (recommended)'], ['qwen/qwen3.8-27b', 'Alternative'], ['openai/gpt-oss-20b', 'Fast']] };
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* private mode */ } };
+const groqKey = () => lsGet(GROQ.keyStore);
+const groqModel = () => lsGet(GROQ.modelStore) || GROQ.models[0][0];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lmApi = () => globalThis.LanguageModel || (globalThis.ai && globalThis.ai.languageModel) || null;
+const lmReady = () => ['available', 'downloadable', 'downloading', 'readily'].includes(CHAT.lmState);
+async function lmCheck() {
+  const L = lmApi(); if (!L) return (CHAT.lmState = 'none');
+  try {
+    if (L.availability) { let a; try { a = await L.availability({ expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] }); } catch (e) { a = await L.availability(); } return (CHAT.lmState = a); }
+    if (L.capabilities) { const c = await L.capabilities(); return (CHAT.lmState = c.available === 'readily' ? 'available' : c.available === 'after-download' ? 'downloadable' : 'unavailable'); }
+  } catch (e) { /* fall through */ }
+  return (CHAT.lmState = 'unavailable');
+}
+const agentErr = (kind, msg) => Object.assign(new Error(msg), { kind });
+
+/* ---------- tools the agents can use ---------- */
+const AGENT_TOOLS = [
+  ['get_design', 'Current inputs and key results: installation type, roof, capacity, tables, structure (legs, posts, clear bay), obstructions, check status, failing checks, steel, cost, energy.', {}],
+  ['get_details', 'Detailed results on one topic. posts = support reactions per post (forces on the slab / footing) and base details; loads = total weights by component.', { topic: { type: 'string', enum: ['checks', 'posts', 'structure', 'space', 'energy', 'cost', 'bom', 'warnings', 'recommendations', 'layout', 'obstructions', 'wind', 'loads'] } }, ['topic']],
+  ['apply_commands', 'Change the design with the app\'s own plain-language command parser — preferred for common edits. One command per item, e.g. "new design", "roof 12 x 9 m", "in Pune", "10 kW", "max capacity", "tilt 15", "auto tilt", "face south", "2 rows by 8 columns", "portrait", "landscape", "3 legs per rafter", "posts every 2nd rafter", "fewest posts", "lowest cost", "knee braces", "diagonal braces", "rafter spacing 2.5 m", "elevated", "standard flat roof", "metal sheet roof", "pitched roof", "ground mount", "east-west", "carport", "ballast", "chemical anchors", "dowel pedestals", "aluminium", "building height 12 m", "parapet 1 m", "setback 0.5 m", "clear height 2.4 m", "wind 47 m/s", "550 wp", "walkway between rows", "gaps after 2, 6", "no gaps", "walk on the gaps", "add a water tank 2 x 2 x 1.5 m in the north-east corner", "add a lift room in the centre", "add an opening 3 x 3 m at 5, 4", "remove the tank", "set <input label> to <value>". Returns what changed, what was not understood, and the new key results.', { commands: { type: 'array', items: { type: 'string' } } }, ['commands']],
+  ['find_fields', 'Search the editable inputs by words. Returns path, label, unit, allowed options and current value — use before set_fields.', { query: { type: 'string' } }, ['query']],
+  ['set_fields', 'Set inputs by exact path from find_fields. Values in the field unit (lengths in metres); options by their value.', { changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } }, required: ['path', 'value'] } } }, ['changes']],
+  ['run_optimizer', 'Search alternatives (tilt, table size, structure) and return the best option per goal — value, energy, cost, space (fewest posts) — with metrics and the settings each would change. Applies nothing.', { tilt: { type: 'boolean' }, table: { type: 'boolean' }, structure: { type: 'boolean' } }],
+  ['apply_option', 'Apply one goal option from the last run_optimizer result.', { goal: { type: 'string', enum: ['value', 'energy', 'cost', 'space'] } }, ['goal']],
+  ['undo', 'Undo the last change to the design.', {}],
+];
+const toolDefs = () => AGENT_TOOLS.map(([name, description, props, req]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: props, required: req || [] } } }));
+const r2n = v => (typeof v === 'number' && isFinite(v) ? (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 1000) / 1000) : v);
+function compact(o, d = 0) {
+  if (o == null || typeof o === 'boolean' || typeof o === 'string') return typeof o === 'string' && o.length > 200 ? o.slice(0, 200) + '…' : o;
+  if (typeof o === 'number') return r2n(o);
+  if (typeof o !== 'object') return undefined;
+  if (Array.isArray(o)) return d > 2 ? `[${o.length} items]` : o.slice(0, 12).map(x => compact(x, d + 1)).concat(o.length > 12 ? [`…+${o.length - 12} more`] : []);
+  if (d > 2) return '{…}';
+  const r = {};
+  for (const [k, v] of Object.entries(o)) { if (/^(S|ctx|it|mesh|geom|svg|html|formula|trials|flows|tables|pts|poly)$/.test(k)) continue; const c = compact(v, d + 1); if (c !== undefined) r[k] = c; }
+  return r;
+}
+function agentBrief() {
+  if (!R) return {};
+  const st = R.struct, sp = R.space;
+  return { kWp: r2n(R.kWp), modules: R.nModules, tables: R.layout.tables.length, posts: sp ? sp.posts : null, status: R.status, max_util: r2n(R.maxUtil),
+    failing: ((st && st.checks) || []).filter(c => c.util > 1).slice(0, 4).map(c => `${c.grp}: ${c.item} ${pct(c.util)}`), steel_kg: Math.round(R.loads.structKg) };
+}
+/** Largest support reactions per post (factored, from the frame load combinations). */
+function postReactions() {
+  const st = R && R.struct; if (!st || !st.zoneRes) return null;
+  let down = 0, up = 0, hz = 0;
+  for (const z of Object.values(st.zoneRes)) for (const c of (z.F && z.F.fc) || []) { down = Math.max(down, ...c.R); up = Math.max(up, ...c.R.map(v => -v)); hz = Math.max(hz, Math.abs(c.H)); }
+  return { down_kN: r2n(down), uplift_kN: r2n(up), horizontal_kN: r2n(hz), basis: 'per post, factored (IS 875-5 combinations); service ≈ factored / 1.5', frames_per_post: st.k || 1,
+    not_checked: 'the existing roof slab / beams are NOT checked by this app — the building engineer must confirm they can take these point loads' };
+}
+function agentDesign() {
+  if (!R) return { error: 'no results yet' };
+  const I = S.install, st = R.struct, sp = R.space;
+  return {
+    type: IT[I.type].name, city: S.site.city, roof_m: `${I.roofL} x ${I.roofW}`, building_height_m: S.site.bldgH, Vb_ms: S.site.Vb,
+    target_kW: S.system.target || 'max', kWp: r2n(R.kWp), modules: R.nModules, module_Wp: S.module.Wp, tables: R.layout.tables.length,
+    table: `${R.P.nr}${R.P.orient} x ${R.P.nc}`, tilt_deg: R.P.tilt, azimuth_deg: S.system.azimuth,
+    structure: st && st.ns ? { legs_per_rafter: st.ns, posts_every_nth_rafter: st.k || 1, rafter_spacing_m: r2n(st.s), design_goal: S.system.objective,
+      frame: st.portal ? 'portal (knee braces)' : 'diagonal braces', posts: sp ? sp.posts : null, clear_bay_m: sp ? `${r2n(sp.bayEW)} x ${r2n(sp.bayNS)}` : null, headroom_m: sp ? r2n(sp.headroom) : null }
+      : st ? { system: st.system } : null,
+    max_post_reaction: postReactions(),
+    foundation: FOUNDS[I.foundation], material: S.system.material,
+    obstructions: (I.obstacles || []).map(o => `${o.name} ${o.w}x${o.d}${o.h ? 'x' + o.h : ''} m at (${o.ex}, ${o.sn})`),
+    status: R.status, max_util: r2n(R.maxUtil), failing: agentBrief().failing, warnings: R.warnings.slice(0, 4).map(w => w.msg),
+    steel_kg: Math.round(R.loads.structKg), energy_kWh_yr: Math.round(R.energy.annual),
+    cost: R.cost ? { net_inr: Math.round(R.cost.net), payback_yr: R.cost.payback != null ? r2n(R.cost.payback) : null } : 'costing off',
+  };
+}
+function agentDetails(topic) {
+  if (!R) return { error: 'no results yet' };
+  const st = R.struct;
+  switch (topic) {
+    case 'checks': return ((st && st.checks) || []).slice().sort((a, b) => b.util - a.util).slice(0, 20).map(c => ({ group: c.grp, item: c.item, section: c.sec && c.sec.name ? c.sec.name : c.sec, util: r2n(c.util) }));
+    case 'structure': return st ? compact({ ...st, checks: undefined, zoneRes: undefined, sections: Object.fromEntries(Object.entries(st.sections || {}).map(([k, s]) => [k, s && s.name])) }) : null;
+    case 'space': return compact(R.space);
+    case 'energy': return compact(R.energy);
+    case 'cost': return R.cost ? { ...compact({ ...R.cost, lines: undefined }), lines: (R.cost.lines || []).map(l => `${l[0]}: ${Math.round(l[2])}`) } : 'costing off';
+    case 'bom': return compact(R.bom);
+    case 'warnings': return R.warnings.map(w => `${w.level}: ${w.msg}`);
+    case 'recommendations': return (R.recs || []).slice(0, 8).map(r => ({ title: r.title, detail: String(r.detail || '').replace(/<[^>]+>/g, '').slice(0, 220), impact: r.impact }));
+    case 'layout': return compact({ ...R.layout, tables: R.layout.tables.length });
+    case 'obstructions': return S.install.obstacles;
+    case 'wind': return compact(R.wind);
+    case 'loads': return { note: 'total weights in kg; foundKg = self-weight of pedestals / ballast, not the post reaction (see topic posts)', ...compact(R.loads) };
+    case 'posts': {
+      const st = R.struct, sp = R.space;
+      if (!st || !st.zoneRes) return { note: 'no posts — this system is fixed to the roof directly' };
+      return { posts: sp ? sp.posts : null, reactions: postReactions(),
+        by_zone: Object.fromEntries(Object.entries(st.zoneRes).map(([k, z]) => [k, (z.F && z.F.fc || []).filter(c => /wind|EQ/i.test(c.wind) || c.combo).map(c => `${c.combo} ${c.wind}: front ${r2n(c.Rf)} kN, rear ${r2n(c.Rr)} kN, H ${r2n(c.H)} kN`).slice(0, 8)])),
+        bases: Object.fromEntries(Object.entries(st.zoneRes).map(([k, z]) => [k, ((z.fnd && z.fnd.checks) || []).map(c => `${c.item}: ${pct(c.util)}`).slice(0, 5)])) };
+    }
+  }
+  return { error: 'unknown topic' };
+}
+function agentFindFields(q) {
+  const qw = words(q || '');
+  return chatFields().map(x => { const lw = words(x.label + ' ' + x.f.k.replace(/\./g, ' ')); return { x, sc: qw.filter(w => lw.some(l => l.startsWith(w) || w.startsWith(l))).length }; })
+    .filter(o => o.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 8).map(({ x }) => {
+      const f = x.f, opts = f.opts ? (typeof f.opts === 'function' ? f.opts() : f.opts) : null;
+      return { path: f.k, label: x.label, unit: f.u || (f.t === 'check' ? 'yes/no' : ''), options: opts ? opts.slice(0, 14).map(o => `${o[0]}=${String(o[1]).replace(/<[^>]+>/g, '').slice(0, 40)}`) : undefined, value: getPath(S, f.k) };
+    });
+}
+/** Run one tool; changes go through the same code paths as the form, so every change is validated and undoable. */
+async function agentTool(name, a, ui) {
+  const before = JSON.parse(histSnap()), b0 = agentBrief();
+  const changed = () => changeList(before, JSON.parse(histSnap()), 12);
+  const recompute = () => { renderForm(); runCompute(); };
+  let out;
+  switch (name) {
+    case 'get_design': out = agentDesign(); break;
+    case 'get_details': out = agentDetails(a.topic); break;
+    case 'find_fields': out = agentFindFields(a.query); break;
+    case 'apply_commands': {
+      const cmds = (Array.isArray(a.commands) ? a.commands : [a.commands]).filter(Boolean).map(String);
+      const p = chatParse(cmds.join('; '));
+      const res = runParsed(p);
+      out = { changed: res.applied, not_understood: res.unknown, notes: p.notes, ignored_actions: p.acts.length ? p.acts : undefined, before: b0, now: agentBrief() };
+      break;
+    }
+    case 'set_fields': {
+      const errs = [];
+      for (const c of (a.changes || []).slice(0, 20)) {
+        const f = fieldDef(c.path);
+        if (!f) { errs.push(`unknown path ${c.path}`); continue; }
+        const v = coerce(f, c.value);
+        if (v === undefined || (typeof v === 'number' && !isFinite(v))) { errs.push(`bad value “${c.value}” for ${c.path}`); continue; }
+        applyField(c.path, v);
+      }
+      recompute();
+      out = { changed: changed(), errors: errs.length ? errs : undefined, before: b0, now: agentBrief() };
+      break;
+    }
+    case 'run_optimizer': {
+      ui.status('Running the optimizer…');
+      const res = await runOptimizer(S, { tilt: a.tilt !== false, table: a.table !== false, structure: a.structure !== false }, () => {});
+      CHAT.opt = res;
+      const m = x => ({ kWp: r2n(x.kWp), kWh_yr: Math.round(x.kWh), structure_cost_inr: Math.round(x.structCost), steel_kg: Math.round(x.steel), posts: x.posts, util: r2n(x.util), status: x.status, table: x.table, tilt: x.tilt, legs: x.legs, posts_every: x.k });
+      out = { current: m(res.baseM), evaluated: res.evaluated,
+        options: Object.fromEntries(Object.entries(res.goals).filter(([, c]) => c).map(([g, c]) => [g, { ...m(c.m), changes: Object.entries(c.set).map(([k, v]) => `${pathLabel(k)} → ${fieldValTxt(k, v)}`) }])) };
+      break;
+    }
+    case 'apply_option': {
+      const c = CHAT.opt && CHAT.opt.goals[a.goal];
+      if (!c) { out = { error: 'run run_optimizer first (or that goal has no option)' }; break; }
+      applySettings(S, c.set); recompute();
+      out = { changed: changed(), before: b0, now: agentBrief() };
+      break;
+    }
+    case 'undo': histGo(-1); out = { changed: changed(), before: b0, now: agentBrief() }; break;
+    default: out = { error: `unknown tool ${name}` };
+  }
+  ui.step(name, a, out);
+  return out;
+}
+const AGENT_SYS = `You are the design agent inside "PV Structure Designer", used by solar mounting-structure engineers in India (IS 875-3 wind, IS 800 steel). You act on the user's open design with tools; you are not a chat bot.
+How to work:
+- Look before acting: call get_design first unless the request needs no context.
+- Make the changes yourself — apply_commands (preferred) or find_fields + set_fields. Every change is undoable, so do not ask permission for ordinary edits.
+- Check the result each tool returns. If checks fail or the goal is not met, investigate (get_details, run_optimizer) and fix it, a few rounds at most.
+- Be precise about scope: the app checks the PV structure, its bases and anchors (simplified IS 875 / IS 800). It does not check the existing roof slab, beams or building — say so when safety or post loads come up.
+- Never state a number you did not get from a tool result; change tools return the key results before and now.
+- Only stop to ask when the user must decide or supply facts you cannot know (e.g. roof size of a new site, cost vs. open floor). Never invent site data.
+- Final message: 1–4 short plain sentences — what you changed and the outcome (kWp, posts, status), or the answer. No tables, no markdown headings.`;
+
+/* ---------- Groq (user's own key; OpenAI-compatible API, native tool calls) ---------- */
+async function groqCall(messages, model, ui) {
+  const key = groqKey(); if (!key) throw agentErr('nokey', 'no Groq key saved');
+  let extras = /gpt-oss/.test(model) ? { reasoning_effort: 'low' } : /qwen/.test(model) ? { reasoning_format: 'hidden' } : {};
+  for (let attempt = 0; ; attempt++) {
+    if (CHAT.stop) throw agentErr('stopped', 'stopped');
+    let res = null, j = null;
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 45000);
+      res = await fetch(GROQ.url + '/chat/completions', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({ model, messages, tools: toolDefs(), tool_choice: 'auto', temperature: 0.2, max_completion_tokens: 1500, ...extras }) });
+      clearTimeout(to);
+      j = await res.json().catch(() => null);
+    } catch (e) { res = null; }
+    if (res && res.ok && j && j.choices && j.choices[0]) return j.choices[0].message;
+    const status = res ? res.status : 0, err = (j && j.error) || {}, msg = err.message || (res ? `HTTP ${status}` : 'network error or timeout'), code = err.code || '';
+    if (status === 401 || status === 403 || code === 'invalid_api_key') throw agentErr('auth', msg);
+    if (status === 400 && Object.keys(extras).length && /reasoning|unsupported|not supported|property|parameter/i.test(msg)) { extras = {}; continue; }
+    if (status === 404 || /model_not_found|decommissioned|model_terms/.test(code)) throw agentErr('model', msg);
+    if (status === 413) throw agentErr('size', msg);
+    const retryable = !res || status === 429 || status === 408 || status >= 500 || /tool_use_failed|json_validate_failed/.test(code);
+    const ra = /try again in\s*(?:(\d+)m)?\s*([\d.]+)\s*(ms|s)/i.exec(msg);
+    let wait = ra ? (+(ra[1] || 0) * 60 + +ra[2] * (ra[3] === 'ms' ? 0.001 : 1)) : 0;
+    if (!retryable || attempt >= 2 || wait > 25) throw agentErr(status === 429 ? 'rate' : 'temp', msg);
+    wait = Math.max(wait + 0.3, [1.5, 4][attempt]);
+    ui.status(`AI is busy — trying again in ${Math.ceil(wait)} s…`);
+    await sleep(wait * 1000);
+  }
+}
+async function agentGroq(text, ui) {
+  const chain = [groqModel(), ...GROQ.models.map(m => m[0])].filter((m, i, a) => a.indexOf(m) === i);
+  const msgs = [{ role: 'system', content: AGENT_SYS }, ...CHAT.memory.slice(-6), { role: 'user', content: text }];
+  let mi = 0;
+  for (let step = 0; step < 10; step++) {
+    // keep requests small (free tier ≈ 8k tokens/min): only the latest tool results stay in full
+    const tools = msgs.filter(m => m.role === 'tool');
+    tools.slice(0, -3).forEach(m => { if (m.content.length > 120) m.content = m.content.slice(0, 100) + '… (older result trimmed)'; });
+    let m;
+    for (;;) {
+      try { ui.status('Thinking…'); m = await groqCall(msgs, chain[mi], ui); break; }
+      catch (e) {
+        if (['rate', 'model', 'temp'].includes(e.kind) && mi < chain.length - 1) { mi++; ui.status('AI is busy — switching to a backup AI…'); continue; }
+        throw e;
+      }
+    }
+    ui.engine('✨ AI');
+    const calls = (m.tool_calls || []).slice(0, 4);
+    if (!calls.length) return (m.content || '').trim();
+    msgs.push({ role: 'assistant', content: m.content || null, tool_calls: calls });
+    if (m.content && m.content.trim()) ui.note(m.content.trim());
+    for (const c of calls) {
+      if (CHAT.stop) throw agentErr('stopped', 'stopped');
+      let args = {}; try { args = JSON.parse(c.function.arguments || '{}') || {}; } catch (e) { /* bad JSON → empty args */ }
+      const out = await agentTool(c.function.name, args, ui);
+      msgs.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(out).slice(0, 2400) });
+    }
+  }
+  return 'I stopped after 10 steps — the changes so far are applied. Tell me to continue if needed.';
+}
+
+/* ---------- browser built-in AI (Chrome / Edge Prompt API) — same tools via a JSON action loop ---------- */
+const LM_SCHEMA = { type: 'object', properties: { say: { type: 'string' }, tool: { type: 'string', enum: ['none', ...AGENT_TOOLS.map(t => t[0])] },
+  args: { type: 'object', properties: { commands: { type: 'array', items: { type: 'string' } }, topic: { type: 'string' }, query: { type: 'string' }, goal: { type: 'string' },
+    changes: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, value: { type: 'string' } } } } } } }, required: ['say', 'tool'] };
+async function lmSession(ui) {
+  const L = lmApi(); if (!L) throw agentErr('none', 'no browser AI');
+  if (!CHAT.lmBase) {
+    const sys = `${AGENT_SYS}\nTools (name — purpose — args):\n${AGENT_TOOLS.map(([n, d, p]) => `${n} — ${d.split('. ')[0]} — ${Object.keys(p).join(', ') || 'none'}`).join('\n')}\nAnswer only as JSON {"say": "...", "tool": "<tool name or none>", "args": {...}}. Use one tool per answer; you will get its result. Use tool "none" when finished or when you need the user — then "say" is your message to the user.`;
+    const monitor = mo => mo.addEventListener('downloadprogress', e => ui.status(`Getting the AI ready on this device… ${Math.round((e.loaded || 0) * 100)} %`));
+    try { CHAT.lmBase = await L.create({ initialPrompts: [{ role: 'system', content: sys }], expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }], monitor }); }
+    catch (e) { CHAT.lmBase = await L.create({ systemPrompt: sys, monitor }); }
+  }
+  return CHAT.lmBase.clone ? CHAT.lmBase.clone() : CHAT.lmBase;
+}
+async function agentLM(text, ui) {
+  ui.status('Thinking…');
+  const s = await lmSession(ui);
+  ui.engine('✨ AI on this device');
+  const ask = async msg => {
+    for (let attempt = 0; ; attempt++) {
+      try { const out = await s.prompt(msg, { responseConstraint: LM_SCHEMA }); return JSON.parse((String(out).match(/\{[\s\S]*\}/) || ['{}'])[0]); }
+      catch (e) { if (attempt >= 1 || CHAT.stop) throw agentErr('temp', e.message || 'browser AI error'); ui.status('Trying again…'); await sleep(800); }
+    }
+  };
+  try {
+    let msg = `${CHAT.memory.length ? 'Earlier in this conversation: ' + CHAT.memory.slice(-4).map(m => `${m.role}: ${m.content}`).join(' | ').slice(0, 800) + '\n' : ''}User: ${text}`;
+    for (let step = 0; step < 6; step++) {
+      if (CHAT.stop) throw agentErr('stopped', 'stopped');
+      const j = await ask(msg);
+      if (!j.tool || j.tool === 'none' || !AGENT_TOOLS.some(t => t[0] === j.tool)) return String(j.say || '').trim();
+      if (j.say) ui.note(j.say);
+      const r = await agentTool(j.tool, j.args || {}, ui);
+      msg = `Result of ${j.tool}: ${JSON.stringify(r).slice(0, 1400)}`;
+      ui.status('Thinking…');
+    }
+    return 'I stopped after 6 steps — the changes so far are applied.';
+  } finally { if (s !== CHAT.lmBase) try { s.destroy(); } catch (e) { /* ignore */ } }
+}
+
+/* ---------- running a message ---------- */
+function runParsed(p) {
+  const before = JSON.parse(histSnap()), unknown = [];
+  for (const o of p.ops) {
+    if (o.unknown) { unknown.push(o.unknown); continue; }
+    if (o.fn) { o.fn(); continue; }
+    if (!applyField(o.k, o.v)) setPath(S, o.k, o.v);
+  }
+  const applied = changeList(before, JSON.parse(histSnap()), 10);
+  if (applied.length || p.ops.some(o => o.fn)) { renderForm(); runCompute(); }
+  return { applied, unknown };
+}
+/** Engines to try for this message, best first. Clear commands skip the small on-device model (the parser is exact). */
+function engineOrder(p, q) {
+  const parsedAll = p.ops.length && !p.ops.some(o => o.unknown) && !q;
+  const list = [];
+  if (CHAT.engine === 'auto' && groqKey()) list.push('groq');
+  if (CHAT.engine !== 'rules' && lmReady() && (!parsedAll || CHAT.engine === 'browser')) list.push('lm');
+  list.push('rules');
+  return list;
+}
+async function chatSend(text) {
+  text = text.trim(); if (!text || CHAT.busy || viewOnly) return;
+  chatAdd('user', esc(text));
+  const p = chatParse(text);
+  // instant actions (undo, redo, help, optimize, share, reports) need no agent
+  if (p.acts.length && !p.ops.length) { if (p.acts.includes('help')) chatAdd('bot', chatHelp()); chatActs(p.acts.filter(a => a !== 'help')); return; }
+  const q = /\?\s*$|^(what|why|how|which|is|are|does|do|can|could|should|tell me|show me|explain|suggest)\b/i.test(text);
+  CHAT.busy = true; CHAT.stop = false; setSendBtn(true);
+  const h0 = HIST.i;
+  try {
+    for (const eng of engineOrder(p, q)) {
+      if (eng === 'rules') { rulesReply(text, p, q, h0); return; }
+      const ui = workMsg();
+      try {
+        const final = await (eng === 'groq' ? agentGroq : agentLM)(text, ui);
+        ui.done(final, h0);
+        CHAT.memory.push({ role: 'user', content: text }, { role: 'assistant', content: (final || '(done)').slice(0, 600) });
+        CHAT.memory = CHAT.memory.slice(-8);
+        return;
+      } catch (e) {
+        if (e.kind === 'stopped') { ui.done('Stopped. Changes made so far are kept — use Undo to revert them.', h0); return; }
+        let why = eng === 'groq' ? 'The online AI did not respond' : 'The AI on this device did not respond';
+        if (eng === 'groq' && e.kind === 'auth') { lsSet(GROQ.keyStore, ''); why = 'Your AI key was not accepted, so it was removed from this device (you can add a new one under ⚙)'; }
+        if (HIST.i > h0) { HIST.lock = false; histGo(h0 - HIST.i); why += ' — its unfinished changes were undone'; }
+        ui.fail(`${why}. Continuing with ${eng === 'groq' && engineOrder(p, q).includes('lm') ? 'the AI on this device' : 'the offline assistant'}.`);
+        console.warn(eng, e);
+      }
+    }
+  } finally { CHAT.busy = false; setSendBtn(false); }
+}
+/** The offline assistant: the command parser plus answers from the current results. */
+function rulesReply(text, p, q, h0) {
+  const known = p.ops.filter(o => !o.unknown).length;
+  if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I could not find that in the results. Try “how many posts?”, “why is it failing?”, “what is the payback?” or “help”.') + engineTag('Offline assistant')); return; }
+  const res = runParsed(p); chatActs(p.acts);
+  if (!res.applied.length && !p.acts.length) {
+    chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : 'Nothing to change — that is already the design. '}${p.notes.map(esc).join(' ')}${res.unknown.length ? chatHelp() : ''}`);
+    return;
+  }
+  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${chatTail(true)}${engineTag('Offline assistant')}`, h0);
+}
+function chatActs(acts) {
+  for (const a of acts) ({ undo: () => histGo(-1), redo: () => histGo(1), optimize: () => { closeChat(); openOptimizer(); }, share: () => { closeChat(); openShare(); },
+    eng: () => printReport('eng'), cust: () => printReport('cust'), demo: () => { const h = HIST.i; loadDesign(demoDesign()); chatAdd('bot', 'Loaded the demo design.', h); },
+    resetA: () => resetAssumptions(), help: () => {} })[a]();
+}
+/** Short status after a change: size, posts, status. */
+function chatTail(changed) {
+  if (!changed || !R) return '';
+  const sp = R.space;
+  return `<div class="chat-now">Now: <b>${nf(R.kWp, 2)} kWp</b> · ${R.nModules} modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}${sp ? ` · ${sp.posts} posts` : ''} · ${{ ok: '✅ checks OK', warn: '⚠️ warnings', fail: '❌ action needed' }[R.status]}</div>`;
+}
+const engineTag = t => `<div class="chat-eng">${esc(t)}</div>`;
+const TOOL_ICONS = { get_design: '🔎', get_details: '🔎', find_fields: '🔎', apply_commands: '✏️', set_fields: '✏️', run_optimizer: '⚙️', apply_option: '✏️', undo: '↶' };
+const TOPIC_NAMES = { checks: 'strength checks', posts: 'post loads', structure: 'structure', space: 'open floor space', energy: 'energy yield', cost: 'costs', bom: 'material list',
+  warnings: 'warnings', recommendations: 'recommendations', layout: 'layout', obstructions: 'roof objects', wind: 'wind loads', loads: 'weights' };
+function toolLine(name, a, out) {
+  const ch = out && out.changed ? (out.changed.length ? out.changed.join(' · ') : 'nothing changed') : '';
+  const goal = g => (OPT_GOALS[g] ? OPT_GOALS[g].title : g);
+  const txt = ({
+    get_design: 'Read the current design', get_details: `Looked at the ${TOPIC_NAMES[a.topic] || a.topic || 'results'}`, find_fields: `Looked up “${a.query || ''}”`,
+    apply_commands: `Changed: ${ch}`, set_fields: `Changed: ${ch}`, apply_option: `Applied “${goal(a.goal)}”: ${ch}`, undo: 'Undid the last change',
+    run_optimizer: 'Compared design options' + (out && out.options ? ' — ' + Object.entries(out.options).map(([g, o]) => `${goal(g)}: ${o.posts ?? '–'} posts, ₹${Math.round(o.structure_cost_inr / 1000)}k`).join(' · ') : ''),
+  })[name] || 'Worked on the design';
+  const extra = out && out.error ? ' — could not: ' + out.error : out && out.not_understood && out.not_understood.length ? ` (not understood: ${out.not_understood.join('; ')})` : '';
+  return `${TOOL_ICONS[name] || '•'} ${esc(txt + extra).slice(0, 320)}`;
+}
+/** A live "working" bubble: steps the agent takes appear as they happen. */
+function workMsg() {
+  const log = $('#chatLog'), d = document.createElement('div');
+  d.className = 'msg bot work';
+  d.innerHTML = '<div class="work-status"><span class="spin"></span><span class="ws">Working…</span></div><details class="steps" open><summary>Steps</summary><ol></ol></details><div class="work-body"></div>';
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+  let eng = '';
+  const ol = $('ol', d), add = h => { const li = document.createElement('li'); li.innerHTML = h; ol.appendChild(li); log.scrollTop = log.scrollHeight; };
+  return {
+    status: t => { $('.ws', d).textContent = t; },
+    engine: t => { eng = t; },
+    note: t => add(`💭 ${esc(t).slice(0, 300)}`),
+    step: (n, a, out) => add(toolLine(n, a, out)),
+    fail: t => { add(`⚠️ ${esc(t)}`); $('.work-status', d).remove(); d.classList.add('failed'); $('details', d).open = true; },
+    done: (final, h0) => {
+      $('.work-status', d) && $('.work-status', d).remove();
+      if (!ol.children.length) $('details', d).remove(); else $('details', d).open = false;
+      const changed = HIST.i > h0 && h0 >= 0 ? changeList(JSON.parse(HIST.stack[h0]), JSON.parse(histSnap()), 12) : [];
+      $('.work-body', d).innerHTML = `${final ? `<div>${esc(final).replace(/\n/g, '<br>')}</div>` : ''}${changed.length ? `<div class="chat-done">Changed: ${changed.map(esc).join(' · ')}</div>${chatTail(true)}` : ''}${engineTag(eng)}`;
+      if (HIST.i > h0) addUndo(d, h0);
+      log.scrollTop = log.scrollHeight;
+    },
+  };
+}
+
+/* ---------- chat panel ---------- */
+function addUndo(d, h0) {
+  const h1 = HIST.i, box = document.createElement('div');
+  box.className = 'msg-act'; box.innerHTML = '<button class="btn sm" type="button">Undo this</button>';
+  d.appendChild(box);
+  const b = box.firstChild;
+  b.onclick = () => {
+    if (HIST.i !== h1) { showToast('Other changes were made since — use ↶ Undo in the toolbar step by step.'); return; }
+    histGo(h0 - HIST.i); b.disabled = true; b.textContent = 'Undone';
+  };
+}
+/** Add a message; pass the history index from before a change to get an "Undo this" button. */
+function chatAdd(role, html, undoFrom = null) {
+  const log = $('#chatLog'); if (!log) return;
+  const d = document.createElement('div');
+  d.className = 'msg ' + role; d.innerHTML = html;
+  log.appendChild(d);
+  if (undoFrom !== null && undoFrom !== false && HIST.i > undoFrom) addUndo(d, undoFrom);
+  log.scrollTop = log.scrollHeight;
+}
+function chatStatus(t) { const s = $('#chatStatus'); if (s) { s.textContent = t; s.hidden = !t; } }
+function setSendBtn(busy) { const b = $('#chatSend'); b.textContent = busy ? 'Stop' : 'Send'; b.classList.toggle('accent', !busy); b.dataset.busy = busy ? '1' : ''; }
+function engineInfo() {
+  const lm = { available: 'ready on this device', readily: 'ready on this device', downloadable: 'downloads on first use', downloading: 'downloading…' }[CHAT.lmState];
+  const g = groqKey();
+  if (CHAT.engine === 'rules') return 'Offline mode — I understand short commands such as “tilt 15” or “fewest posts” (type “help”).';
+  if (g && CHAT.engine === 'auto') return '✨ AI is on.';
+  if (lm) return `✨ Using the AI built into this browser${lm.startsWith('ready') ? '' : ' (' + lm + ')'}. For smarter help, add a free AI key under ⚙.`;
+  return 'Offline mode — I understand short commands (type “help”). Add a free AI key under ⚙ for full AI help.';
+}
+async function openChat() {
+  if (viewOnly) return;
+  CHAT.open = true; $('#chat').hidden = false; document.body.classList.add('chat-open');
+  if (!isDesktop()) openInputs(false);
+  scrollLock('chat', true);
+  if (!$('#chatLog').children.length) {
+    await lmCheck();
+    chatAdd('bot', `Hi! Tell me what to design or change, in plain words — I work on the design directly, check the results and fix what fails. Every change can be undone.<div class="muted" id="engInfo" style="margin-top:4px">${engineInfo()}</div>`);
+  }
+  setTimeout(() => $('#chatText').focus(), 50);
+}
+function closeChat() { CHAT.open = false; const c = $('#chat'); if (c) c.hidden = true; document.body.classList.remove('chat-open'); scrollLock('chat', false); }
+function syncChatCfg() {
+  const k = groqKey();
+  $('#groqKey').value = ''; $('#groqKey').placeholder = k ? 'Key saved ✓ (paste a new one to replace it)' : 'paste your key';
+  $('#groqForget').disabled = !k;
+  const cur = groqModel(), list = CHAT.groqModels || GROQ.models;
+  $('#groqModel').innerHTML = (list.some(m => m[0] === cur) ? list : [[cur, cur], ...list]).map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  $('#chatEngine').value = CHAT.engine;
+  const ei = $('#engInfo'); if (ei) ei.innerHTML = engineInfo();
+}
+async function groqTest(key) {
+  try {
+    const r = await fetch(GROQ.url + '/models', { headers: { Authorization: 'Bearer ' + key } });
+    if (r.status === 401 || r.status === 403) return { ok: false, msg: 'This key was not accepted.' };
+    if (!r.ok) return { ok: true, msg: 'Saved (could not check it right now).' };
+    const j = await r.json(), ids = (j.data || []).map(m => m.id).filter(id => !/whisper|guard|orpheus|tts|safeguard|playai|distil/i.test(id));
+    CHAT.groqModels = GROQ.models.filter(m => ids.includes(m[0]));
+    if (!CHAT.groqModels.length) CHAT.groqModels = null;
+    return { ok: true, msg: 'Key works — ✨ AI is on.' };
+  } catch (e) { return { ok: true, msg: 'Saved (could not check it right now).' }; }
+}
+function setupChat() {
+  CHAT.engine = lsGet('pvsd.chat.engine') || 'auto';
+  $('#btnChat').onclick = () => (CHAT.open ? closeChat() : openChat());
+  $('#chatClose').onclick = closeChat;
+  $('#chatCfgBtn').onclick = () => { const c = $('#chatCfg'); c.hidden = !c.hidden; if (!c.hidden) syncChatCfg(); };
+  $('#chatEngine').onchange = e => { CHAT.engine = e.target.value; lsSet('pvsd.chat.engine', CHAT.engine === 'auto' ? '' : CHAT.engine); syncChatCfg(); };
+  $('#groqModel').onchange = e => { lsSet(GROQ.modelStore, e.target.value === GROQ.models[0][0] ? '' : e.target.value); syncChatCfg(); };
+  $('#groqSave').onclick = async () => {
+    const k = $('#groqKey').value.trim(); if (!k) { $('#groqMsg').textContent = 'Paste a key first.'; return; }
+    $('#groqMsg').textContent = 'Checking…';
+    const t = await groqTest(k);
+    if (t.ok) lsSet(GROQ.keyStore, k);
+    $('#groqMsg').textContent = t.msg; syncChatCfg();
+  };
+  $('#groqForget').onclick = () => { lsSet(GROQ.keyStore, ''); $('#groqMsg').textContent = 'Key removed from this browser.'; syncChatCfg(); };
+  $('#chatSugg').innerHTML = CHAT_EXAMPLES.map(x => `<button type="button" class="chip" data-sugg="${esc(x)}">${esc(x)}</button>`).join('');
+  $('#chatSugg').onclick = e => { const b = e.target.closest('[data-sugg]'); if (b) { $('#chatText').value = b.dataset.sugg; $('#chatText').focus(); } };
+  $('#chatForm').onsubmit = e => {
+    e.preventDefault();
+    if ($('#chatSend').dataset.busy) { CHAT.stop = true; $('#chatSend').textContent = 'Stopping…'; return; }
+    const t = $('#chatText').value; $('#chatText').value = ''; chatSend(t);
+  };
+  $('#chatText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!CHAT.busy) $('#chatForm').requestSubmit(); } });
+}
 /* ---------- Reports (print CSS → “Save as PDF”) ---------- */
 const DISCLAIMER = 'Preliminary design estimate. Final design must be verified by a qualified structural engineer as per applicable IS codes and local/DISCOM requirements.';
 const CODES = [
@@ -4120,6 +5376,7 @@ function runCompute() {
   refreshForm(); renderPres();
   try { buildScene(R); } catch (e) { console.error('3D build failed', e); }
   saveSoon();
+  histRecord();
 }
 const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 const safeName = suffix => (S.project.name || 'pv-design').replace(/[^\w-]+/g, '_') + suffix;
@@ -4130,7 +5387,7 @@ function loadDesign(next) { S = next; planSel = null; renderForm(); syncSunUI();
 function openInputs(open) {
   const sb = $('#sidebar');
   if (isDesktop()) { sb.classList.toggle('collapsed', !open); setTimeout(() => { resize3D(); renderCurrentTab(); }, 220); return; }
-  sb.classList.toggle('open', open); $('#scrim').hidden = !open; document.body.classList.toggle('lock', open);
+  sb.classList.toggle('open', open); $('#scrim').hidden = !open; scrollLock('side', open);
   $('#btnSidebar').setAttribute('aria-expanded', String(open));
 }
 function renderSecNav() {
@@ -4140,13 +5397,24 @@ function renderSecNav() {
 /* Share link / design code */
 async function openShare() {
   await writeURL();
-  const link = shareLink();
-  openModal('Share this design', `<p>The whole design is stored in this link — no server or account needed. Anyone who opens it sees exactly this design, and the link in your address bar updates as you work, so a reload never loses it.</p>
-    <textarea class="copy-box" id="shareTxt" readonly aria-label="Design link">${esc(link)}</textarea>
-    <div class="toolbar" style="margin-top:8px"><button class="btn accent" id="btnCopyLink">Copy link</button><span class="muted" id="copyMsg">${link.length.toLocaleString('en-IN')} characters</span></div>
+  const links = { view: viewLink(), edit: editLink() };
+  let kind = 'view';
+  openModal('Share this design', `<p>The whole design is stored in the link — no server or account needed.</p>
+    <div class="seg" role="radiogroup" style="margin:8px 0"><button type="button" class="on" data-kind="view">👁 View only — for customers</button><button type="button" data-kind="edit">✎ Editable — for your team</button></div>
+    <p class="muted" id="shareWhat"></p>
+    <textarea class="copy-box" id="shareTxt" readonly aria-label="Design link"></textarea>
+    <div class="toolbar" style="margin-top:8px"><button class="btn accent" id="btnCopyLink">Copy link</button><span class="muted" id="copyMsg"></span></div>
     <p class="note">If the page is opened as a local file (file://), the link only works on this computer — put index.html on any web host (intranet, GitHub Pages, S3…) to share it. A design file (JSON) from <b>Download design file</b> works everywhere.</p>`);
+  const show = () => {
+    $('#shareTxt').value = links[kind];
+    $('#shareWhat').textContent = kind === 'view' ? 'Opens the 3D view and results read-only: no inputs, optimizer, assistant or undo/redo, and it does not touch the design saved in their browser. They can still choose “Edit a copy”.' : 'Opens the full editor with this design. Changes they make stay in their copy.';
+    $('#copyMsg').textContent = links[kind].length.toLocaleString('en-IN') + ' characters';
+    $$('#modalBody [data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+  };
+  $$('#modalBody [data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; show(); });
+  show();
   $('#btnCopyLink').onclick = () => {
-    const ta = $('#shareTxt');
+    const ta = $('#shareTxt'), link = links[kind];
     (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $('#copyMsg').textContent = 'Copied.'; })
       .catch(() => { ta.focus(); ta.select(); $('#copyMsg').textContent = 'Selected — copy with Ctrl+C / long-press.'; });
   };
@@ -4163,20 +5431,46 @@ function openPasteCode() {
   };
 }
 /* Action sheet with every top-bar action (phones) */
+/** New project in a new tab, so the current design stays open where it is. */
+function openNewProject() {
+  const u = new URL(location.pathname, location.href); u.searchParams.set('new', '1');
+  const w = window.open(u.href, '_blank', 'noopener');
+  if (!w) location.href = u.href;   // pop-up blocked (some in-app browsers): open it here; the current design stays in its link
+}
 function openMore() {
-  const items = [['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['share', 'Copy share link'], ['paste', 'Open a design link / code'],
-    ['export', 'Download design file (JSON)'], ['import', 'Upload design file (JSON)'], null, ['demo', 'Load demo — Jaipur 5 kWp elevated'], ['new', 'New design'], ['resetA', 'Reset assumptions to defaults']];
+  if (viewOnly) {
+    const v = [['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['editcopy', 'Edit a copy of this design']];
+    openModal('Actions', `<div class="sheet-list">${v.map(i => i ? `<button type="button" data-more="${i[0]}">${i[1]}</button>` : '<hr>').join('')}</div>`);
+    $('#modalBody').onclick = e => { const b = e.target.closest('[data-more]'); if (!b) return; closeModal(); $('#modalBody').onclick = null;
+      ({ eng: () => printReport('eng'), cust: () => printReport('cust'), editcopy: () => setViewMode(false) })[b.dataset.more](); };
+    return;
+  }
+  const items = [['newtab', '＋ New project (opens a new tab)'], null, ['undo', 'Undo'], ['redo', 'Redo'], ['chat', '✨ Ask AI'], null, ['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['share', 'Copy share link'], ['paste', 'Open a design link / code'],
+    ['export', 'Download design file (JSON)'], ['import', 'Upload design file (JSON)'], null, ['demo', 'Load demo — Jaipur 5 kWp elevated'], ['new', 'Start over in this tab'], ['resetA', 'Reset assumptions to defaults']];
   openModal('Actions', `<div class="sheet-list">${items.map(i => i ? `<button type="button" data-more="${i[0]}">${i[1]}</button>` : '<hr>').join('')}</div>`);
   $('#modalBody').onclick = e => {
     const b = e.target.closest('[data-more]'); if (!b) return;
     const k = b.dataset.more; closeModal(); $('#modalBody').onclick = null;
-    ({ eng: () => printReport('eng'), cust: () => printReport('cust'), share: openShare, paste: openPasteCode, export: () => $('#btnExport').click(),
+    ({ newtab: openNewProject, undo: () => histGo(-1), redo: () => histGo(1), chat: openChat, eng: () => printReport('eng'), cust: () => printReport('cust'), share: openShare, paste: openPasteCode, export: () => $('#btnExport').click(),
        import: () => $('#btnImport').click(), demo: () => $('#btnDemo').click(), new: () => $('#btnNew').click(), resetA: resetAssumptions })[k]();
   };
 }
 
 function setupUI() {
+  document.body.classList.toggle('viewmode', viewOnly);
   renderForm(); bindInputs($('#inputs')); renderSecNav();
+  setupChat();
+  $('#btnUndo').onclick = () => histGo(-1);
+  $('#btnRedo').onclick = () => histGo(1);
+  $('#btnEditCopy').onclick = () => setViewMode(false);
+  document.addEventListener('keydown', e => {
+    if (viewOnly || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
+    if (typing || !$('#modal').hidden) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); histGo(-1); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); histGo(1); }
+  });
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('button[data-tab]'); if (!b) return;
     curTab = b.dataset.tab; renderTabs(); renderCurrentTab();
@@ -4210,12 +5504,9 @@ function setupUI() {
   $('#btnDemo').onclick = async () => { if (!(await confirmBox('Replace the current design with the Jaipur 5 kWp demo?', 'Load demo'))) return; loadDesign(demoDesign()); };
   $('#btnNew').onclick = async () => {
     if (!(await confirmBox('Start a new blank design? Your assumptions are kept; the current inputs are replaced.', 'Start new design'))) return;
-    const A = S.A, n = demoState(); n.A = A;
-    Object.assign(n.project, { name:'New design', client:'', site:'' });
-    Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_dw', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
-    n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], ncOver:{} }; n.system.target = 0;
-    loadDesign(n);
+    loadDesign(blankDesign(S.A));
   };
+  $('#btnNewTab').onclick = openNewProject; $('#btnNewTab2').onclick = openNewProject;
   $('#btnResetA').onclick = resetAssumptions;
   $('#btnOptimize').onclick = openOptimizer;
   $('#modalClose').onclick = closeModal; $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
@@ -4253,17 +5544,21 @@ function setupUI() {
     clearTimeout(rz);
     rz = setTimeout(() => {
       const d = isDesktop();
-      if (d !== wasDesk) { wasDesk = d; vw.style.flex = ''; $('#sidebar').classList.remove('open', 'collapsed'); $('#scrim').hidden = true; document.body.classList.remove('lock'); resize3D(); }
+      if (d !== wasDesk) { wasDesk = d; vw.style.flex = ''; $('#sidebar').classList.remove('open', 'collapsed'); $('#scrim').hidden = true; [...LOCKS].forEach(k => scrollLock(k, false)); resize3D(); }
       if (curTab === 'energy' || curTab === 'cost') renderCurrentTab();
     }, 250);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#memberPop').hidden = true; if (!isDesktop()) openInputs(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); if (CHAT.open && $('#modal').hidden) closeChat(); $('#memberPop').hidden = true; if (!isDesktop()) openInputs(false); } });
 }
 function syncSunUI() { $('#sunDay').value = S.view.day; $('#sunHour').value = S.view.hour; updateSun(); }
 
 /* ---------- Boot ---------- */
 setupUI();
+if (!viewOnly && !NEW_PROJECT) histRestore();
 runCompute();
+if (viewOnly) setSaveState('view only');
+// test hook (only with ?debug in the URL): exposes internals to the console
+if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall };
 if (urlLoadError) messageBox('Design link could not be read', 'The design in this link is damaged or incomplete, so the last design saved in this browser (or the demo) was opened instead.');
 init3D().then(ok => { if (ok && R) { buildScene(R); updateSun(); } });
 </script>
