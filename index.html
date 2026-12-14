@@ -4603,6 +4603,41 @@ function evalVariant(set) {
   } catch (e) { return null; }
   finally { S = keep; }
 }
+/** "Cheaper": cheapest structure option that keeps every panel and is not less safe than now. */
+function cheaperSet() {
+  const rank = r => r.status === 'ok' ? 2 : r.status === 'warn' ? 1 : 0;
+  const c0 = R ? optMetrics(S, R).structCost : 0, s0 = R ? rank(R) : 0, n0 = R ? R.nModules : 0;
+  const base = { 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0, 'system.bracing': 'auto' };
+  const opts = [{ 'system.objective': 'cost', ...base }, { 'system.objective': 'value', ...base }, { 'system.objective': 'cost', ...base, 'system.bracing': 'knee' }, { 'system.objective': 'cost', ...base, 'system.bracing': 'diagonal' }];
+  let best = null;
+  for (const set of opts) {
+    const v = evalVariant(set);
+    if (!v || v.fail || v.n < n0 || rank(v.r) < s0) continue;
+    if (!best || v.cost < best.v.cost) best = { set, v };
+  }
+  if (!best || best.v.cost >= c0 * 0.99) return { set: null, note: 'This is already the cheapest structure that stays as strong as now. Bigger savings need a change to the design itself: lower panels (less steel), or fewer panels.' };
+  return { set: best.set, saved: c0 - best.v.cost };
+}
+/** "Get closer to the size target": shorter or fewer-row panel groups so the size lands as close under the target as possible. */
+function closerToTargetSet() {
+  const T = S.system.target, base = evalVariant({}), k0 = base ? base.r.kWp : 0, M = S.module;
+  if (!(T > 0)) return { set: null, note: 'There is no size target set. Say for example “16 kW max”.' };
+  if (k0 <= T * 1.005) return { set: null, note: `The size (${nf(k0, 2)} kW) is already within the ${nf(T, 1)} kW target.` };
+  // the layout always reaches the target with whole panel columns, so aim a little lower until the result lands under it
+  const opts = [], wp = M.Wp / 1000;
+  for (let n = Math.floor(T / wp + 1e-9); n >= Math.max(1, Math.floor(T / wp * 0.85)); n--) opts.push({ 'system.target': Math.round(n * wp * 1000) / 1000 });
+  for (let nc = M.nc - 1; nc >= Math.max(2, M.nc - 4); nc--) opts.push({ 'module.nc': nc, 'system.target': Math.round(Math.floor(T / wp) * wp * 1000) / 1000 });
+  let best = null;
+  for (const set of opts) {
+    const v = evalVariant(set);
+    if (!v || v.fail || !v.n) continue;
+    const k = v.r.kWp;
+    if (k > T * 1.005) continue;
+    if (!best || k > best.k + 0.01 || (Math.abs(k - best.k) <= 0.01 && v.cost < best.v.cost)) best = { set, v, k };
+  }
+  if (!best) return { set: null, note: `I could not find a panel-group size that lands at or under ${nf(T, 1)} kW. You can remove single panel groups instead (“remove table T3”).` };
+  return { set: best.set, k: best.k, T };
+}
 /** "Fewer posts": pick the structure option with the lowest real post count (not just the open-floor goal). */
 function fewestPostsSet() {
   const cur = R && R.space ? R.space.posts : null, n0 = R ? R.nModules : 0;
@@ -4718,7 +4753,7 @@ function fieldValTxt(p, v) {
   if (p === 'system.target' && +v === 0) return 'as big as fits';
   if (p === 'system.frameSpacing') return +v > 0 ? nf(v, 2) + ' m' : 'auto';
   if (typeof v === 'boolean') return v ? 'on' : 'off';
-  if (typeof v === 'number') return nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (f && f.u ? ' ' + f.u : '');
+  if (typeof v === 'number') return nf(v, v % 1 ? (Math.abs(v) < 10 || Math.abs(v * 10 % 1) > 1e-9 ? 2 : 1) : 0) + (f && f.u ? ' ' + f.u : '');
   return v == null || v === '' ? '—' : String(v);
 }
 function valTxt(p, v) {
@@ -4903,7 +4938,7 @@ function chatParse(text) {
     // capacity
     if (has(/\b(?:max(?:imum)?|largest|full)\s+(?:possible\s+)?(?:capacity|system(?: size)?|kw)\b|\bas (?:much|many)(?: panels| modules| capacity)? as possible\b|\bno (?:capacity )?target\b/)) { set('system.target', 0); return; }
     if ((m = hit(rx('sanctioned(?: load)?\\s*(?:is|to|=|of)?\\s*' + NUM)))) { set('install.sanctioned', +m[1]); return; }
-    if ((m = hit(rx(NUM + '\\s*(?:kwp|kw)\\b'))) && !/inverter|load|meter|consum|bill/.test(c)) { set('system.target', +m[1]); cut(m); }
+    if ((m = hit(rx(NUM + '\\s*(?:kwp|kw)\\b'))) && !/inverter|load|meter|consum|bill/.test(c)) { set('system.target', +m[1]); cut(m); if (has(/\b(?:max(?:imum)?|limit|under|below|at most|not (?:more|over|above)|up ?to|within|no more than)\b/)) ops.push({ fn: () => { const f = closerToTargetSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Panels come in whole columns, so I aimed a little lower: ${nf(f.k, 2)} kW stays under your ${nf(f.T, 1)} kW limit.`); } }, why: 'stay under limit' }); }
     // tilt / azimuth / orientation
     if (has(/\b(auto|optimum|best|optimal)\b.*\btilt\b|\btilt\b.*\b(auto|optimum|best|optimal)\b/)) { set('system.tiltMode', 'auto'); return; }
     if ((m = hit(/\btilt(?: angle)?\s*(?:to|=|of|at|is)?\s*(\d+(?:\.\d+)?)/)) || (m = hit(/(\d+(?:\.\d+)?)\s*(?:°|deg(?:rees?)?)\s*tilt/))) { set('system.tiltMode', 'manual'); set('system.tilt', +m[1]); cut(m); }
@@ -4923,7 +4958,8 @@ function chatParse(text) {
     if (space && cheap) { Object.entries({ 'system.objective': 'value', 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
     else if (space && /\b(open|space|floor|ceiling|usable|free)\b/.test(c) && !/\b(posts?|pillars?|columns?|legs|supports)\b/.test(c)) { Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
     else if (space) ops.push({ fn: () => { const f = fewestPostsSet(); if (f.set) for (const [k, v] of Object.entries(f.set)) applyField(k, v); else notes.push(f.note); }, why: 'fewest posts' });
-    else if (cheap) { set('system.objective', 'cost'); set('system.postEvery', 0); }
+    else if (cheap) { has(/\b(?:but |and )?(?:keep|stay|still)\w* (?:it |the structure |everything )?(?:strong|safe|sturdy|the same strength)\b/); ops.push({ fn: () => { const f = cheaperSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Saves about ₹${nf(f.saved, 0)} on the structure, with every check still as good as before.`); } else notes.push(f.note); }, why: 'cheaper' }); }
+    if (has(/\b(?:shorter|smaller) (?:panel )?(?:groups?|tables?)\b|\b(?:get |come )?closer to (?:the |my )?(?:target|limit|\d+\s*kw)|\b(?:fit|stay|keep it) (?:within|under|below|inside) (?:the |my )?(?:target|limit)/)) ops.push({ fn: () => { const f = closerToTargetSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Now ${nf(f.k, 2)} kW — under the ${nf(f.T, 1)} kW limit (panels come in whole columns, so this is the closest).`); } else notes.push(f.note); }, why: 'closer to target' });
     if ((m = hit(/(\d)\s*legs?(?:\s*(?:per|under each|on each)\s*rafter)?\b/))) set('system.legs', +m[1]);
     if (has(/legs? (?:per rafter )?(?:to )?auto/)) set('system.legs', 0);
     if ((m = hit(/posts?\s*(?:under|at|on)?\s*every\s*(\d)(?:st|nd|rd|th)?\s*rafter/))) set('system.postEvery', +m[1]);
@@ -4974,7 +5010,22 @@ function chatParse(text) {
         hitAll(/\b(?:north|south|east|west|centre|center|middle)\b/g);
       }
     }
-    if ((m = c.match(/\b(remove|delete|clear)\b\s+(?:the |all )?(.*)/)) && !/gap|post|pillar|leg/.test(c)) {
+    if ((m = c.match(/\b(?:remove|delete|clear|take (?:away|off|out))\b.*\b(?:panels?|tables?|groups?|modules?|solar)\b.*\b(?:over|above|on top of|on|near|around|covering|next to|by)\s+(?:the\s+)?(.+)/))) {
+      const what = OBST_WORDS.find(([re]) => re.test(m[1]));
+      if (what) {
+        hitAll(/\b(?:remove|delete|clear|take|away|off|out|panels?|tables?|groups?|modules?|solar|over|above|top|on|near|around|covering|next|by|all|water|room|unit)\b/g); use((m[1].match(what[0]) || [])[0]);
+        ops.push({ fn: () => {
+          const I = S.install, obs = I.obstacles.filter(o => o.type === what[1] || (what[1] === 'zone' && isZone(o)));
+          if (!obs.length) { notes.push('There is no such object on the roof.'); return; }
+          const near = 0.3, over = (R.layout.tables || []).filter(t => t.fp && !t.fp.plane && obs.some(o => { const x0 = o.ex - I.roofL / 2, z0 = o.sn - I.roofW / 2; return t.fp.x0 < x0 + o.w + near && t.fp.x1 > x0 - near && t.fp.z0 < z0 + o.d + near && t.fp.z1 > z0 - near; }));
+          if (!over.length) { notes.push(`No panel group is over or next to the ${String(obs[0].name || what[1]).toLowerCase()}, so nothing was removed.`); return; }
+          if (over.length >= R.layout.tables.length) { notes.push(`All ${over.length === 1 ? 'the panels are in one group that covers' : 'panel groups cover'} the ${String(obs[0].name || what[1]).toLowerCase()}, so this would remove every panel — I left it. Say “remove table T${over[0].id}” if you really want that.`); return; }
+          tableEdit('remove', over.map(t => 'T' + t.id)).forEach(e => notes.push(e));
+        }, why: 'remove panels over object' });
+        return;
+      }
+    }
+    if ((m = c.match(/\b(remove|delete|clear)\b\s+(?:the |all )?(.*)/)) && !/gap|post|pillar|leg|panel|table|module|solar|group/.test(c)) {
       const what = OBST_WORDS.find(([re]) => re.test(m[2])), all = /obstruction|obstacle|object|everything/.test(m[2]) && /all|clear/.test(c);
       if (what || all) { use(m[1]); use((m[2].match(what ? what[0] : /obstructions?|obstacles?|objects?|everything/) || [])[0]); hitAll(/\b(?:all|both|every|water|room|unit)\b/g); }
       const same = what && S.install.obstacles.filter(o => o.type === what[1] || (what[1] === 'zone' && isZone(o))).length;
@@ -5338,7 +5389,10 @@ const AGENT_SYS = `You are the AI design agent inside "PV Structure Designer" (s
 - Reply in simple everyday words; add the technical term in brackets only when useful. Say "panel group" (not table), "frame" (not rafter), "post" (not column/leg), "cross-bracing", "concrete base" (not pedestal), "electricity board limit" (not sanctioned load / DISCOM), "strength used" (not utilisation).
 - Money questions: use get_details "cost" — the app already has the electricity rate; say which rate it used instead of asking for it.
 - When a change adds posts, steel or cost, or creates a new warning, say so in one short sentence.
-- Do only what was asked. Never remove most of the panels without asking first.
+- Do only what was asked. Never remove most of the panels without asking first. "Panels over the <object>" means panel groups — never remove the object itself.
+- Never quote internal numbers or field names (utilisation 0.97, y1, frontClear…). Say "uses 97% of its strength (close to the limit)". A higher strength-used number means LESS margin, not a stronger structure.
+- Write rupees the Indian way: ₹2,06,599.
+- If a tool result says something was undone or refused, do not tell the user it is impossible — say what happened and offer another way (smaller size, other spot, ask before removing panels).
 - "Normal" or "default" height: about 0.5 m above the roof for a standard roof, 2.2 m clear height for an elevated structure.
 - Never say done unless the tool result shows the change ("changed" not empty, or the value you asked for in "now"). If nothing changed, say so and why.
 - When the design fails (status fail), get_details "fixes" lists single changes the app has verified to work — prefer those over guessing.
@@ -5413,7 +5467,15 @@ async function agentGroq(text, ui) {
     }
     ui.engine('✨ AI');
     const calls = (m.tool_calls || []).slice(0, 4);
-    if (!calls.length) return (m.content || '').trim();
+    if (!calls.length) {
+      const say = (m.content || '').trim();
+      if (!CHAT.q && !CHAT.checked && histSnap() === CHAT.s0 && CLAIM_RE.test(say) && Date.now() < deadline - 6000) {   // claims a change that did not happen: make it fix that once
+        CHAT.checked = true; ui.status('Checking the result…');
+        msgs.push({ role: 'assistant', content: say }, { role: 'user', content: 'App check: the design did NOT change during this request — no tool call changed anything. Either make the change now with tools (get_design shows heights_m and the current values), or rewrite your reply to say plainly that nothing changed, why, and one option the user can pick. Do not claim anything that did not happen.' });
+        continue;
+      }
+      return say;
+    }
     msgs.push({ role: 'assistant', content: m.content || null, tool_calls: calls });
     if (m.content && m.content.trim()) ui.note(m.content.trim());
     for (const c of calls) {
@@ -5513,17 +5575,18 @@ function parseHint(p) {
 async function chatSend(text, forceAI = false) {
   text = text.trim(); if (!text || CHAT.busy || viewOnly) return;
   if (!forceAI) chatAdd('user', esc(text));
-  const p = chatParse(text);
+  const plain = text.replace(/^Please finish my earlier request:\s*/i, '');   // the resend prefix is for the AI only
+  const p = chatParse(plain);
   // instant actions (undo, redo, help, optimize, share, reports) need no agent
   if (p.acts.length && !p.ops.length && !p.partial.length) { if (p.acts.includes('help')) chatAdd('bot', chatHelp()); chatActs(p.acts.filter(a => a !== 'help')); return; }
-  const q = /\?\s*$|^(what|why|how|which|is|are|does|do|can|could|should|tell me|show me|explain|suggest)\b/i.test(text);
+  const q = /\?\s*$|^(what|why|how|which|is|are|does|do|can|could|should|tell me|show me|explain|suggest)\b/i.test(plain);
   CHAT.busy = true; CHAT.stop = false; setSendBtn(true);
-  const h0 = HIST.i; CHAT.h0 = h0; CHAT.b0 = agentBrief(); CHAT.w0 = R ? R.warnings.map(w => w.msg) : []; CHAT.q = q; CHAT.c0 = R && R.clashes ? R.clashes.length : 0; if (!forceAI || !/^Please finish my earlier request/.test(text)) CHAT.lastText = text;
+  const h0 = HIST.i; CHAT.h0 = h0; CHAT.b0 = agentBrief(); CHAT.w0 = R ? R.warnings.map(w => w.msg) : []; CHAT.q = q; CHAT.c0 = R && R.clashes ? R.clashes.length : 0; CHAT.s0 = histSnap(); CHAT.checked = false; CHAT.t0 = S.system.target; if (!forceAI || !/^Please finish my earlier request/.test(text)) CHAT.lastText = text;
   const order = engineOrder(p, q, text, forceAI);
   if (order[0] === 'rules' && CHAT.engine === 'auto' && groqKey() && !groqReady().length && !clearEnough(p, q, text)) chatAdd('bot', `<span class="muted">The online AI has reached its free limit — back in about ${groqRestSecs()} s. Using ${lmReady() ? 'the AI on this device' : 'the offline assistant'} meanwhile.</span>`);
   try {
     for (const eng of order) {
-      if (eng === 'rules') { rulesReply(text, p, q, h0, order.length === 1 && aiOn() && !forceAI); return; }
+      if (eng === 'rules') { rulesReply(plain, p, q, h0, order.length === 1 && aiOn() && !forceAI); return; }
       const ui = workMsg();
       try {
         const final = await (eng === 'groq' ? agentGroq : agentLM)(text + parseHint(p), ui);
@@ -5546,6 +5609,7 @@ async function chatSend(text, forceAI = false) {
 /** Plain warning when a change removed panels, with the app's reason. */
 function lostPanels(n0) {
   if (!R || R.layout.fresh || !(n0 > 0) || R.nModules >= n0 * 0.8) return '';
+  if (S.system.target > 0 && S.system.target !== CHAT.t0) return `<div class="muted">Fewer panels now (${R.nModules} of ${n0}) to match the ${nf(S.system.target, 1)} kW size.</div>`;
   const why = [...new Set((R.layout.dropped || []).filter(d => d.status !== 'removed').map(d => d.reason).filter(Boolean))].slice(0, 2).join('; ');
   return `<div class="chat-warn">⚠️ This removed ${n0 - R.nModules} of ${n0} panels${why ? ` — ${esc(why)}` : ''}. Tap “Undo this” to go back.</div>`;
 }
@@ -5577,6 +5641,7 @@ function chatLive() {
   const el = $('#chatLive'); if (!el || !R) return;
   el.textContent = R.layout.fresh ? 'empty roof' : `${nf(R.kWp, 1)} kW · ${R.space ? R.space.posts + ' posts · ' : ''}${{ ok: '✅', warn: '⚠️', fail: '❌', new: '' }[R.status] || ''}`;
 }
+const CLAIM_RE = /\b(raised|lowered|reduced|increased|decreased|changed|removed|added|moved|updated|switched|applied|placed|cut|dropped|set it|set the|made it)\b/i;
 function rulesReply(text, p, q, h0, instant) {
   const known = p.ops.filter(o => !o.unknown).length;
   const tag = instant ? engineTag('⚡ Instant — no AI needed') + `<button class="btn sm ghost ask-ai" type="button" data-q="${esc(text)}" data-h="${h0}">✨ Ask AI instead</button>` : engineTag('Offline assistant');
@@ -5592,9 +5657,10 @@ function rulesReply(text, p, q, h0, instant) {
     chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : p.notes.length ? '' : 'Nothing to change — that is already the design. '}${p.notes.map(esc).join(' ')}${res.unknown.length ? chatHelp() : ''}`);
     return;
   }
-  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — I ignored: ${esc(x.left)}. ${groqKey() ? 'The AI is on a short break, so I did only this part — check it, or ask again in a minute.' : 'Check the change, or add an AI key under ⚙ for full understanding.'}</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${lost}${chatTail(true)}${tag}`, h0);
+  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — ${x.left.split(' ').length <= 4 ? `I ignored: “${esc(x.left)}”` : 'I did only the part above'}. ${CHAT.engine === 'rules' ? 'Offline mode, so I did only this part — check it.' : groqKey() ? 'The AI is on a short break, so I did only this part — check it, or ask again in a minute.' : 'Check the change, or add an AI key under ⚙ for full understanding.'}</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${lost}${chatTail(true)}${tag}`, h0);
   chatFixes();
 }
+document.addEventListener('click', e => { const b = e.target.closest('.say-btn'); if (!b || CHAT.busy) return; b.remove(); chatSend(b.dataset.q); });
 // “Ask AI instead”: undo what the instant reply changed and hand the same message to the AI
 document.addEventListener('click', e => {
   const b = e.target.closest('.ask-ai'); if (!b || CHAT.busy) return;
@@ -5612,8 +5678,9 @@ function chatTail(changed) {
   const sp = R.space;
   if (R.layout.fresh) return `<div class="chat-now">Now: empty roof ${nf(S.install.roofL, 1)} × ${nf(S.install.roofW, 1)} m — say “place panels” when the roof is set up.</div>`;
   const b0 = CHAT.b0 || {}, arrow = (a, b, f) => a != null && a !== b ? `${f(a)} → ` : '';
-  const over = S.system.target > 0 && R.kWp > S.system.target * 1.01 ? `<div class="muted">Panels come in whole groups, so the size is ${nf(R.kWp, 2)} kW — a bit above the ${nf(S.system.target, 1)} kW target. Say “shorter panel groups” to get closer.</div>` : '';
-  const fresh = (R.warnings || []).filter(w => !(CHAT.w0 || []).includes(w.msg)).slice(0, 2);
+  const over = S.system.target > 0 && R.kWp > S.system.target * 1.01 ? `<div class="muted">Panels come in whole groups, so the size is ${nf(R.kWp, 2)} kW — a bit above the ${nf(S.system.target, 1)} kW target. </div><button class="btn sm say-btn" type="button" data-q="get closer to the target">Get closer to ${nf(S.system.target, 1)} kW</button>` : '';
+  const wkey = s => String(s).replace(/[\d.,]+/g, '#'), was = new Set((CHAT.w0 || []).map(wkey));
+  const fresh = (R.warnings || []).filter(w => !was.has(wkey(w.msg))).slice(0, 2);
   const warn = fresh.length ? `<div class="chat-warn">New ${fresh.length > 1 ? 'warnings' : 'warning'}: ${fresh.map(w => esc(w.msg)).join(' · ')}</div>` : '';
   return `${warn}${over}<div class="chat-now">Now: <b>${arrow(b0.kWp, r2n(R.kWp), x => nf(x, 2))}${nf(R.kWp, 2)} kWp</b>${sp && b0.posts != null && b0.posts !== sp.posts ? ` · <b>posts ${b0.posts} → ${sp.posts}</b>` : ''} · ${R.nModules} modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}${sp ? ` · ${sp.posts} posts` : ''} · ${{ ok: '✅ checks OK', warn: '⚠️ warnings', fail: '❌ action needed' }[R.status]}</div>`;
 }
@@ -5652,7 +5719,7 @@ function workMsg() {
       $('.work-status', d) && $('.work-status', d).remove();
       if (!ol.children.length) $('details', d).remove(); else $('details', d).open = false;
       const changed = HIST.i > h0 && h0 >= 0 ? changeList(JSON.parse(HIST.stack[h0]), JSON.parse(histSnap()), 12) : [];
-      const claim = !CHAT.q && !changed.length && /\b(raised|lowered|reduced|increased|decreased|changed|removed|added|moved|updated|switched|applied|placed|cut|dropped|set it|set the|made it)\b/i.test(final || '');
+      const claim = !CHAT.q && !changed.length && CLAIM_RE.test(final || '') && !/\b(nothing|no change|not changed|didn.t change|did not change|unchanged|already)\b/i.test(final || '');
       $('.work-body', d).innerHTML = `${final ? `<div>${esc(final).replace(/\n/g, '<br>')}</div>` : ''}${claim ? '<div class="chat-warn">Note: nothing in the design actually changed.</div>' : ''}${changed.length ? lostPanels(CHAT.b0 ? CHAT.b0.modules : 0) : ''}${changed.length ? `<div class="chat-done">Changed: ${changed.map(esc).join(' · ')}</div>${chatTail(true)}` : ''}${engineTag(eng)}`;
       if (HIST.i > h0 && changed.length) addUndo(d, h0);
       log.scrollTop = log.scrollHeight;
