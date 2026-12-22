@@ -4506,6 +4506,18 @@ function fixCandidates(mode) {
     if (it.system === 'frame') for (const b of ['knee', 'diagonal', 'auto']) if (b !== sys.bracing) add('brace', b === 'knee' ? 'Use corner (knee) braces instead of cross-bracing' : b === 'diagonal' ? 'Use cross-bracing' : 'Let the app decide the bracing', { 'system.bracing': b });
     return C;
   }
+  if (mode === 'short') {   // fewer panels than the size target: layouts that fit more without going over it
+    const M = S.module, nm = M.orient === 'P' ? 'portrait' : 'landscape';
+    const gl = (r, n) => `Smaller panel groups: ${r} row${r > 1 ? 's' : ''} × ${n} panel${n > 1 ? 's' : ''}`;
+    for (let n = M.nc - 1; n >= Math.max(1, R && !R.nModules ? 1 : M.nc - 5); n--) add('size', gl(M.nr, n), { 'module.nc': n });
+    if (M.nr > 1) add('size', gl(M.nr - 1, M.nc), { 'module.nr': M.nr - 1 });
+    if (M.nr > 1) for (let n = M.nc - 1; n >= Math.max(1, M.nc - 3); n--) add('size', gl(M.nr - 1, n), { 'module.nr': M.nr - 1, 'module.nc': n });
+    if (it.system !== 'flush') add('orient', `Turn the panels ${M.orient === 'P' ? 'landscape' : 'portrait'} (now ${nm})`, { 'module.orient': M.orient === 'P' ? 'L' : 'P' });
+    if (it.system !== 'flush' && (sys.tiltMode === 'auto' || sys.tilt > 10)) add('tilt', 'Lower tilt (10°) so rows can sit closer', { 'system.tiltMode': 'manual', 'system.tilt': 10 });
+    if (I.setback > 0.3) add('edge', 'Smaller gap at the roof edge (0.3 m)', { 'install.setback': 0.3 });
+    if (S.layout.rowWalk > 0) add('walk', 'No walkway between table rows', { 'layout.rowWalk': 0 });
+    return C;
+  }
   const r1 = v => Math.round(v * 10) / 10;
   if (it.system === 'frame') {
     const hk = it.frame === 'portal' ? 'install.clearH' : 'install.frontClear', h = +getPath(S, hk) || 0;
@@ -4533,27 +4545,28 @@ function findFixes(max = 3, mode = 'fail') {
   if (FIX.key === key && FIX.list) return Promise.resolve(FIX.list.slice(0, max));
   if (FIX.key === key && FIX.busy) return FIX.busy.then(l => l.slice(0, max));
   FIX.key = key; FIX.list = null;
-  const base = JSON.parse(key.slice(mode.length)), n0 = R ? R.nModules : 0, c0 = R && R.clashes ? R.clashes.length : 0, cands = fixCandidates(mode), found = [], done = new Set();
+  const base = JSON.parse(key.slice(mode.length)), n0 = R ? R.nModules : 0, k0 = R ? R.kWp : 0, T = S.system.target, c0 = R && R.clashes ? R.clashes.length : 0, cands = fixCandidates(mode), found = [], done = new Set();
   FIX.busy = new Promise(resolve => {
     let i = 0;
     const step = () => {
       const t0 = performance.now();
       while (i < cands.length && performance.now() - t0 < 40) {   // small slices keep the page responsive
         const c = cands[i++];
-        if (done.has(c.group)) continue;                              // e.g. the lowest height that works is enough
+        if (done.has(c.group) && mode !== 'short') continue;                              // e.g. the lowest height that works is enough
         const keep = S;
         try {
           S = normaliseState(JSON.parse(JSON.stringify(base))); S.layout.fresh = false;
           for (const [k, v] of Object.entries(c.set)) applyField(k, v);
           const r = compute(S, { lite: true, shading: R ? R.shading : null });
-          const good = mode === 'clash' ? r.status !== 'fail' && r.nModules >= n0 * 0.95 && (r.clashes || []).length < c0 && !(r.clashes || []).length : r.status !== 'fail' && r.nModules > 0;
-          if (good) { done.add(c.group); found.push({ ...c, kWp: r.kWp, n: r.nModules, ok: r.status === 'ok', util: r.maxUtil, cost: optMetrics(S, r).structCost }); }
+          const good = mode === 'short' ? r.status !== 'fail' && r.kWp > k0 + 0.01 && (T > 0 ? r.kWp <= T * 1.005 : true) : mode === 'clash' ? r.status !== 'fail' && r.nModules >= n0 * 0.95 && (r.clashes || []).length < c0 && !(r.clashes || []).length : r.status !== 'fail' && r.nModules > 0;
+          if (good) { done.add(c.group); found.push({ ...c, kWp: r.kWp, n: r.nModules, posts: r.space ? r.space.posts : null, ok: r.status === 'ok', util: r.maxUtil, cost: optMetrics(S, r).structCost }); }
         } catch (e) { /* a candidate that cannot be computed is simply not offered */ }
         finally { S = keep; }
       }
       if (i < cands.length && FIX.key === key) { setTimeout(step, 0); return; }
       // most panels kept first, then all-OK before warnings, then cheaper structure
-      if (mode === 'clash') { const seen = new Set(); found.splice(0, found.length, ...found.filter(f => { const g = f.group.replace(/(east|west|south|north)$/, ''); if (seen.has(g)) return false; seen.add(g); return true; })); }   // smallest move per object
+      if (mode === 'short') { const best = {}; found.forEach(f => { if (!best[f.group] || f.kWp > best[f.group].kWp) best[f.group] = f; }); const per = f => (f.set['module.nr'] || S.module.nr) * (f.set['module.nc'] || S.module.nc); const big = found.filter(f => f.group === 'size' && best.size && f !== best.size && f.kWp >= best.size.kWp * 0.8 && per(f) > per(best.size)).sort((a, b) => per(b) - per(a) || b.kWp - a.kWp)[0]; if (big) best.size2 = big; found.splice(0, found.length, ...Object.values(best).sort((a, b) => b.kWp - a.kWp || b.ok - a.ok || a.cost - b.cost)); }
+      else if (mode === 'clash') { const seen = new Set(); found.splice(0, found.length, ...found.filter(f => { const g = f.group.replace(/(east|west|south|north)$/, ''); if (seen.has(g)) return false; seen.add(g); return true; })); }   // smallest move per object
       else found.sort((a, b) => (b.n >= n0 * 0.95) - (a.n >= n0 * 0.95) || b.n - a.n || b.ok - a.ok || a.cost - b.cost);
       if (FIX.key === key) { FIX.list = found; FIX.busy = null; }
       resolve(found);
@@ -4562,9 +4575,10 @@ function findFixes(max = 3, mode = 'fail') {
   });
   return FIX.busy.then(l => l.slice(0, max));
 }
-const fixOutcome = f => f.group.startsWith('move') || f.group === 'brace' ? `nothing in the way · ${nf(f.kWp, 2)} kWp` : `${nf(f.kWp, 2)} kWp${f.ok ? ', all checks OK' : ', works with warnings'}`;
+const postsTxt = f => f.posts != null && R && R.space && f.posts !== R.space.posts ? ` · posts ${R.space.posts} → ${f.posts}` : '';
+const fixOutcome = f => ['size', 'size2', 'orient', 'tilt', 'edge', 'walk'].includes(f.group) ? `${nf(f.kWp, 2)} kWp${postsTxt(f)}${f.ok ? ' · all checks OK' : ''}` : f.group.startsWith('move') || f.group === 'brace' ? `nothing in the way · ${nf(f.kWp, 2)} kWp` : `${nf(f.kWp, 2)} kWp${postsTxt(f)}${f.ok ? ', all checks OK' : ', works with warnings'}`;
 function fixButtonsHTML(list) {
-  if (!list.length) return '<span class="muted">No single change fixes it — try Undo, or ask the AI.</span>';
+  if (!list.length) return `<span class="muted">${fixMode() === 'short' ? 'No single change fits more panels — the roof is the limit.' : 'No single change fixes it — try Undo, or ask the AI.'}</span>`;
   return list.map((f, i) => `<button class="btn sm fix-btn" type="button" data-fix="${i}" data-key="${esc(FIX.key)}"><b>${esc(f.label)}</b><span>${esc(fixOutcome(f))}</span></button>`).join('');
 }
 function applyFix(f) {
@@ -4579,15 +4593,15 @@ document.addEventListener('click', e => {
   applyFix(FIX.list[+b.dataset.fix]);
 });
 /** 'fail' when the design does not work, 'clash' when roof objects are in the way of the structure, else null. */
-function fixMode() { if (!R || viewOnly || R.layout.fresh) return null; return R.status === 'fail' ? 'fail' : (R.clashes || []).length ? 'clash' : null; }
+function fixMode() { if (!R || viewOnly || R.layout.fresh) return null; return !R.layout.tables.length ? 'short' : R.status === 'fail' ? 'fail' : (R.clashes || []).length ? 'clash' : S.system.target > 0 && R.layout.Nneed !== Infinity && R.kWp < S.system.target * 0.95 ? 'short' : null; }
 /** Bar under the numbers strip: shown only when the design does not work or something is in the way. */
 function renderFixBar() {
   const bar = $('#fixBar'); if (!bar) return;
   const mode = fixMode();
   if (!mode) { bar.hidden = true; bar.innerHTML = ''; return; }
-  const why = mode === 'clash' ? `⚠️ Something on the roof is in the way of the structure (${esc([...new Set(R.clashes.map(c => c.obst))].join(', '))}).`
+  const why = mode === 'short' ? (!R.nModules ? '⚠️ No panel group fits on the roof with these settings.' : `⚠️ Only ${nf(R.kWp, 2)} kW fits — the target is ${nf(S.system.target, 1)} kW.`) : mode === 'clash' ? `⚠️ Something on the roof is in the way of the structure (${esc([...new Set(R.clashes.map(c => c.obst))].join(', '))}).`
     : '❌ The design doesn’t work yet. ' + (!R.layout.tables.length ? 'No panels fit with these settings.' : R.struct ? 'Some parts are too weak for the loads.' : 'No structure can be built with these settings.');
-  bar.hidden = false; bar.classList.toggle('soft', mode === 'clash');
+  bar.hidden = false; bar.classList.toggle('soft', mode !== 'fail');
   bar.innerHTML = `<div class="fix-head">${why} <span class="muted">Quick fixes:</span></div><div class="fix-list"><span class="muted">Looking for fixes…</span></div>`;
   findFixes(3, mode).then(list => { if (fixMode() === mode && $('#fixBar .fix-list')) $('#fixBar .fix-list').innerHTML = fixButtonsHTML(list); });
 }
@@ -4633,7 +4647,8 @@ function closerToTargetSet() {
     if (!v || v.fail || !v.n) continue;
     const k = v.r.kWp;
     if (k > T * 1.005) continue;
-    if (!best || k > best.k + 0.01 || (Math.abs(k - best.k) <= 0.01 && v.cost < best.v.cost)) best = { set, v, k };
+    const only = Object.keys(set).length === 1;   // prefer changing just the target over changing the panel-group size
+    if (!best || k > best.k + 0.01 || (Math.abs(k - best.k) <= 0.01 && (only > best.only || (only === best.only && v.cost < best.v.cost)))) best = { set, v, k, only };
   }
   if (!best) return { set: null, note: `I could not find a panel-group size that lands at or under ${nf(T, 1)} kW. You can remove single panel groups instead (“remove table T3”).` };
   return { set: best.set, k: best.k, T };
@@ -4748,7 +4763,9 @@ function pathLabel(p) {
 /** Value as the form shows it (option label for selects, unit for numbers). */
 function fieldValTxt(p, v) {
   const f = typeof fieldDef === 'function' ? fieldDef(p) : null;
-  if (f && f.opts) { const o = (typeof f.opts === 'function' ? f.opts() : f.opts).find(x => String(x[0]) === String(v)); if (o) return String(o[1]).replace(/ — .*$/, ''); }
+  if (f && f.opts) { const o = (typeof f.opts === 'function' ? f.opts() : f.opts).find(x => String(x[0]) === String(v)); if (o) return p === 'install.type' ? String(o[1]) : String(o[1]).replace(/ — .*$/, ''); }
+  if (/^system\.sections\./.test(p) && v !== 'auto') { const sec = S.A.sections.find(x => x.id === v); if (sec) return sec.name; }
+  if (p === 'install.foundation' && FOUNDS[v]) return FOUNDS[v];
   if (p === 'system.legs' && +v === 0) return 'auto';
   if (p === 'system.target' && +v === 0) return 'as big as fits';
   if (p === 'system.frameSpacing') return +v > 0 ? nf(v, 2) + ' m' : 'auto';
@@ -4829,8 +4846,8 @@ function toM(v, u) {
   u = (u || '').toLowerCase();
   if (u === 'mm') return v / 1000;
   if (u === 'cm') return v / 100;
-  if (/^(ft|feet|foot|')$/.test(u)) return v * 0.3048;
-  if (/^(in|inch|inches|")$/.test(u)) return v * 0.0254;
+  if (/^(ft|feet|foot|')$/.test(u)) return Math.round(v * 0.3048 * 1000) / 1000;
+  if (/^(in|inch|inches|")$/.test(u)) return Math.round(v * 0.0254 * 1000) / 1000;
   return v;
 }
 const rx = s => new RegExp(s, 'i');
@@ -4849,7 +4866,9 @@ function findField(name) {
     const hit = q.filter(w => lw.includes(w)).length, sc = hit / q.length - lw.length * 0.01;
     if (hit && (!best || sc > best.sc)) best = { ...x, sc };
   }
-  return best && best.sc >= 0.45 ? best.f : null;
+  if (!best || best.sc < (q.length > 1 ? 0.7 : 0.45)) return null;   // most of the words must match
+  if (best.f.show && !best.f.show()) { findField.hidden = best.label; return null; }   // the setting exists but does not apply here: never fall back to a near miss
+  return best.f;
 }
 function coerce(f, raw) {
   const r = String(raw).trim();
@@ -4866,38 +4885,36 @@ function coerce(f, raw) {
 }
 
 /* ---------- the command parser ---------- */
-function newBlankDesign() {
-  const A = S.A, n = demoState(); n.A = A;
-  Object.assign(n.project, { name: 'New design', client: '', site: '' });
-  Object.assign(n.install, { type: 'rcc_std', obstacles: [], foundation: 'pedestal_dw', roofL: 15, roofW: 10, roofCap: 0, sanctioned: 0 });
-  n.layout = { rowWalk: 1, colWalk: 0, walkType: 'clear', paths: [], removed: [], ncOver: {} }; n.system.target = 0;
-  S = normaliseState(n); planSel = null;
-}
+function newBlankDesign() { S = blankDesign(S.A); planSel = null; }   // same empty project as the New button
 const OBST_WORDS = [[/water tank|\btanks?\b/, 'tank'], [/stair(case)?( room)?|mumty|mumtee/, 'mumty'], [/lift( room)?|access room|elevator/, 'lift'], [/\bac\b|a\/c|air.?con\w*|outdoor unit/, 'ac'],
   [/opening|skylight|sunlight|keep.?out|no.?panel zone|\bzone\b/, 'zone'], [/obstruction|object|chimney|duct/, 'other']];
-const FOUND_WORDS = [[/ballast/, 'ballast'], [/dowel/, 'pedestal_anch'], [/chemical anchors?|anchor bolts?/, 'chem_anchor'], [/dead.?weight(?: pedestals?| blocks?)?|pedestals?(?! (?:height|size|width|length|depth|weight|grade))/, 'pedestal_dw'], [/\bpiles?\b|ground screw/, 'pile'], [/roof hook/, 'roof_hook'], [/l.?feet|purlin fix/, 'purlin_fix'], [/sheet clamp|mini.?rail/, 'sheet_fix']];
-const TYPE_WORDS = [[/elevated|raised structure|high.?rise structure/, 'rcc_elev'], [/east.?west|\be-?w\b/, 'ew'], [/metal sheet|tin (roof|shed)|industrial (roof|shed)|sheet roof/, 'metal'], [/pitched|tiled? roof|sloping roof/, 'pitched'],
-  [/carport|car park|parking/, 'carport'], [/ground.?mount|on the ground|open land|ground (site|plot)/, 'ground'], [/standard (?:flat )?(?:rcc )?(?:roof|terrace|structure|mount(?:ing)?)|low.?rise (?:structure|mount)|normal flat roof/, 'rcc_std']];
+const FOUND_WORDS = [[/ballast/, 'ballast'], [/(?:dowel\w*|(?:chemical(?:ly)? )?anchor(?:ed|s)?) (?:rcc |concrete )?pedestals?|pedestals? (?:with|doweled|anchored|fixed with)\s*(?:chemical )?(?:anchors?|dowels?)|dowel\w*/, 'pedestal_anch'], [/chemical anchors?|anchor bolts?/, 'chem_anchor'], [/dead.?weight(?: pedestals?| blocks?)?|pedestals?(?! (?:height|size|width|length|depth|weight|grade))/, 'pedestal_dw'], [/\bpiles?\b|ground screw/, 'pile'], [/roof hook/, 'roof_hook'], [/l.?feet|purlin fix/, 'purlin_fix'], [/sheet clamp|mini.?rail/, 'sheet_fix']];
+const TYPE_WORDS = [[/elevated|raised structure|high.?rise structure|\bhigh up\b|use (?:the )?(?:terrace|roof|space|area|floor) (?:below|under(?:neath)?)|(?:walk|park|sit|move|stand) (?:under|below|beneath)(?:neath)? (?:it|them|the panels|the structure)|(?:space|room|area) (?:below|under|beneath) (?:the )?panels|above head height|park\w* (?:my |the |a |our )?(?:bikes?|cars?|scooters?|scooty|vehicles?|two.?wheelers?)|(?:bikes?|cars?|scooters?|scooty|vehicles?) (?:parking|under|below|beneath)|(?:park|walk|stand|sit)\w* (?:under|below|beneath)\b/, 'rcc_elev'], [/east.?west|\be-?w\b/, 'ew'], [/metal sheet|tin (roof|shed)|industrial (roof|shed)|sheet roof/, 'metal'], [/pitched|tiled? roof|sloping roof/, 'pitched'],
+  [/carport|car park|parking/, 'carport'], [/ground.?mount(?:ed|ing)?|on the ground|open land|ground (site|plot)/, 'ground'], [/standard (?:flat )?(?:rcc )?(?:roof|terrace|structure|mount(?:ing)?)|low.?rise (?:structure|mount)|normal flat roof/, 'rcc_std']];
 // words that carry no instruction of their own
 const FILLER = new Set(('the a an to of for and with in on at by as is are be it its this that these please pls kindly set change make update use using put ' +
   'i we want need would like can you me my our also now just then so ok okay let lets go do get give switch turn have has there ' +
   'm mm cm ft feet foot inch inches meter meters metre metres deg degree degrees ° x by kw kwp wp w new design project roof our its ' +
-  'corner side edge end area').split(' '));
+  'corner side edge end area panel panels module modules table tables group groups each above every site located location city here size wise below underneath beneath wide long building about around approx approximately roughly house home plant factory shed office solar system ok okay now pls yaar yar bhai ji na hai so just like want need i my me we our too much shop kirana roof terrace small big').split(' '));
 /** Parse one message into operations; ops change S directly (through applyField where a form field exists). */
 function chatParse(text) {
-  const ops = [], notes = [], acts = [], partial = [];
-  let t = ' ' + text.replace(/[×✕]/g, 'x').replace(/(\d),(\d{3})\b/g, '$1$2') + ' ';
+  const ops = [], notes = [], acts = [], partial = []; findField.hidden = null;
+  let t = ' ' + text.replace(/[×✕]/g, 'x').replace(/(\d),(\d\d),(\d{3})\b/g, '$1$2$3').replace(/(\d),(\d{3})\b/g, '$1$2').replace(/\babt\b/gi, 'about').replace(/\b(?:pls|plz|plss)\b/gi, 'please').replace(/\b(it|there|that|what|here|let)['’]s\b/gi, '$1 is').replace(/([a-z])['’]s\b/gi, '$1') + ' ';
   const set = (k, v, why) => ops.push({ k, v, why });
   const take = re => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
   let m;
   // whole-message items first (they may contain "and" or commas)
   if ((m = take(/\b(?:new|fresh|blank)\s+(?:design|project)\b|\bstart (?:over|fresh|a new design)\b|\bcreate (?:a )?(?:new )?design\b/i))) ops.push({ fn: newBlankDesign, why: 'new design' });
-  if ((m = take(/\b(?:project|design) name\s*(?:is|to|=|:)?\s*["“']?([^"”',;\n]+?)["”']?(?=\s*(?:[,;\n]|$| and ))/i))) set('project.name', m[1].trim());
-  if ((m = take(/\b(?:customer|client)(?: name)?\s*(?:is|to|=|:)?\s*["“']?([^"”',;\n]+?)["”']?(?=\s*(?:[,;\n]|$| and ))/i))) set('project.client', m[1].trim());
-  for (const c of CITIES) if (rx('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) { set('site.city', c.name); t = t.replace(rx('\\b(?:in|at|city|location|site)?\\s*' + c.name), ' '); break; }
-  if ((m = take(rx('\\bgaps? (?:after|at) (?:modules?|columns?|module no\\.?|no\\.?)?\\s*([\\d ,]+(?:\\s*and\\s*\\d+)?)')))) { set('module.cleanEvery', -1); set('module.cleanAt', m[1].replace(/\s*and\s*/g, ', ').replace(/\s+/g, ' ').trim()); }
+  if ((m = take(/\b(?:project|design) name\s*(?:is|to|=|:)?\s*["“']?([^"”',;\n]+?)["”']?(?=\s*(?:[,;\n]|\.\s|\.$|$| and ))/i))) set('project.name', m[1].trim());
+  if ((m = take(/\bfor\s+((?:[Mm](?:r|rs|s)|[Dd]r|[Ss]hri|[Ss]mt|M\/[Ss])\.?\s+[A-Za-z][\w.]*(?:\s+[A-Z][\w.]*)?|[A-Z][\w.&]*(?:\s+[A-Z][\w.&]*){0,3})\s+(?:[Hh]ouse|home|villa|bungalow|residence|building|factory|plant|office|school|hospital|warehouse|shed|apartment|project|site)\b/))) set('project.client', m[1].trim());
+  const cityStop = CITIES.map(c => c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  if ((m = take(rx(`\\b(?:customer|client)(?: name)?\\s*(?:is|to|=|:)?\\s*["“']?([^"”',;\\n]+?)["”']?(?=\\s*(?:[,;\\n]|\\.\\s|\\.$|$| and | (?:in|at|from) (?:${cityStop})\\b))`)))) set('project.client', m[1].trim());
+  for (const c of CITIES) if (rx('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) { set('site.city', c.name); t = t.replace(rx('\\b(?:(?:the )?(?:site|project|location|building|roof)(?: is)?(?: located)?\\s*)?(?:in|at|city|location|site)?\\s*' + c.name + '(?:\\s*,?\\s*' + c.state + ')?'), ' '); break; }
+  if ((m = take(rx('\\b(?:cleaning |walkway )?gaps? (?:after|at) (?:modules?|columns?|module no\\.?|no\\.?)?\\s*([\\d ,]+(?:\\s*and\\s*\\d+)?)')))) { set('module.cleanEvery', -1); set('module.cleanAt', m[1].replace(/\s*and\s*/g, ', ').replace(/\s+/g, ' ').trim()); }
   // clauses
-  const clauses = t.split(/\s*(?:;|\n|\.\s|,(?!\s*\d)|\band then\b|\bthen\b|\band\b(?!\s*(?:[tr]\s*)?\d))\s*/i).map(s => s.trim()).filter(Boolean);
+  chatEditObst.msg = text.toLowerCase(); chatEditObst.touched = new Set();
+  const clauses = t.split(/\s*(?:;|\n|\.\s|[!?]+\s*|,(?!\s*(?:\d|at\s*\d))|\band then\b|\bthen\b|\band\b(?!\s*(?:[tr]\s*)?\d))\s*/i).map(s => s.trim()).filter(Boolean);
+  let lastObst = null;   // the roof object the previous sentence talked about ("…stair room, like 8x10 ft")
   for (const c0 of clauses) {
     const used = [];
     const hit = re => { const mm = c.match(re); if (mm) used.push(mm[0]); return mm; };
@@ -4919,7 +4936,7 @@ function chatParse(text) {
     if (has(/\b(load|show|open) (the )?demo\b/)) { acts.push('demo'); return; }
     if (has(/\breset assumptions\b/)) { acts.push('resetA'); return; }
     if (has(/^(help|\?|what can you do|commands)\b/)) { acts.push('help'); return; }
-    if (has(/^(?:please\s+)?(?:place|add|put|fill(?: the roof with)?|lay ?out|show)\s+(?:the\s+)?(?:solar\s+)?(?:panels|modules)\b|^fill the roof\b/)) { ops.push({ fn: () => { S.layout.fresh = false; }, why: 'place panels' }); return; }
+    if (has(/^(?:(?:ok(?:ay)?|now|please|so|then|can you|could you|just|lets|let us|go ahead and|kindly)\s+)*(?:place|add|put|fill(?: the roof with)?|lay ?out|show|install|fit)\s+(?:the\s+|some\s+)?(?:solar\s+)?(?:panels|modules|plates)\b|^fill (?:it|the (?:roof|plot|site|terrace|area))(?: (?:up )?with (?:solar )?(?:panels|modules))?\s*$/)) { ops.push({ fn: () => { S.layout.fresh = false; }, why: 'place panels' }); return; }
     // tables: "remove table T3", "delete tables 2 and 5", "put back table R1", "table T2 4 columns", "reset table edits"
     if (has(/reset table edits|restore all tables|put (all )?(the )?tables back|bring back all tables/)) { ops.push({ fn: () => { tableEdit('reset_all'); }, why: 'reset tables' }); return; }
     if ((m = hit(/\b(remove|delete|drop|hide|take out|put back|restore|bring back|undelete)\s+(?:the\s+)?tables?\s+((?:[tr]?\d+(?:\s*(?:,|and|&)\s*)?)+)/))) {
@@ -4930,15 +4947,63 @@ function chatParse(text) {
       const ids = m[1].match(/t?\d+/g).map(x => 'T' + x.replace(/^t/, '')), n = +m[2];
       ops.push({ fn: () => { tableEdit('set_columns', ids, n).forEach(e => notes.push(e)); }, why: 'table columns' }); return;
     }
+    // edit a roof object: "the stair room is 8 x 10 ft", "8x10 is the stair room size", "move the tank to the south-west corner", "(…stair room) like 8x10 ft"
+    {
+      const ob = OBST_WORDS.find(([re]) => re.test(c));
+      const ref = ob ? ob[1] : lastObst && !/\b(roof|plot|terrace|site|building|panels?|modules?|tables?|groups?|rows?|columns?|kw|kwp|tilt|gaps?|walkway|parapet|wall)\b/.test(c) ? lastObst : null;
+      const sizeHit = rx(NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT).test(c) || rx(NUM + UNIT + '\\s*(?:round|dia(?:meter)?|wide|across|high|tall)\\b').test(c) || rx('(?:dia(?:meter)?|round|size|about|around|like|height)\\s*(?:of\\s*|is\\s*)?' + NUM).test(c);
+      const posHit = /\b(north|south|east|west|centre|center|middle|corner|back|rear|front)\b/.test(c) || rx('\\bat\\s*' + NUM).test(c);
+      if (ref && (sizeHit || posHit) && !/\b(remove|delete|clear|take (?:away|off|out)|add|place (?:a|an|one)|put (?:a|an|one)|there (?:is|are)|also)\b/.test(c) && !/^(?:and |plus )?(?:a|an|one)\s/.test(c) && !/^(is|are|where|how|what|why|does|do|can|could|should|which)\b/.test(c)) {
+        const txt = c; ops.push({ fn: () => chatEditObst(ref, txt, notes), why: 'edit ' + ref }); use(c); lastObst = ref; return;
+      }
+      if (ref && /\b(move|shift)\b/.test(c) && /\bthere\b/.test(c) && ops.some(o => o.why === 'edit ' + ref)) { use(c); return; }   // "…in the south-west corner. move it there"
+    }
+    // "more panels please" → as many as fit; if the roof is already full, offer layouts that fit more
+    if (has(/\b(?:more|max(?:imum)?|extra|bigger|increase(?: the)?)\s+(?:solar\s+)?(?:panels?|modules?|plates?|capacity|power|kw|system|solar)\b|\bbigger system\b|\badd more\b|\bincrease (?:the )?(?:size|capacity)\b/)) {
+      hitAll(/\b(?:give|me|want|need|i|can|you|add|put|fit|some|on|roof)\b/g);
+      if (S.system.target > 0) set('system.target', 0);
+      if (S.layout.fresh || ops.some(o => o.why === 'new design')) ops.push({ fn: () => { S.layout.fresh = false; }, why: 'place panels' });
+      ops.push({ fn: () => { CHAT.wantMore = true; }, why: 'more panels' }); return;
+    }
+    // corrections: "no I meant 30 feet not 30 m", "i meant 8 ft"
+    if ((m = hit(rx('\\b(?:i )?meant\\s*' + NUM + UNIT + '(?:\\s*(?:not|instead of)\\s*' + NUM + UNIT + ')?')))) {
+      hitAll(/\b(?:no+|sorry|oops|not|that|it|i)\b/g);
+      const last = (CHAT.lastNums || []).filter(o => o.u === 'm'), want = m[3] ? toM(m[3], m[4]) : null;
+      const pick = (want != null && last.find(o => Math.abs(o.v - want) < 0.02)) || (last.length === 1 ? last[0] : null);
+      if (pick) set(pick.k, Math.round(toM(m[1], m[2] || (want != null ? null : 'ft')) * 1000) / 1000);
+      else if (last.length > 1 && /ft|feet|foot|'/.test(m[2] || '') && want == null) { const v = toM(m[1], m[2]); last.forEach(o => { if (Math.abs(o.v - +m[1]) < 0.01) set(o.k, Math.round(v * 1000) / 1000); }); if (!ops.some(o => o.k)) { notes.push('Which value did you mean? Say for example “clear height 8 ft”.'); ops.push({ fn: () => {}, why: 'which' }); } }
+      else { notes.push('Which value did you mean? Say for example “clear height 8 ft” or “roof 40 x 25 ft”.'); ops.push({ fn: () => {}, why: 'which' }); }
+      return;
+    }
+    // budget: "under 3 lakh", "budget ₹2.5 lakh", "max 300000 rs"
+    if ((m = hit(rx('(?:budget|under|below|within|max(?:imum)?|up ?to|not more than|less than|only|have)\\s*(?:is|of|:)?\\s*(?:₹|rs\\.?|inr|rupees?)?\\s*' + NUM + '\\s*(lakhs?|lacs?|l\\b|k\\b|thousand|crores?|cr\\b|₹|rs\\b|rupees?)?'))) && (/lakh|lac|crore|thousand|₹|\brs\b|rupee|budget|inr/.test(c) || /k\b/.test(m[2] || ''))) {
+      const u = (m[2] || '').toLowerCase(), B = +m[1] * (/^l/.test(u) ? 1e5 : /^c/.test(u) ? 1e7 : /^k|thousand/.test(u) ? 1e3 : 1);
+      hitAll(/\b(?:budget|too|much|expensive|costly|my|is|keep|it|cost|total|price|rs|rupees?|lakhs?)\b/g);
+      if (B >= 10000) ops.push({ fn: () => budgetFit(B, notes), why: 'budget' }); else { notes.push('That budget looks too small — say for example “budget 3 lakh”.'); ops.push({ fn: () => {}, why: 'budget?' }); }
+      return;
+    }
+    // monthly bill: "my bill is 3000 a month" → remember it for money answers and suggest a size
+    if ((m = hit(rx('(?:electricity |light |power |current |monthly )?bill\\w*\\s*(?:is|of|about|around|approx\\w*|comes?|=|:)?\\s*(?:to\\s*)?(?:₹|rs\\.?|inr)?\\s*' + NUM + '\\s*(k\\b|thousand)?')))) {
+      hitAll(/\b(?:my|per|a|every|each|month|monthly|pm|rs|rupees?|₹|comes?|around|about)\b/g);
+      const bill = +m[1] * (m[2] ? 1000 : 1); CHAT.bill = bill;
+      ops.push({ fn: () => { const kw = billKW(bill); notes.push(`Noted: about ${inr(bill)} a month, roughly ${nf(bill / S.cost.tariff, 0)} units. About ${nf(kw, 1)} kW of panels would cover it — say “${nf(kw, 1)} kW” to size it for your bill.`); }, why: 'bill' });
+      return;
+    }
     // roof / plot size
-    if ((m = hit(rx('(?:roof|plot|terrace|site|area)?(?: size| area| dimensions?)?(?: is| of| =|:)?\\s*' + NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + '(?:\\s*(?:roof|terrace|plot|area))?'))) && !/tank|lift|room|stair|zone|opening|unit|object|obstruction|row|column|gap|table|module|panel|inverter|pedestal|plate|tile/.test(c)) {
+    if ((m = hit(rx('(?:roof|plot|terrace|site|area)?(?: size| area| dimensions?)?(?: is| of| =|:)?\\s*' + NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + '(?:\\s*(?:roof|terrace|plot|area))?'))) && !/tank|lift|room|stair|zone|opening|unit|object|obstruction|row|column|gap|table|module|panel|inverter|pedestal|plate|tile/.test(c) && !/\d\s*mm\b/.test(m[0]) && !OBST_WORDS.some(([re]) => re.test(c))) {
       set('install.roofL', toM(m[1], m[2] || m[4])); set('install.roofW', toM(m[3], m[4] || m[2])); cut(m);
     }
     if ((m = hit(rx('roof (length|width)\\s*(?:to|=|is|of)?\\s*' + NUM + UNIT)))) { set(m[1] === 'length' ? 'install.roofL' : 'install.roofW', toM(m[2], m[3])); return; }
+    if ((m = hit(rx('(?:roof|terrace|plot)\\s*(?:is\\s*)?' + NUM + UNIT + '\\s*(long|wide)\\b')))) { set(m[3] === 'long' ? 'install.roofL' : 'install.roofW', toM(m[1], m[2])); return; }
     // capacity
-    if (has(/\b(?:max(?:imum)?|largest|full)\s+(?:possible\s+)?(?:capacity|system(?: size)?|kw)\b|\bas (?:much|many)(?: panels| modules| capacity)? as possible\b|\bno (?:capacity )?target\b/)) { set('system.target', 0); return; }
-    if ((m = hit(rx('sanctioned(?: load)?\\s*(?:is|to|=|of)?\\s*' + NUM)))) { set('install.sanctioned', +m[1]); return; }
+    if (has(/\b(?:max(?:imum)?|largest|full)\s+(?:possible\s+)?(?:capacity|system(?: size)?|kw)\b|\bas (?:much|many)(?: panels| modules| capacity)? as possible\b|\bno (?:capacity )?target\b/)) { set('system.target', 0); if (S.layout.fresh || ops.some(o => o.why === 'new design')) ops.push({ fn: () => { S.layout.fresh = false; }, why: 'place panels' }); hitAll(/\b(?:fill|it|the|roof|plot|site|with)\b/g); return; }
+    if ((m = hit(rx('(?:sanctioned(?: load)?|(?:electricity|power) (?:board|company)(?: limit| load)?|discom(?: limit)?|grid (?:limit|connection)|connected load|net.?meter(?:ing)? limit)\\s*(?:is|to|=|of|:)?\\s*' + NUM + '\\s*(?:kwp|kw)?')))) { set('install.sanctioned', +m[1]); return; }
     if ((m = hit(rx(NUM + '\\s*(?:kwp|kw)\\b'))) && !/inverter|load|meter|consum|bill/.test(c)) { set('system.target', +m[1]); cut(m); if (has(/\b(?:max(?:imum)?|limit|under|below|at most|not (?:more|over|above)|up ?to|within|no more than)\b/)) ops.push({ fn: () => { const f = closerToTargetSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Panels come in whole columns, so I aimed a little lower: ${nf(f.k, 2)} kW stays under your ${nf(f.T, 1)} kW limit.`); } }, why: 'stay under limit' }); }
+    if (has(/\b(?:keep|stay|limit|cap)\b(?: (?:it|the system|the size|the capacity|solar|the solar))? (?:under|below|within|to|at)\s+(?:that|it|this|the (?:limit|sanctioned load|load|electricity board limit))\b/)) {
+      const lim = (ops.filter(o => o.k === 'install.sanctioned').pop() || {}).v || S.install.sanctioned;
+      if (lim > 0) { set('system.target', lim); ops.push({ fn: () => { const f = closerToTargetSet(); if (f.set) for (const [k, v] of Object.entries(f.set)) applyField(k, v); }, why: 'stay under limit' }); }
+      else notes.push('I don’t know the limit yet — say for example “sanctioned load 10 kW”.');
+    }
     // tilt / azimuth / orientation
     if (has(/\b(auto|optimum|best|optimal)\b.*\btilt\b|\btilt\b.*\b(auto|optimum|best|optimal)\b/)) { set('system.tiltMode', 'auto'); return; }
     if ((m = hit(/\btilt(?: angle)?\s*(?:to|=|of|at|is)?\s*(\d+(?:\.\d+)?)/)) || (m = hit(/(\d+(?:\.\d+)?)\s*(?:°|deg(?:rees?)?)\s*tilt/))) { set('system.tiltMode', 'manual'); set('system.tilt', +m[1]); cut(m); }
@@ -4947,16 +5012,17 @@ function chatParse(text) {
     // table configuration
     if ((m = hit(/(\d+)\s*([pl])\s*x\s*(\d+)/))) { set('module.nr', +m[1]); set('module.orient', m[2].toUpperCase()); set('module.nc', +m[3]); return; }
     if ((m = hit(/(\d+)\s*rows?\s*(?:x|by|and|of|,)?\s*(\d+)\s*(?:columns?|cols?|modules?(?: wide| long| along)?)/))) { set('module.nr', +m[1]); set('module.nc', +m[2]); if (has(/portrait/)) set('module.orient', 'P'); if (has(/landscape/)) set('module.orient', 'L'); return; }
-    if ((m = hit(/tables? (?:of )?(\d+)\s*x\s*(\d+)/))) { set('module.nr', +m[1]); set('module.nc', +m[2]); return; }
+    if ((m = hit(/tables? (?:of )?(\d+)\s*x\s*(\d+)\b(?!\s*mm)/))) { set('module.nr', +m[1]); set('module.nc', +m[2]); }
     if (has(/\bportrait\b/)) set('module.orient', 'P');
     if (has(/\blandscape\b/)) set('module.orient', 'L');
     if ((m = hit(/(\d+)\s*(?:module )?rows?\b(?! walkway)/)) && !/after row|rows? of tables|table rows|rows? of panels/.test(c)) set('module.nr', +m[1]);
     if ((m = hit(/(\d+)\s*(?:module )?(?:columns?|cols?)\b/)) && !/after|every|structur|steel|post/.test(c)) set('module.nc', +m[1]);
     // posts, legs, girders, bracing
-    const space = has(/(fewe(st|r)|minimum|min|less|reduce)\s+(posts?|pillars?|columns?|legs|supports)|open (up )?(the )?(floor|space|ceiling|roof)|usable (space|floor)|(more|maximum) (open|free) (space|floor)|pillars? .*(too many|everywhere)/);
+    const space = has(/(?:as )?few(?:er|est)?\s+(?:posts?|pillars?|columns?|legs|supports)(?: as possible)?|(fewe(st|r)|minimum|min|less|reduce)\s+(posts?|pillars?|columns?|legs|supports)|open (up )?(the )?(floor|space|ceiling|roof)|usable (space|floor)|(more|maximum) (open|free) (space|floor)|pillars? .*(too many|everywhere)/);
     const cheap = has(/(lowest|least|min(imum)?|reduce|cut|save)\s+(the )?(cost|price|steel|budget)|\bcheap(er|est)?\b|\beconomical\b/);
     if (space && cheap) { Object.entries({ 'system.objective': 'value', 'system.legs': 0, 'system.postEvery': 0, 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
     else if (space && /\b(open|space|floor|ceiling|usable|free)\b/.test(c) && !/\b(posts?|pillars?|columns?|legs|supports)\b/.test(c)) { Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v)); }
+    else if (space && (S.layout.fresh || !R || !R.layout.tables.length || ops.some(o => o.why === 'new design'))) Object.entries({ 'system.objective': 'space', 'system.legs': 0, 'system.postEvery': 0, 'system.bracing': 'auto', 'system.frameSpacing': 0 }).forEach(([k, v]) => set(k, v));   // empty roof: just choose the goal
     else if (space) ops.push({ fn: () => { const f = fewestPostsSet(); if (f.set) for (const [k, v] of Object.entries(f.set)) applyField(k, v); else notes.push(f.note); }, why: 'fewest posts' });
     else if (cheap) { has(/\b(?:but |and )?(?:keep|stay|still)\w* (?:it |the structure |everything )?(?:strong|safe|sturdy|the same strength)\b/); ops.push({ fn: () => { const f = cheaperSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Saves about ₹${nf(f.saved, 0)} on the structure, with every check still as good as before.`); } else notes.push(f.note); }, why: 'cheaper' }); }
     if (has(/\b(?:shorter|smaller) (?:panel )?(?:groups?|tables?)\b|\b(?:get |come )?closer to (?:the |my )?(?:target|limit|\d+\s*kw)|\b(?:fit|stay|keep it) (?:within|under|below|inside) (?:the |my )?(?:target|limit)/)) ops.push({ fn: () => { const f = closerToTargetSet(); if (f.set) { for (const [k, v] of Object.entries(f.set)) applyField(k, v); notes.push(`Now ${nf(f.k, 2)} kW — under the ${nf(f.T, 1)} kW limit (panels come in whole columns, so this is the closest).`); } else notes.push(f.note); }, why: 'closer to target' });
@@ -4969,44 +5035,91 @@ function chatParse(text) {
     if ((m = hit(rx('(?:rafter|frame) spacing\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('system.frameSpacing', toM(m[1], m[2]));
     else if (has(/(rafter|frame) spacing (to )?auto/)) set('system.frameSpacing', 0);
     // installation type, foundation, material
-    if (!/\bfloor\b/.test(c)) for (const [re, v] of TYPE_WORDS) if (has(re) && !/foundation/.test(c)) { set('install.type', v); break; }
+    if (!/\bfloor\b/.test(c)) for (const [re, v] of TYPE_WORDS) if (has(re) && !/foundation/.test(c)) { hitAll(new RegExp(re.source, 'g')); if (v === 'rcc_elev') hitAll(/\b(?:make it|so|i|can|high|higher|under|below|my|bike|car|scooter)\b/g); set('install.type', v); break; }
     for (const [re, v] of FOUND_WORDS) if (has(re)) { if (IT[S.install.type].founds.includes(v) || ops.some(o => o.k === 'install.type' && IT[o.v].founds.includes(v))) set('install.foundation', v); else notes.push(`${FOUNDS[v]} is not offered for ${IT[S.install.type].name.toLowerCase()}.`); break; }
+    if ((m = hit(rx(`(?:roof (?:slope|pitch|angle)|slope of the roof|(?:sheet|roof) is sloped?)\\s*(?:to|=|of|is|at|:)?\\s*${NUM}\\s*(?:°|deg(?:rees?)?)?`)))) {
+      const ty = (ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type;
+      if (IT[ty].system === 'flush') set('install.roofPitch', +m[1]); else notes.push('The roof slope only matters for a sheet or tiled roof, so I left it.');
+    }
+    if (!OBST_WORDS.some(([re]) => re.test(c)) && !/panel|module|structure|table|catwalk|walkway|parapet|wall|clear|head ?room|tank|frame|post|array/.test(c) && (m = hit(rx(`(?:(?:building|shed|house|factory|eave)s?(?: height)?\\s*(?:is\\s*)?)?${NUM}${UNIT}\\s*(?:high|tall)\\b|eaves? (?:height )?(?:at|is|of)?\\s*${NUM}${UNIT}`)))) set('site.bldgH', toM(m[1] || m[3], m[2] || m[4]));
     if (has(/alumin(i)?um/)) set('system.material', 'al');
     if (has(/\bhdg\b|hot.?dip/)) set('system.material', 'hdg');
     if (has(/pre.?galv/)) set('system.material', 'pg');
     // site
     if ((m = hit(/(?:basic )?wind(?: speed)?\s*(?:to|=|of|is)?\s*(\d+(?:\.\d+)?)\s*(m\/s|km\/?h|kmph)?/))) { if (m[2] && /k/.test(m[2])) set('site.vOverride', +m[1]); else set('site.Vb', +m[1]); }
-    if ((m = hit(rx('(?:clear(?:ance)?|head ?room)(?: height)?\\s*(?:to|=|of|is|under)?\\s*' + NUM + UNIT)))) set('install.clearH', toM(m[1], m[2]));
-    if ((m = hit(rx('(?:(?:structure|panel|panels|table|tables|frame|mounting|module|array)\\s+height|(?:raise|lift|set|put) (?:the )?(?:structure|panels|tables|array)(?: up)?)\\s*(?:to|=|of|is|at)?\\s*' + NUM + UNIT)))) {
+    if ((m = hit(rx('(?:clear(?:ance)?|head ?room)(?: height)?\\s*(?:to|=|of|is|under)?\\s*' + NUM + UNIT)) || hit(rx(NUM + UNIT + '\\s*(?:of )?(?:clear(?:ance)?|head ?room|clear height)\\b')))) { const portal = IT[(ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type].frame === 'portal', k = portal ? 'install.clearH' : 'install.frontClear';
+      let v = toM(m[1], m[2]); if (!m[2] && +m[1] > 5) { v = toM(m[1], 'ft'); notes.push(`I took ${m[1]} as feet (${nf(v, 2)} m).`); }
+      const cur = getPath(S, k); if (/\b(need|needs|at least|minimum|min|enough)\b/.test(c) && !ops.some(o => o.k === 'install.type') && cur >= v - 0.005) { notes.push(`It is already ${nf(cur, 2)} m (${nf(cur / 0.3048, 1)} ft) — that is enough, so I left it.`); ops.push({ fn: () => {}, why: 'enough' }); }
+      else set(k, Math.round(v * 1000) / 1000); }
+    if (!ops.some(o => o.k === 'install.clearH' || o.k === 'install.frontClear' || o.why === 'enough') && /\b(park\w*|bikes?|cars?|scooters?|scooty|walk\w*|head)\b/.test(c) && (m = hit(rx(NUM + '\\s*(mm|cm|m|metres?|meters?|ft|feet|foot|\'|in|inch(?:es)?|")(?!\\s*(?:x|by)\\b)')))) set(IT[(ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type].frame === 'portal' ? 'install.clearH' : 'install.frontClear', Math.round(toM(m[1], m[2]) * 1000) / 1000);   // on a standard roof the clear height is the lower-edge height
+    if ((m = hit(rx('(?:(?:structure|panel|panels|table|tables|frame|mounting|module|array|lower edge)\\s+height|(?:raise|lift|set|put) (?:the )?(?:structure|panels|tables|array|modules)(?: up)?)\\s*(?:to|=|of|is|at)?\\s*' + NUM + UNIT)) || hit(rx('(?:(?:the )?(?:panels?|modules?|tables?|structure|array|lower edge)\\s*(?:is |are |at |sit |sits )?)' + NUM + UNIT + '\\s*(?:above|over|from|off) (?:the )?(?:roof|slab|terrace|floor)')))) {
       const portal = IT[(ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type].frame === 'portal';
       if (IT[S.install.type].system === 'flush') notes.push('Panels on a sheet or tiled roof sit on the roof — their height is fixed.');
       else set(portal ? 'install.clearH' : 'install.frontClear', toM(m[1], m[2]));
     }
     else if ((m = hit(rx('building(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('site.bldgH', toM(m[1], m[2]));
     else if ((m = hit(/(\d+)\s*(?:stor(?:e)?y|stories|storeys|floors?)\b/)) && !/ground floor/.test(c)) set('site.bldgH', Math.round(+m[1] * 3.2 * 2) / 2);
-    if ((m = hit(rx('parapet(?: height)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.parapetH', toM(m[1], m[2]));
+    if ((m = hit(rx('parapet(?: height| wall)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)) || hit(rx(NUM + UNIT + '\\s*(?:high |tall )?parapet(?: wall)?')))) set('install.parapetH', toM(m[1], m[2]));
     if ((m = hit(rx('setback\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.setback', toM(m[1], m[2]));
+    if (has(/\b(?:near|by|close to|on|facing|next to) the (?:beach|sea|coast|ocean|sea ?shore)\b|\bseaside\b|\bsea ?front\b|\bbeach ?side\b/)) set('site.corrosion', 'C5');
+    else if (has(/\bcoastal\b/) && !/cyclon/.test(c)) set('site.corrosion', 'C4');
+    if (has(/\bsoft clay\b|\bblack cotton(?: soil)?\b|\bclay(?:ey)? soil\b/)) set('install.soil', 'soft_clay');
+    else if (has(/\bstiff clay\b/)) set('install.soil', 'stiff_clay');
+    else if (has(/\bloose sand\b/)) set('install.soil', 'loose_sand');
+    else if (has(/\bdense sand\b|\bgravel\b|\bmurrum\b|\bhard soil\b/)) set('install.soil', 'dense_sand');
+    else if (has(/\bsandy(?: soil)?\b|\bmedium(?:.dense)? sand\b|\bsand\b/)) set('install.soil', 'med_sand');
     if (has(/\b(?:(?:no|not)(?: an?)? )?cyclon(?:e|ic)(?: (?:zone|area|prone|region|site))?\b/)) set('site.cyclone', !/\bno(t)?\b/.test(c));
     // modules
     if ((m = hit(/(\d{3})\s*(?:wp|w)\b/))) { const p = Object.entries(MODULES).find(([, v]) => v.Wp === +m[1]); if (S.module.Wp !== +m[1]) { if (p && S.module.preset !== 'custom') { set('module.preset', p[0]); set('module.bifacial', S.module.bifacial); } else set('module.Wp', +m[1]); } else ops.push({ fn: () => {}, why: 'already' }); }   // keep a custom module's size and the bifacial choice; same power → nothing to do
     if (has(/\bbifacial\b/)) set('module.bifacial', !/\bnot?\b|mono.?facial/.test(c));
     // walkways & cleaning gaps
-    if (has(/walkway between (the )?(module )?rows|row walkway|walkway across/)) { if (S.module.nr > 1 || ops.some(o => o.k === 'module.nr' && o.v > 1)) { const nr = (ops.filter(o => o.k === 'module.nr').pop() || {}).v || S.module.nr; set('module.cleanRowsAt', String(Math.floor(nr / 2))); set('module.cleanWalk', true); } else notes.push('Tables have one module row — there is no row to put a walkway between.'); }
+    if (has(/\bno (?:walkway|walkways|gap|path)s? between (?:the )?(?:table )?rows\b|\bno row walkways?\b/)) set('layout.rowWalk', 0);
+    else if ((m = hit(/(?:walkway|path)s? between (?:the )?table rows(?: after every (\d) rows?)?/))) set('layout.rowWalk', +(m[1] || 1));
+    else if ((m = hit(/(?:(?:cleaning |walkway )?gaps?|walkways?|paths?) (?:after|at) (?:module |panel )?rows?\s*(\d+(?:\s*(?:,|and)\s*\d+)*)|\bafter (?:module |panel )?rows?\s*(\d+(?:\s*(?:,|and)\s*\d+)*)/))) { set('module.cleanRowsAt', (m[1] || m[2]).replace(/\s*and\s*/g, ', ').replace(/\s+/g, ' ')); has(/\bcleaning\b/); }
+    else if (has(/walkway between (the )?(module )?rows|row walkway|walkway across/)) { if (S.module.nr > 1 || ops.some(o => o.k === 'module.nr' && o.v > 1)) { const nr = (ops.filter(o => o.k === 'module.nr').pop() || {}).v || S.module.nr; set('module.cleanRowsAt', String(Math.floor(nr / 2))); set('module.cleanWalk', true); } else notes.push('Tables have one module row — there is no row to put a walkway between.'); }
     if ((m = hit(/(?:cleaning )?gaps? (?:after )?every (\d+)/))) set('module.cleanEvery', +m[1]);
     if (has(/\bno (cleaning )?gaps?\b|remove (the )?gaps/)) { set('module.cleanEvery', 0); set('module.cleanRowsAt', ''); }
     if (has(/walk(able)? (on|over) (the )?gaps|grating in (the )?gaps|grating walkway/)) set('module.cleanWalk', true);
     if ((m = hit(rx('walkway(?: width)?\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT))) && !/between/.test(c)) set('install.walkway', toM(m[1], m[2]));
-    if ((m = hit(rx('(?:module )?gap(?: between modules)?\\s*(?:to|=|of|is)?\\s*' + NUM + '\\s*mm')))) set('module.gap', +m[1]);
+    if ((m = hit(rx('(?:(?:roof )?edge (?:gap|distance|clearance|offset)|gap (?:at|from) the (?:roof )?edge)\\s*(?:to|=|of|is)?\\s*' + NUM + UNIT)))) set('install.setback', toM(m[1], m[2]));
+    else if ((m = hit(rx('(?:(?:module|panel) gap|gap between (?:the )?(?:modules|panels))\\s*(?:to|=|of|is)?\\s*' + NUM + '\\s*mm')) || hit(rx(NUM + '\\s*mm\\s*gap between (?:the )?(?:modules|panels)')))) set('module.gap', +m[1]);
+    // more inputs in plain words ("label value" or "value label")
+    const val = (label, unit = UNIT) => hit(rx(`(?:${label})\\s*(?:to|=|of|is|at|:)?\\s*${NUM}${unit}`)) || (m => m && [m[0], m[1], m[2]])(hit(rx(`${NUM}${unit}\\s*(?:high |tall |wide |thick )?(?:${label})`)));
+    if ((m = hit(rx(`(?:roof|slab|terrace)?\\s*(?:load )?(?:capacity|can (?:take|carry|bear|hold)|strength|allowable(?: load)?|load limit)\\s*(?:of|is|=|:)?\\s*(?:up ?to\\s*)?${NUM}\\s*(?:kg|kgs)\\s*(?:\\/|per)?\\s*(?:m2|m²|sq\\.? ?m|square met(?:er|re)s?)?`))) || (m = hit(rx(`${NUM}\\s*kg\\s*(?:\\/|per)\\s*(?:m2|m²|sq\\.? ?m)`)))) { set('install.roofCap', +m[1]); hitAll(/\b(?:roof|slab|terrace)\b/g); }
+    if ((m = val('purlins?(?: (?:spacing|pitch|gap|centres?))?(?: (?:every|@))?|batten spacing'))) set('install.purlinSpacing', toM(m[1], m[2]));
+    if ((m = val('(?:gap|spacing|distance|space) between (?:the )?tables|table (?:gap|spacing)'))) set('install.tableGap', toM(m[1], m[2] || 'm'));
+    if ((m = hit(rx(`(?:(?:module|panel)s?\\s*(?:size|dimensions?)?\\s*(?:is|of|=|:)?\\s*)?${NUM}\\s*(?:mm)?\\s*(?:x|by|\\*)\\s*${NUM}\\s*mm`))) && +m[1] >= 500 && +m[2] >= 500) { set('module.L', Math.max(+m[1], +m[2])); set('module.W', Math.min(+m[1], +m[2])); }
+    if ((m = hit(rx(`${NUM}\\s*kgs?\\s*(?:each|per (?:module|panel)|a (?:module|panel))|(?:(?:module|panel)s? )?(?:weight|mass|weighs?)\\s*(?:is|of|=|:)?\\s*${NUM}\\s*(?:kg)?(?! ?\\/)`))) && !/ballast|block|pedestal|tank/.test(c)) set('module.mass', +(m[1] || m[2]));
+    if (has(/\b(?:raised |elevated )?catwalks?\b|\braised walkways?\b|walkway on posts/)) {
+      set('layout.walkType', 'catwalk');
+      if ((m = val('(?:catwalk|walkway|deck)? ?(?:height|high|tall)|(?:catwalk|deck) (?:at|is)'))) set('layout.cat.height', toM(m[1], m[2]));
+      if ((m = hit(rx(`posts? (?:every|at|spacing(?: of)?)\\s*${NUM}${UNIT}`)))) set('layout.cat.postSpacing', toM(m[1], m[2]));
+      if (has(/\bfrp\b/)) set('layout.cat.deck', 'frp'); else if (has(/\b(?:gi|galvani[sz]ed) grating\b/)) set('layout.cat.deck', 'gi');
+      hitAll(/\b(?:with|and|grating|deck)\b/g);
+    } else if (/\bcatwalk/i.test(text) && (m = hit(rx(`(?:catwalk )?posts? (?:spacing|every|at)\\s*(?:of|is|=)?\\s*${NUM}${UNIT}`)))) set('layout.cat.postSpacing', toM(m[1], m[2]));   // same message mentions the catwalk
+    else if (has(/\bfrp (?:grating )?walkways?\b/)) set('layout.walkType', 'frp');
+    if (has(/\b(?:no|without) (?:hand ?rails?|railings?)\b/)) set('layout.cat.handrail', 'none');
+    else if (has(/hand ?rails? (?:on )?both sides/)) set('layout.cat.handrail', 'both');
+    else if (has(/hand ?rails? (?:on )?one side/)) set('layout.cat.handrail', 'one');
+    else if (has(/\b(?:gi|galvani[sz]ed) grating walkways?\b/)) set('layout.walkType', 'gi');
+    else if (has(/\b(?:concrete )?pavers?\b|\bpcc walkways?\b/)) set('layout.walkType', 'pcc');
+    for (const [role, re] of [['girder', 'main beams?|girders?'], ['rafter', 'rafters?'], ['column', 'columns?|posts?|legs?'], ['purlin', 'purlins?|rails?'], ['brace', 'brac(?:e|es|ing)']]) {
+      if ((m = hit(rx(`(?:${re})(?: section| size)?\\s*(?:to|=|is|as|of|:)?\\s*(ismb|ismc|isa|shs|rhs|chs|c|l)\\s*-?\\s*(\\d+(?:\\.\\d+)?(?:\\s*x\\s*\\d+(?:\\.\\d+)?)*)`)))) {
+        const fam = m[1].toUpperCase(), dims = m[2].replace(/\s+/g, '').replace(/\./g, 'p');
+        const sec = S.A.sections.find(s => s.roles.includes(role) && (s.id.toUpperCase() === `${fam}_${dims}`.toUpperCase() || s.id.toUpperCase().startsWith(`${fam}_${dims}`.toUpperCase())));
+        if (sec) set('system.sections.' + role, sec.id); else { notes.push(`I don't have ${fam} ${m[2]} as a ${role} section.`); ops.push({ fn: () => {}, why: 'no section' }); }
+      } else if (has(rx(`(?:${re})(?: section| size)?\\s*(?:to )?auto\\b`))) set('system.sections.' + role, 'auto');
+    }
     // obstructions
-    if ((m = c.match(/\b(add|place|put|there is|there's|with)\b\s+(?:a |an |one )?(.*)/))) {
+    if ((m = c.match(/\b(add|place|put|there is|there are|there's|with|also)\b\s+(?:a |an |one )?(.*)/) || c.match(/^(?:and |plus )?(a|an|one)\s+(.*)/))) {
       const what = OBST_WORDS.find(([re]) => re.test(m[2]));
       const txt = m[2];
       if (what) {
-        ops.push({ fn: () => chatAddObst(what[1], txt), why: 'add ' + what[1] });
-        use(m[1]); use((txt.match(what[0]) || [])[0]); hitAll(/\b(?:water|room|unit|outdoor)\b/g);
+        ops.push({ fn: () => chatAddObst(what[1], txt), why: 'add ' + what[1] }); hitAll(/\b(?:with|without|no|a)?\s*(?:roof )?hatch\b/g);
+        use(m[1]); use((txt.match(what[0]) || [])[0]); hitAll(/\b(?:water|rooms?|unit|outdoor|stairs?|mumty|mumtee|sintex|syntex|plastic|overhead|black|one|corner|side|back|rear|front|round|dia(?:meter)?|about|like|around|small|big)\b/g);
         has(rx(NUM + UNIT + '\\s*(?:x|by)\\s*' + NUM + UNIT + '(?:\\s*(?:x|by)\\s*' + NUM + UNIT + ')?'));
         has(rx('(?:height|high|tall)\\s*(?:of)?\\s*' + NUM + UNIT)); has(rx(NUM + UNIT + '\\s*(?:high|tall)'));
-        has(rx('at\\s*' + NUM + UNIT + '\\s*(?:,|and|x)\\s*' + NUM + UNIT));
+        has(rx('at\\s*' + NUM + UNIT + '\\s*(?:,|and|x)\\s*' + NUM + UNIT)); has(rx(NUM + UNIT + '\\s*(?:round|dia(?:meter)?|wide|across|square)\\b')); has(rx('(?:dia(?:meter)?|round|size|about|around|like)\\s*(?:of\\s*|is\\s*)?' + NUM + UNIT));
         hitAll(/\b(?:north|south|east|west|centre|center|middle)\b/g);
       }
     }
@@ -5040,6 +5153,12 @@ function chatParse(text) {
       const f = findField(m[1]);
       if (f) { const v = coerce(f, m[2]); if (v !== undefined && !(typeof v === 'number' && !isFinite(v))) ops.push({ k: f.k, v, fuzzy: true }); else notes.push(`I found “${pathLabel(f.k)}” but could not read “${m[2]}” as a value for it.`); }
     }
+    if (ops.length + acts.length === before && (m = c0.match(/^(?:set|change|make|update)?\s*(?:the )?([a-z][a-z /()-]{2,40}?)\s+(\d+(?:\.\d+)?)\s*(mm|cm|m|kg|kn|kw|wp|°|deg|degrees|%|years?)?$/i))) {
+      const f = findField(m[1]);
+      if (f) { const v = coerce(f, m[2]); if (v !== undefined && isFinite(v)) ops.push({ k: f.k, v: f.u === 'm' && /mm/i.test(m[3] || '') ? v / 1000 : v, fuzzy: true }); }
+    }
+    if (ops.length + acts.length === before && findField.hidden) { notes.push(`“${findField.hidden}” does not apply to ${IT[S.install.type].name.toLowerCase()}, so I changed nothing.`); ops.push({ fn: () => {}, why: 'not applicable' }); findField.hidden = null; return; }
+    if (ops.length + acts.length === before && c.split(/\s+/).every(w => { const x = w.replace(/[^a-z0-9]/g, ''); return !x || FILLER.has(x); })) return;   // nothing but filler words ("the site is")
     if (ops.length + acts.length === before && !/^(please|ok|okay|thanks|thank you|hi|hello)\b/.test(c)) ops.push({ unknown: c0 });
       })();
     // what the rules did not use: anything meaningful left means the clause was only partly understood
@@ -5049,45 +5168,104 @@ function chatParse(text) {
       const left = rest.replace(/[^a-z0-9.%°]+/g, ' ').split(/\s+/).filter(w => w && !FILLER.has(w) && !/^\.+$/.test(w));
       if (left.length) partial.push({ clause: c0, left: left.join(' ') });
     }
+    const ob = OBST_WORDS.find(([re]) => re.test(c0.toLowerCase())); if (ob) lastObst = ob[1];
   }
   return { ops, notes, acts, clauses, partial };
 }
-/** Add an obstruction from words like "2 x 2 x 1.5 m in the north-east corner" or "at 3, 4". */
-function chatAddObst(type, txt) {
-  const d = { ...OBST_DEFAULTS[type] }, I = S.install;
-  const m = txt.match(rx(NUM + UNIT + '\\s*(?:x|by)\\s*' + NUM + UNIT + '(?:\\s*(?:x|by)\\s*' + NUM + UNIT + ')?'));
-  if (m) { d.w = toM(m[1], m[2] || m[4]); d.d = toM(m[3], m[4] || m[2]); if (m[5]) d.h = toM(m[5], m[6] || m[4]); }
-  const hm = txt.match(rx('(?:height|high|tall)\\s*(?:of)?\\s*' + NUM + UNIT)) || txt.match(rx(NUM + UNIT + '\\s*(?:high|tall)'));
-  if (hm) d.h = toM(hm[1], hm[2]);
+/** Size and place of a roof object from words like "2 x 2 x 1.5 m in the north-east corner", "5 ft round", "at 3, 4".
+ *  With an existing object, only what the words mention changes. */
+function obstSpec(type, txt, o) {
+  const I = S.install, d = o ? { ...o } : { ...OBST_DEFAULTS[type] }, got = {};
+  const m = txt.match(rx(NUM + UNIT + '\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + '(?:\\s*(?:x|by|\\*)\\s*' + NUM + UNIT + ')?'));
+  if (m) { const u = m[2] || m[4] || (!m[2] && !m[4] && (+m[1] > I.roofL * 0.6 || +m[3] > I.roofW * 0.6 || /ft|feet|foot/.test(String(S.view && S.view.units) + (chatEditObst.msg || ''))) ? 'ft' : null); d.w = toM(m[1], m[2] || u); d.d = toM(m[3], m[4] || u); if (m[5]) d.h = toM(m[5], m[6] || u); got.size = true; got.ft = u === 'ft' && !m[2] && !m[4]; }
+  else {   // one size: "5 ft round", "about 1.5 m wide", "dia 1.2 m"
+    const one = txt.match(rx(NUM + UNIT + '\\s*(?:round|dia(?:meter)?|wide|across|square)\\b')) || txt.match(rx('(?:dia(?:meter)?|round|size|about|around|approx\\w*|roughly|like)\\s*(?:of\\s*|is\\s*)?' + NUM + '\\s*(mm|cm|m|metres?|meters?|ft|feet|foot|\'|in|inch(?:es)?|")(?!\\s*(?:x|by|high|tall|height)\\b)'));
+    if (one) { d.w = d.d = toM(one[1], one[2]); got.size = true; }
+  }
+  const hm = txt.match(rx('(?:height|high|tall)\\s*(?:of|is)?\\s*' + NUM + UNIT)) || txt.match(rx(NUM + UNIT + '\\s*(?:high|tall)'));
+  if (hm) { d.h = toM(hm[1], hm[2]); got.h = true; }
   if (/opening|skylight|sunlight/.test(txt)) d.name = 'Sunlight opening';
-  if (type === 'lift' && !m) d.h = R && R.layout ? Math.max(1.2, Math.round(R.layout.h0 * 0.5 * 10) / 10) : d.h;
-  let ex = (I.roofL - d.w) / 2, sn = (I.roofW - d.d) / 2;
-  const at = txt.match(rx('at\\s*' + NUM + UNIT + '\\s*(?:,|and|x)\\s*' + NUM + UNIT));
-  if (at) { ex = toM(at[1], at[2]); sn = toM(at[3], at[4]); }
-  else {
-    if (/north/.test(txt)) sn = 0.3; if (/south/.test(txt)) sn = I.roofW - d.d - 0.3;
-    if (/west/.test(txt)) ex = 0.3; if (/east/.test(txt)) ex = I.roofL - d.w - 0.3;
+  if (!o && type === 'lift' && !m && !got.h) d.h = R && R.layout ? Math.max(1.2, Math.round(R.layout.h0 * 0.5 * 10) / 10) : d.h;
+  let ex = o ? o.ex : (I.roofL - d.w) / 2, sn = o ? o.sn : (I.roofW - d.d) / 2;
+  const at = txt.match(rx('\\bat\\s*' + NUM + UNIT + '\\s*(?:,|and|x)\\s*' + NUM + UNIT));
+  const N = /north|\bback\b|\brear\b/.test(txt), So = /south|\bfront\b/.test(txt), W = /west/.test(txt), E = /east/.test(txt), C = /\b(centre|center|middle)\b/.test(txt), K = /corner/.test(txt);
+  if (at) { ex = toM(at[1], at[2]); sn = toM(at[3], at[4]); got.pos = true; }
+  else if (N || So || W || E || C || K) {
+    got.pos = true; ex = (I.roofL - d.w) / 2; sn = (I.roofW - d.d) / 2;
+    if (N) sn = 0.3; if (So) sn = I.roofW - d.d - 0.3; if (W) ex = 0.3; if (E) ex = I.roofL - d.w - 0.3;
+    if (K && !N && !So) sn = 0.3; if (K && !W && !E) ex = 0.3;   // "in one corner" → north-west
+  } else if (o && got.size) {   // resized in place: keep its gap to the nearer edges
+    const gE = I.roofL - o.ex - o.w, gS = I.roofW - o.sn - o.d;
+    if (gE < o.ex) ex = I.roofL - d.w - gE; if (gS < o.sn) sn = I.roofW - d.d - gS;
   }
   const r2 = v => Math.round(v * 100) / 100;
-  I.obstacles.push({ ...d, type, ex: r2(Math.max(0, ex)), sn: r2(Math.max(0, sn)), w: r2(d.w), d: r2(d.d), h: r2(d.h) });
+  Object.assign(d, { type, w: r2(d.w), d: r2(d.d), h: r2(d.h) });
+  d.ex = r2(Math.min(Math.max(0, ex), Math.max(0, I.roofL - d.w))); d.sn = r2(Math.min(Math.max(0, sn), Math.max(0, I.roofW - d.d)));
+  return { d, got };
 }
+function chatAddObst(type, txt) { S.install.obstacles.push(obstSpec(type, txt).d); }
+/** Resize or move the last object of this kind (adds one if there is none). */
+function chatEditObst(type, txt, notes) {
+  const I = S.install, idx = I.obstacles.map((o, j) => (o.type === type || (type === 'zone' && isZone(o)) ? j : -1)).filter(j => j >= 0).pop();
+  if (idx == null) { chatAddObst(type, txt); return; }
+  const { d, got } = obstSpec(type, txt, I.obstacles[idx]);
+  if (!got.size && !got.h && !got.pos) { notes.push('I could not tell what to change on it — give a size like “8 x 10 ft” or a place like “south-west corner”.'); return; }
+  const o = I.obstacles[idx], name = String(o.name || type).toLowerCase();
+  if (['w', 'd', 'h', 'ex', 'sn'].every(k => Math.abs(o[k] - d[k]) < 0.01)) { if (!(chatEditObst.touched || new Set()).has(idx)) notes.push(`The ${name} is already like that.`); return; }
+  (chatEditObst.touched = chatEditObst.touched || new Set()).add(idx);
+  if (got.ft) notes.push(`I read those sizes as feet (${nf(d.w, 2)} × ${nf(d.d, 2)} m).`);
+  I.obstacles[idx] = d;
+}
+/** Size that keeps the investment within a budget (₹, after subsidy). */
+function budgetFit(B, notes) {
+  let r = compute(S, { lite: true, shading: R ? R.shading : null });
+  if (!r.kWp) { notes.push(`There are no panels on the roof yet, so I can’t fit the ${inr(B)} budget — place panels first.`); return; }
+  if (!r.cost) { notes.push('Costing is switched off, so I can’t check the budget.'); return; }
+  if (r.cost.net <= B) { notes.push(`It already costs about ${inr(r.cost.net)} after subsidy — within ${inr(B)}.`); return; }
+  const step = S.module.Wp / 1000; let T = Math.floor(r.kWp * B / r.cost.net / step) * step;
+  for (let i = 0; i < 40 && T >= step; i++) {
+    S.system.target = Math.round(T * 100) / 100; S.layout.fresh = false; r = compute(S, { lite: true, shading: R ? R.shading : null });
+    if (r.cost && r.cost.net <= B) break; T -= step;
+  }
+  if (T < step || !r.cost || r.cost.net > B) { notes.push(`I could not get it under ${inr(B)} — even the smallest system costs more.`); return; }
+  notes.push(`To stay within ${inr(B)}, the size is now ${nf(r.kWp, 2)} kW (about ${inr(r.cost.net)} after subsidy).`);
+}
+/** kW of panels that would cover a monthly bill at the app's tariff. */
+const billKW = bill => { const y = R && R.kWp > 0 ? R.energy.annual / R.kWp : 1400; return Math.max(1, Math.round(bill / S.cost.tariff * 12 / y * 10) / 10); };
 
 /* ---------- answers from the current results ---------- */
 function chatAnswer(q) {
   const c = q.toLowerCase(); if (!R) return null;
-  const st = R.struct, sp = R.space, k = R.cost;
+  const st = R.struct, sp = R.space, k = R.cost, I = S.install;
   const fails = st ? st.checks.filter(x => x.util > 1) : [];
-  if (/post|pillar|column|leg|floor|space|ceiling/.test(c) && sp) return `${sp.posts} posts on the roof (${nf(sp.per100, 1)} per 100 m² of array, footprint ${nf(sp.foot, 2)} m²). Largest clear bay ${lenTxt(sp.bayEW, 1)} × ${lenTxt(sp.bayNS, 1)}, headroom ${lenTxt(sp.headroom, 2)}, ${sp.diagonals ? 'diagonal braces between legs' : 'knee braces only'}. ${S.system.objective !== 'space' ? 'Say “fewest posts” to open up the floor (girders carry rafters between posts).' : ''}`;
-  if (/fail|problem|wrong|issue|why|status|ok\b|safe/.test(c)) {
-    if (!fails.length && R.status !== 'fail') return `Status: ${R.status === 'ok' ? 'all checks pass' : 'passes, with warnings'} (max utilisation ${pct(R.maxUtil)}).${R.warnings.length ? ' Warnings: ' + R.warnings.slice(0, 3).map(w => w.msg).join(' ') : ''}`;
-    return `${fails.length} check(s) fail: ${fails.slice(0, 4).map(x => `${x.grp} — ${x.item} (${pct(x.util)})`).join('; ')}.${R.recs && R.recs[0] ? ' First recommendation: ' + R.recs[0].title + '.' : ''}`;
+  const ft = m => `${nf(m, 2)} m (${nf(m / 0.3048, 1)} ft)`;
+  const grp = `${R.P.nr} row${R.P.nr > 1 ? 's' : ''} × ${R.P.nc} panel${R.P.nc > 1 ? 's' : ''}, ${R.P.orient === 'P' ? 'upright' : 'sideways'}`;
+  if (R.layout.fresh && /panel|kw|size|how (big|many)|save|cost|payback|post/.test(c)) return 'The roof is still empty — say “place panels” first.';
+  if (!R.nModules && /panel|why|0|zero|none|nothing|fit|problem|wrong|status|ok\b/.test(c)) return `No panel group fits: each group is ${grp}, and the free roof (after edge gaps and objects) is too small for it. Tap a fix below to use smaller groups.`;
+  if (/how (?:high|tall)|height|clear|bike|car|scooter|head ?room/.test(c)) return IT[I.type].frame === 'portal' ? `The structure is ${ft(I.clearH)} clear underneath — that is the free height to walk or park below it.` : `The panels’ lowest edge is ${ft(R.layout.h0 || I.frontClear)} above the roof. For space to walk or park underneath, say “raised structure, 7 ft clear”.`;
+  if (/save|saving|bill|kitna|kharcha|kharch|spend|cost|price|payback|roi|money|budget|invest|rupee|₹|lakh|paisa|month/.test(c)) {
+    if (!R.kWp) return 'There are no panels on the roof yet, so there is no cost or saving to show — tap a fix to fit some panels first.';
+    if (!k) return 'Costing is switched off (Cost section).';
+    const mo = k.y1 / 12, bill = CHAT.bill;
+    return `It costs about ${inr(k.net)} after the subsidy. It saves about ${inr(bill ? Math.min(mo, bill) : mo)} a month (${inr(bill ? Math.min(k.y1, bill * 12) : k.y1)} in the first year) at ₹${nf(S.cost.tariff, 1)} per unit, so it pays for itself in about ${k.payback != null ? nf(k.payback, 1) + ' years' : 'more than 25 years'}.` +
+      (bill && mo > bill * 1.1 ? ` It makes more power than your ${inr(bill)} bill uses — about ${nf(billKW(bill), 1)} kW would be enough.` : !bill ? ' Tell me your monthly bill (e.g. “my bill is 3000 a month”) for a closer number.' : '');
   }
-  if (/cost|price|payback|saving|roi|money|budget/.test(c)) return k ? `Investment ${inr(k.net)} (${nf(k.perWp, 1)} ₹/Wp), year-1 saving ${inr(k.y1)}, payback ${k.payback != null ? nf(k.payback, 1) + ' years' : '> 25 years'}.` : 'Costing is switched off (Cost section).';
-  if (/energy|generat|units|yield|kwh|production/.test(c)) return `${nf(R.energy.annual)} kWh per year (${nf(R.energy.SY)} kWh/kWp), ${nf(R.kWp, 2)} kWp with ${R.nModules} modules.`;
-  if (/wind/.test(c)) return `Basic wind speed ${S.site.Vb} m/s; design wind speed ${nf(R.wind.Vzg * 3.6)} km/h at the array.`;
-  if (/steel|weight|kg|mass|load/.test(c)) return `Structure ${nf(R.loads.structKg)} kg (${nf(R.loads.kgPerKWp)} kg/kWp); load on the roof ${nf(R.loads.perM2)} kg/m² over the array.`;
-  if (/size|capacity|kw|module|panel|how (big|many)/.test(c)) return `${nf(R.kWp, 2)} kWp: ${R.nModules} modules on ${R.layout.tables.length} table(s), ${R.P.nr}${R.P.orient} × ${R.P.nc}, tilt ${R.P.tilt}°.`;
+  if (/post|pillar|column|leg|floor|space|ceiling/.test(c) && sp) return `${sp.posts} posts stand on the roof. The biggest open space between them is ${lenTxt(sp.bayEW, 1)} × ${lenTxt(sp.bayNS, 1)}. ${S.system.objective !== 'space' ? 'Say “fewest posts” to free up the roof.' : ''}`;
+  if (/fail|problem|wrong|issue|why|status|ok\b|okay|safe|good|fine|theek|thik/.test(c)) {
+    if (!fails.length && R.status !== 'fail') return `${R.status === 'ok' ? 'Yes — it is safe: all strength checks pass.' : 'It is safe, with some warnings:'}${R.warnings.length ? ' ' + R.warnings.slice(0, 3).map(w => w.msg).join(' ') : ''}`;
+    if (!fails.length) return `It doesn’t work yet: ${(R.warnings.filter(w => w.level === 'fail')[0] || R.warnings[0] || { msg: 'no structure fits' }).msg} Tap a fix below.`;
+    return `Some parts are too weak: ${fails.slice(0, 3).map(x => `${x.grp} — ${x.item}`).join('; ')}. Tap a fix below.`;
+  }
+  if (/energy|generat|units|yield|kwh|production|power/.test(c)) return `About ${nf(R.energy.annual)} units (kWh) a year — roughly ${nf(R.energy.annual / 12)} a month — from ${nf(R.kWp, 2)} kW of panels.`;
+  if (/wind/.test(c)) return `Design wind speed for this site: ${S.site.Vb} m/s (${nf(S.site.Vb * 3.6)} km/h).`;
+  if (/steel|weight|kg|mass|load/.test(c)) return `The structure weighs about ${nf(R.loads.structKg)} kg; with panels it puts about ${nf(R.loads.perM2)} kg per m² on the roof under the panels.`;
+  if (/size|capacity|kw|module|panel|how (big|many)/.test(c)) return `${nf(R.kWp, 2)} kW: ${R.nModules} panels in ${R.layout.tables.length} group${R.layout.tables.length > 1 ? 's' : ''} (${grp}), tilted ${R.P.tilt}°.`;
   return null;
+}
+/** Short help for a message that was not understood. */
+function chatHelpShort() {
+  const ex = R && R.layout.fresh ? ['roof 40 x 25 ft', 'water tank in the north-west corner', 'place panels'] : ['more panels', 'raised structure, 7 ft clear', 'what will I save?'];
+  return `<div class="muted">Try short sentences, one thing each — for example ${ex.map(e => `<button class="btn sm say-btn" type="button" data-q="${esc(e)}">${esc(e)}</button>`).join(' ')} — or type “help” for more.</div>`;
 }
 function chatHelp() {
   return `<p>Type what you want in plain words — several things at once is fine. Examples:</p><ul class="chat-ex">${[
@@ -5533,10 +5711,12 @@ function runParsed(p) {
   for (const o of p.ops) {
     if (o.unknown) { unknown.push(o.unknown); continue; }
     if (o.fn) { o.fn(); continue; }
+    if (String(getPath(S, o.k)) === String(o.v)) continue;   // already so: no side effects (e.g. re-choosing the same material keeps the chosen sections)
     if (!applyField(o.k, o.v)) setPath(S, o.k, o.v);
   }
   // a new project keeps its roof empty while the roof, site or building is set up; panel, capacity or structure requests place the panels
-  if (S.layout.fresh && p.ops.some(o => !o.unknown && o.k && /^(module|system|layout)\./.test(o.k))) S.layout.fresh = false;
+  if (wasFresh) S.layout.fresh = !p.ops.some(o => o.why === 'place panels' || (o.k === 'system.target' && o.v > 0));   // only a request for panels fills an empty roof
+  const nums = p.ops.filter(o => o.k && typeof o.v === 'number'); if (nums.length) CHAT.lastNums = nums.map(o => { const f = (chatFields().find(x => x.f.k === o.k) || {}).f || {}; return { k: o.k, v: o.v, u: f.u }; });
   const applied = changeList(before, JSON.parse(histSnap()), 10);
   if (wasFresh && !S.layout.fresh) applied.unshift('Placed the panels on the roof');
   if (applied.length || p.ops.some(o => o.fn)) { renderForm(); runCompute(); }
@@ -5615,9 +5795,11 @@ function lostPanels(n0) {
 }
 /** When the design no longer works, offer one-tap fixes right in the chat. */
 function chatFixes() {
-  const mode = fixMode(); if (!mode) return;
+  const more = CHAT.wantMore; CHAT.wantMore = false;
+  const mode = fixMode() || (more && R && !R.layout.fresh ? 'short' : null); if (!mode) return;
   if (mode === 'clash' && (CHAT.b0 && (CHAT.c0 || 0) >= R.clashes.length)) return;   // only for clashes this request created
-  chatAdd('bot', `<div class="chat-fixes">${mode === 'clash' ? '⚠️ Something on the roof is now in the way of the structure. Tap a fix:' : '❌ The design doesn’t work right now. Tap a fix, or tap “Undo this” above.'}<div class="fix-list"><span class="muted">Looking for fixes…</span></div></div>`);
+  if (mode === 'short' && !more && R.nModules && (CHAT.w0 || []).some(w => /^Target .* needs/.test(w)) && CHAT.t0 === S.system.target) return;   // shortfall was already there
+  chatAdd('bot', `<div class="chat-fixes">${mode === 'short' ? (!R.nModules ? '⚠️ No panel group fits on the roof yet. These would fit:' : S.system.target > 0 && R.kWp < S.system.target * 0.95 ? `⚠️ Only ${nf(R.kWp, 2)} kW fits, short of the ${nf(S.system.target, 1)} kW target. These fit more:` : `That is as many panels as fit with these panel groups (${nf(R.kWp, 2)} kW). These fit more:`) : mode === 'clash' ? '⚠️ Something on the roof is now in the way of the structure. Tap a fix:' : '❌ The design doesn’t work right now. Tap a fix, or tap “Undo this” above.'}<div class="fix-list"><span class="muted">Looking for fixes…</span></div></div>`);
   const box = $('#chatLog').lastElementChild;
   findFixes(3, mode).then(list => { const l = $('.fix-list', box); if (l) l.innerHTML = fixButtonsHTML(list); $('#chatLog').scrollTop = $('#chatLog').scrollHeight; });
 }
@@ -5645,7 +5827,9 @@ const CLAIM_RE = /\b(raised|lowered|reduced|increased|decreased|changed|removed|
 function rulesReply(text, p, q, h0, instant) {
   const known = p.ops.filter(o => !o.unknown).length;
   const tag = instant ? engineTag('⚡ Instant — no AI needed') + `<button class="btn sm ghost ask-ai" type="button" data-q="${esc(text)}" data-h="${h0}">✨ Ask AI instead</button>` : engineTag('Offline assistant');
-  if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I could not find that in the results. Try “how many posts?”, “why is it failing?”, “what is the payback?” or “help”.') + tag); return; }
+  const NOOP = new Set(['not applicable', 'which', 'budget?', 'enough', 'ambiguous', 'no section']);
+  if (q && known && p.ops.every(o => o.unknown || (o.fn && NOOP.has(o.why))) && chatAnswer(text)) { chatAdd('bot', esc(chatAnswer(text)) + tag); chatFixes(); return; }
+  if (q && !known) { chatAdd('bot', esc(chatAnswer(text) || 'I don’t know that one. I can answer things like “how many posts?”, “is it safe?”, “how much will I save?” or “how high is it?”.') + tag); chatFixes(); return; }
   const n0 = R ? R.nModules : 0;
   const res = runParsed(p); chatActs(p.acts);
   const lost = lostPanels(n0);
@@ -5653,11 +5837,14 @@ function rulesReply(text, p, q, h0, instant) {
     chatAdd('bot', `The AI is taking a short break (free usage limit), and I can only follow simple commands meanwhile.${retryHTML(text, groqRestSecs())}`);
     return;
   }
+  if (!res.applied.length && !p.acts.length && p.ops.some(o => o.why === 'more panels')) { chatFixes(); return; }
   if (!res.applied.length && !p.acts.length) {
-    chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : p.notes.length ? '' : 'Nothing to change — that is already the design. '}${p.notes.map(esc).join(' ')}${res.unknown.length ? chatHelp() : ''}`);
+    chatAdd('bot', `${res.unknown.length ? `I didn’t understand “${esc(res.unknown.join('; '))}”. ` : p.notes.length ? '' : (p.ops.some(o => o.why === 'place panels') ? 'The panels are already on the roof. ' : (() => { const ks = p.ops.filter(o => o.k && !o.unknown); if (p.ops.some(o => o.why === 'already')) return `Already set: the panels are ${S.module.Wp} Wp. `; return ks.length ? 'Already set: ' + ks.slice(0, 4).map(o => plainTxt(`${pathLabel(o.k)} is ${fieldValTxt(o.k, getPath(S, o.k))}`)).join(' · ') + '. ' : 'Nothing to change — that is already the design. '; })())}${p.notes.map(esc).join(' ')}${R && R.layout.fresh && !res.unknown.length ? ' Next, tell me the roof size, e.g. “roof 40 x 25 ft”.' : ''}${res.unknown.length ? chatHelpShort() : ''}`);
     return;
   }
-  if (res.applied.length) chatAdd('bot', `<div class="chat-done">Changed: ${res.applied.map(esc).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — ${x.left.split(' ').length <= 4 ? `I ignored: “${esc(x.left)}”` : 'I did only the part above'}. ${CHAT.engine === 'rules' ? 'Offline mode, so I did only this part — check it.' : groqKey() ? 'The AI is on a short break, so I did only this part — check it, or ask again in a minute.' : 'Check the change, or add an AI key under ⚙ for full understanding.'}</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${lost}${chatTail(true)}${tag}`, h0);
+  const qa = q ? text.split(/(?<=\?)/).filter(x => x.includes('?')).map(x => chatAnswer(x)).filter(Boolean)[0] : null;
+  if (qa) res.unknown = res.unknown.filter(u => !/^(how|what|why|is|are|where|which|does|do|can)\b/i.test(u.trim()));
+  if (res.applied.length) chatAdd('bot', `${qa ? `<div>${esc(qa)}</div>` : ''}<div class="chat-done">Changed: ${res.applied.map(x => esc(plainTxt(x))).join(' · ')}</div>${res.unknown.length ? `<div class="muted">Not understood: ${res.unknown.map(esc).join(' · ')}</div>` : ''}${p.partial.filter(x => x.left !== 'which one').map(x => `<div class="muted">Partly understood “${esc(x.clause)}” — ${x.left.split(' ').length <= 4 ? `I ignored: “${esc(x.left)}”` : 'I did only the part above'}. ${CHAT.engine === 'rules' ? 'Offline mode, so I did only this part — check it.' : groqKey() ? 'The AI is on a short break, so I did only this part — check it, or ask again in a minute.' : 'Check the change, or add an AI key under ⚙ for full understanding.'}</div>`).join('')}${p.notes.map(n => `<div class="muted">${esc(n)}</div>`).join('')}${lost}${chatTail(true)}${tag}`, h0);
   chatFixes();
 }
 document.addEventListener('click', e => { const b = e.target.closest('.say-btn'); if (!b || CHAT.busy) return; b.remove(); chatSend(b.dataset.q); });
@@ -5668,12 +5855,18 @@ document.addEventListener('click', e => {
   b.remove(); chatSend(b.dataset.q, true);
 });
 function chatActs(acts) {
-  for (const a of acts) ({ undo: () => histGo(-1), redo: () => histGo(1), optimize: () => { closeChat(); openOptimizer(); }, share: () => { closeChat(); openShare(); },
+  for (const a of acts) ({ undo: () => { const ok = HIST.i > 0; histGo(-1); chatAdd('bot', ok ? '↩ Undone — the design is back to the step before.' : 'There is nothing to undo.'); }, redo: () => { histGo(1); chatAdd('bot', '↪ Redone.'); }, optimize: () => { closeChat(); openOptimizer(); }, share: () => { closeChat(); openShare(); },
     eng: () => printReport('eng'), cust: () => printReport('cust'), demo: () => { const h = HIST.i; loadDesign(demoDesign()); chatAdd('bot', 'Loaded the demo design.', h); },
     resetA: () => resetAssumptions(), help: () => {} })[a]();
 }
+/** Everyday words for the app's technical labels in chat change lines. */
+const PLAIN = [[/RCC pedestal doweled to slab \(chemical anchors\)( \+ foundation bolts)?/g, 'concrete blocks fixed into the roof'], [/RCC pedestal \(dead-weight\)( \+ foundation bolts)?/g, 'heavy concrete blocks resting on the roof'],
+  [/RCC flat roof — standard \(low-rise\)/g, 'flat roof, low frame'], [/RCC flat roof — elevated/g, 'flat roof, raised frame (space underneath)'], [/Cross-bracing/g, 'Diagonal stiffening bars'], [/Module rows per table/g, 'Panel rows per group'],
+  [/Modules per row \(columns\)/g, 'Panels per row'], [/Clear height under the panels/g, 'Free height under the panels'], [/\bkWp\b/g, 'kW'], [/\bmodules\b/g, 'panels'], [/\btables?\b/g, m => m === 'table' ? 'panel group' : 'panel groups']];
+const plainTxt = s => PLAIN.reduce((a, [re, to]) => a.replace(re, to), String(s));
 /** Short status after a change: size, posts, status. */
-function chatTail(changed) {
+function chatTail(changed) { return plainTxt(chatTail0(changed)); }
+function chatTail0(changed) {
   if (!changed || !R) return '';
   const sp = R.space;
   if (R.layout.fresh) return `<div class="chat-now">Now: empty roof ${nf(S.install.roofL, 1)} × ${nf(S.install.roofW, 1)} m — say “place panels” when the roof is set up.</div>`;
