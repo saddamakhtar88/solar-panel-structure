@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
-<title>PV Structure Designer</title>
+<title>PV Structure Designer · by Akhtar</title>
 <!--
   PV Mounting Structure Designer — single-file static web app
   ------------------------------------------------------------
@@ -57,6 +57,7 @@ small,.muted{color:var(--muted)}
 .brand{font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:15px}
 .brand .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:7px;transform:translateY(-1px)}
 .brand small{display:none;font-weight:400;margin-left:4px}
+.brand .b-by{margin-left:6px;font-size:11.5px;font-weight:500;font-style:italic;color:var(--accent-ink);letter-spacing:.01em}
 .spacer{flex:1}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--border-2);background:var(--panel);padding:8px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;line-height:1.2}
 .btn:hover{background:var(--panel-2)}
@@ -78,6 +79,7 @@ small,.muted{color:var(--muted)}
 .menu-pop.open{display:block}
 .menu-pop button,.sheet-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px}
 .menu-pop button:hover,.sheet-list button:hover{background:var(--panel-2)}
+.menu-pop button .i,.sheet-list button .i{color:#667085;width:17px;height:17px}.menu-pop button:hover .i,.sheet-list button:hover .i{color:var(--accent-ink)}
 .sheet-list{display:flex;flex-direction:column}
 .sheet-list hr{border:0;border-top:1px solid var(--border);margin:6px 0}
 .scrim{position:fixed;inset:0;background:rgba(15,20,25,.42);z-index:65}
@@ -244,7 +246,7 @@ table.t tr.tot td{font-weight:650;border-top:2px solid var(--border-2)}
 .viewmode .edit-only,.viewmode #sidebar,.viewmode .ted,.viewmode .add-row,.viewmode #btnOpt2,.viewmode [data-act]{display:none!important}
 body:not(.viewmode) .view-only{display:none!important}
 .brand .b-short{display:none}
-@media (max-width:440px){.brand .b-full{display:none}.brand .b-short{display:inline}#btnRedo{display:none}}
+@media (max-width:440px){.brand .b-full{display:none}.brand .b-short{display:inline}#btnRedo{display:none}.btn-group>#btnUndo{border-radius:9px}}
 .kpi.start{flex:1 0 100%;width:100%;max-width:none;display:flex;flex-direction:column;gap:8px;align-items:flex-start;box-sizing:border-box}.kpi.start .v{font-size:17px;white-space:normal}.kpi.start .l{font-size:13.5px;line-height:1.45;white-space:normal}
 .status-pill.new{background:#eef3ff;color:var(--accent-ink)}
 .view-badge{font-size:12px;padding:4px 9px;border-radius:99px;background:#eef3ff;color:var(--accent-ink);white-space:nowrap}
@@ -318,6 +320,7 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 .modal-head h3{flex:1;margin:0;font-size:16px}
 #modalBody{padding:14px var(--gr) 18px var(--gl);overflow:auto;overscroll-behavior:contain}
 #printArea{display:none}
+.rep-sig{margin-top:14px;text-align:center;font-size:11px;color:#6b7280}
 /* ---------- desktop workspace ---------- */
 @media (min-width: 900px){
   :root{--top:52px; --gl:16px; --gr:16px}
@@ -410,9 +413,7 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 @media (max-width:899px){
   .bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--border);padding:0 max(env(safe-area-inset-right,0px),4px) env(safe-area-inset-bottom,0px) max(env(safe-area-inset-left,0px),4px);box-shadow:0 -4px 18px rgba(16,24,40,.07)}
   .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;min-height:58px;font:inherit;font-size:11px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .bnav button .i{font-size:20px;line-height:1.1}
   .bnav button.on{color:var(--accent-ink);font-weight:650}
-  .bnav button.ask .i{display:inline-grid;place-items:center;width:34px;height:26px;border-radius:13px;background:var(--accent);color:#fff;font-size:15px}
   body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   .chat-fab,#btnSidebar,#btnMore{display:none!important}
   .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
@@ -429,6 +430,7 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
   .vbar:not(.open) .vgroup:not(:first-child){display:none}
   .vbar.open{flex-wrap:wrap;background:rgba(255,255,255,.94);border-radius:12px;padding:6px;box-shadow:var(--shadow);right:8px}
   .vbar.open .vgroup{flex-wrap:wrap}
+  .vbar:not(.open) .vseg{display:none}
   .card{overflow-x:auto}
   .modal-card{max-height:94dvh}
 }
@@ -466,6 +468,68 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 .prop-inc ul{margin:6px 0;padding-left:20px}.prop-inc li{margin:3px 0}.prop-cta{margin-top:12px}
 body.custmode #tabs button:not([data-tab=energy]):not([data-tab=cost]){display:none}
 body.custmode #kpis,body.custmode #fixBar{display:none!important}
+/* ---------- customer page (?c=1): its own page built around the design ---------- */
+html.cpage,body.cpage{height:auto!important;overflow:visible!important}
+body.cpage{display:block!important;background:#f6f7f4;padding-bottom:0!important}
+body.cpage>.topbar,body.cpage>.app,body.cpage>footer.disclaimer,body.cpage .bnav,body.cpage .chat-fab,body.cpage #chat,body.cpage #memberPop,body.cpage #tapHint,body.cpage #tapEd,body.cpage #viewWrap .vbar,body.cpage #viewWrap .sunbar{display:none!important}
+#cpage{--cpw:1080px}
+.cp-bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,calc((100% - var(--cpw)) / 2 + 16px)) 8px;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.cp-co{display:flex;align-items:center;gap:10px;min-width:0}.cp-co b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-co small{display:block;color:var(--muted);font-size:12px}
+.cp-logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700;font-size:18px;flex:none}
+.cp-bar-cta{display:flex;gap:6px;flex:none}
+.cp-main{max-width:var(--cpw);margin:0 auto;padding:0 16px}
+.cp-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:28px 0 18px}
+.cp-kicker{color:var(--accent-ink);font-weight:650;font-size:14px;letter-spacing:.02em}
+.cp-hero h1{margin:4px 0;font-size:clamp(24px,4vw,36px);line-height:1.15;letter-spacing:-.02em}
+.cp-hero p{margin:0}
+.cp-stats{display:grid;grid-template-columns:repeat(4,auto);gap:8px}
+.cp-stats div{background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 14px;min-width:108px}
+.cp-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}.cp-stats span{font-size:12.5px;color:var(--muted)}
+.cp-view{background:#fff;border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(16,24,40,.08)}
+body.cpage #viewWrap{height:min(62vh,620px)!important;min-height:340px;max-height:none!important;flex:none!important}
+.cp-vtools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid var(--border)}
+.cp-vtools .chip{border:1px solid var(--border-2);background:#fff;border-radius:99px;padding:6px 13px;font:inherit;font-size:13.5px;cursor:pointer;min-height:34px}
+.cp-vtools .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cp-vhint{font-size:12.5px;margin-left:4px}.cp-play{margin-left:auto}
+.cp-sec{margin:36px 0}.cp-sec h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}.cp-lead{margin:0 0 14px}
+.cp-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cp-fact{display:flex;gap:12px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px}
+.cp-ic{font-size:22px;line-height:1;width:44px;height:44px;border-radius:12px;background:#fff7e6;display:grid;place-items:center;flex:none}
+.cp-ft{font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.cp-fa{font-weight:600;margin:2px 0}.cp-fb{font-size:13px}
+.cp-plan{margin-top:12px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px 14px}.cp-plan summary{cursor:pointer;font-weight:600}.cp-planbox{margin-top:10px}.cp-planbox svg{width:100%;height:auto;max-height:560px}
+.cp-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cp-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px}
+.cp-card h3{margin:0 0 8px;font-size:16px}
+.cp-green{background:linear-gradient(160deg,#f0fdf4,#fff 70%)}
+.cp-big{font-size:28px;font-weight:700;margin:4px 0 12px;font-variant-numeric:tabular-nums}.cp-big small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.cp-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.cp-money div{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.cp-money span{display:block;font-size:12.5px;color:var(--muted)}.cp-money b{display:block;font-size:22px;margin:2px 0;font-variant-numeric:tabular-nums}.cp-money small{color:var(--muted);font-size:12px}
+.cp-money .cp-net{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.cp-list{margin:0;padding-left:20px}.cp-list li{margin:6px 0}
+.cp-steps{margin:0;padding:0;list-style:none;counter-reset:s}.cp-steps li{counter-increment:s;display:flex;gap:10px;align-items:center;margin:9px 0}.cp-steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.cp-contact{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:#10231f;color:#fff;border-radius:20px;padding:24px}
+.cp-contact h2{color:#fff}.cp-contact p{margin:6px 0 0;color:#cfe3dc}.cp-contact a:not(.btn){color:#fff}.cp-contact-cta{display:flex;gap:8px;flex-wrap:wrap}
+.cp-foot{max-width:var(--cpw);margin:0 auto;padding:4px 16px 28px;font-size:12.5px;color:var(--muted);text-align:center}.cp-foot p{margin:4px 0}
+.cp-pro{margin-top:14px!important;font-size:11px;opacity:.55}.cp-pro a{color:inherit;text-decoration:none}.cp-pro a:hover{text-decoration:underline;opacity:1}@media print{.cp-pro{display:none}}
+.cp-sig{font-size:12px}.cp-sig b{font-weight:600;color:var(--accent-ink)}
+.cp-sticky{display:none}
+#cpage a.btn{text-decoration:none}
+@media (max-width:700px){
+  .cp-bar-cta{display:none}
+  .cp-main{padding:0}
+  .cp-hero,.cp-sec{padding-left:16px;padding-right:16px}
+  .cp-hero{padding-top:18px}
+  .cp-stats{grid-template-columns:1fr 1fr;width:100%}
+  .cp-view{border-radius:0;border-left:0;border-right:0}
+  body.cpage #viewWrap{height:56svh!important;min-height:300px}
+  .cp-vhint{display:none}.cp-play{margin-left:0;flex-basis:100%}
+  .cp-contact{border-radius:0;padding:24px 16px}
+  .cp-sticky:not([hidden]){position:sticky;bottom:0;z-index:30;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--border)}
+  .cp-sticky .btn{flex:1;justify-content:center}
+}
+@media print{body.cpage .cp-bar,body.cpage .cp-sticky,body.cpage .cp-vtools{display:none!important}}
+
 /* ---------- Sun story ---------- */
 body.story #viewWrap{position:fixed;inset:0;height:100dvh;max-height:none;z-index:96;border-radius:0}
 body.story .vbar,body.story .sunbar,body.story .bnav,body.story .chat-fab{display:none!important}
@@ -526,7 +590,7 @@ body.story .vbar,body.story .sunbar,body.story .bnav,body.story .chat-fab{displa
 .tap-ed .ted{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0}
 .tap-hint{position:absolute;z-index:6;left:10px;bottom:58px;background:rgba(15,118,110,.94);color:#fff;border:0;border-radius:999px;padding:7px 13px;font:600 13px/1.2 inherit;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
 .tap-hint[hidden]{display:none}
-#planBox .po{cursor:pointer}
+#planBox .po,#planBox .pw,#planBox .proof{cursor:pointer}#planBox .pw:hover rect{filter:brightness(.95)}
 body.story .tap-ed,body.story .tap-hint{display:none!important}
 @media (max-width:899px){
   .tap-ed{position:fixed;left:6px;right:6px;top:auto;width:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));max-height:52svh;border-radius:16px}
@@ -535,6 +599,96 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
   .te-pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
   .tap-hint{bottom:12px}
 }
+
+/* ---------- icons & buttons (one system) ---------- */
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.i.i-sm{width:14px;height:14px;margin-left:-2px;opacity:.7}
+.btn{font-weight:550;color:var(--text);border-color:#d6dbe1;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:background .12s,border-color .12s,box-shadow .12s,transform .06s}
+.btn:hover:not([disabled]){background:#f6f8f9;border-color:#c5ccd4}
+.btn:active:not([disabled]){transform:translateY(1px);box-shadow:none}
+.btn:focus-visible,.vbtn:focus-visible,.chip:focus-visible,.bnav button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(15,118,110,.35)}
+.btn.accent{box-shadow:0 1px 2px rgba(16,24,40,.12),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.accent:hover:not([disabled]){background:var(--accent-ink);border-color:var(--accent-ink)}
+.btn.ghost{box-shadow:none}.btn.ghost:hover:not([disabled]){background:var(--panel-2);color:var(--text)}
+.btn.icon{padding:0;width:40px;min-width:40px}
+.btn.sm.icon{width:34px;min-width:34px}
+.btn[disabled]{opacity:.4;box-shadow:none}
+.btn-group{display:inline-flex}
+.btn-group>.btn{border-radius:0;margin-left:-1px}
+.btn-group>.btn:first-child{border-radius:9px 0 0 9px;margin-left:0}
+.btn-group>.btn:last-child{border-radius:0 9px 9px 0}
+.btn-group>.btn:hover:not([disabled]){position:relative;z-index:1}
+.vseg{display:inline-flex;gap:2px;padding:3px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(16,24,40,.08);border-radius:11px;box-shadow:var(--shadow);flex:none}
+.vseg .vbtn{border:0;background:transparent;box-shadow:none;backdrop-filter:none;border-radius:8px;min-height:30px;padding:5px 11px;font-weight:550;color:#344054}
+.vseg .vbtn:hover{background:rgba(16,24,40,.06)}
+.vseg .vbtn.on{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(16,24,40,.15)}
+.vbtn{display:inline-flex;align-items:center;gap:6px;font-weight:550;color:#344054}
+.vbtn .i{width:16px;height:16px}
+.vbtn.icon{padding:7px 9px}
+.vbtn.vstory{color:#fff}
+.bnav .ni{display:inline-grid;place-items:center;height:26px}
+.bnav .ni .i{width:22px;height:22px;stroke-width:1.8}
+.bnav button.on .ni .i{stroke-width:2.2}
+.bnav button.ask .ni{width:40px;border-radius:13px;background:var(--accent);color:#fff}
+.bnav button.ask .ni .i{width:19px;height:19px}
+.te-step .btn.icon .i{width:16px;height:16px}
+.te-pad .btn .i{width:18px;height:18px}
+.pop-x .i,#toastX .i{width:16px;height:16px}
+.add-row .btn .i{width:15px;height:15px}
+@media (min-width:900px){.btn.icon{width:36px;min-width:36px}.btn-group>.btn:first-child{border-radius:9px 0 0 9px}}
+
+/* ---------- customer page section picker ---------- */
+.cp-pick{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2)}
+.cp-pick-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}.cp-pick-h .muted{font-size:12px}
+.cp-chip{display:inline-flex;align-items:center;gap:5px}.cp-chip:not(.on){color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
+.cp-chip .i.i-sm{margin-left:0;opacity:.9}
+/* ---------- copyable link row ---------- */
+.link-row{display:flex;gap:6px;align-items:stretch;margin-top:8px}
+.link-row input{flex:1;min-width:0;font-family:var(--mono);font-size:12.5px;border:1px solid var(--border-2);border-radius:9px;padding:0 10px;background:var(--panel-2);color:var(--text);min-height:40px;text-overflow:ellipsis}
+.link-row .btn{flex:none}
+a.btn,a.btn:hover{text-decoration:none}
+.btn.copied,.btn.accent.copied{background:#ecfdf3;border-color:#86d8a8;color:#067647}
+@media (max-width:560px){.link-row{flex-wrap:wrap}.link-row input{flex-basis:100%}.link-row .btn{flex:1}}
+/* ---------- motion: short, ease-out, never in the way ---------- */
+:root{--ease-out:cubic-bezier(.2,.8,.2,1);--ease-in:cubic-bezier(.4,0,1,1)}
+@keyframes pv-fade{from{opacity:0}to{opacity:1}}
+@keyframes pv-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes pv-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pv-sink{from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes pv-sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pv-sheet-out{from{transform:none}to{transform:translateY(100%)}}
+@keyframes pv-drop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pv-side{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes pv-toast{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pv-step{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes pv-step-back{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.modal:not([hidden]){animation:pv-fade .2s ease-out}
+.modal:not([hidden]) .modal-card{animation:pv-sheet .32s var(--ease-out)}
+.modal.closing{animation:pv-fade-out .18s var(--ease-in) forwards}
+.modal.closing .modal-card{animation:pv-sheet-out .2s var(--ease-in) forwards}
+.menu-pop.open{animation:pv-drop .16s var(--ease-out);transform-origin:top right}
+.scrim:not([hidden]){animation:pv-fade .2s ease-out}
+.tap-ed:not([hidden]){animation:pv-sheet .3s var(--ease-out)}
+.member-pop:not([hidden]){animation:pv-rise .18s var(--ease-out)}
+.chat:not([hidden]){animation:pv-sheet .3s var(--ease-out)}
+.toast:not([hidden]){animation:pv-toast .24s var(--ease-out)}
+.toast.closing{animation:pv-fade-out .16s var(--ease-in) forwards}
+.wz-enter .wz-q,.wz-enter .wz-why,.wz-enter .wz-body{animation:pv-step .26s var(--ease-out) both}
+.wz-enter.wz-back .wz-q,.wz-enter.wz-back .wz-why,.wz-enter.wz-back .wz-body{animation-name:pv-step-back}
+.wz-enter .wz-why{animation-delay:.03s}.wz-enter .wz-body{animation-delay:.06s}
+.wz-prog span{transition:background .25s ease,width .25s var(--ease-out)}
+.chip{transition:background .14s,border-color .14s,color .14s,box-shadow .14s}
+.vbtn{transition:background .14s,color .14s,box-shadow .14s}
+.bnav button{transition:color .15s}
+.bnav .ni{transition:background .2s,transform .15s var(--ease-out)}
+.bnav button:active .ni{transform:scale(.92)}
+@media (min-width:900px){
+  .modal:not([hidden]) .modal-card{animation:pv-rise .26s var(--ease-out)}
+  .modal.closing .modal-card{animation:pv-sink .18s var(--ease-in) forwards}
+  .tap-ed:not([hidden]){animation:pv-side .24s var(--ease-out)}
+  .chat:not([hidden]){animation:pv-rise .24s var(--ease-out);transform-origin:bottom right}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 <script type="importmap">
 { "imports": {
@@ -544,44 +698,45 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
 </script>
 </head>
 <body>
+<svg class="i-sprite" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M9 3v18"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/></symbol><symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol><symbol id="i-more-h" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chev-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol><symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 15c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4M12 16V8M17 16v-7"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol><symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol></defs></svg>
 <header class="topbar">
-  <button class="btn icon edit-only" id="btnSidebar" title="Show / hide inputs" aria-label="Inputs" aria-controls="sidebar">☰<span class="lbl">Inputs</span></button>
-  <div class="brand"><span class="dot"></span><span class="b-full">PV Structure Designer</span><span class="b-short">PV Designer</span> <small class="muted">IS 875 · IS 800 · preliminary</small></div>
+  <button class="btn icon edit-only" id="btnSidebar" title="Show / hide inputs" aria-label="Inputs" aria-controls="sidebar"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg><span class="lbl">Inputs</span></button>
+  <div class="brand"><span class="dot"></span><span class="b-full">PV Structure Designer</span><span class="b-short">PV Designer</span><span class="b-by">by Akhtar</span> <small class="muted">IS 875 · IS 800 · preliminary</small></div>
   <span class="status-pill" id="statusPill">—</span>
   <span class="view-badge view-only" title="This link opens the design read-only">👁 View only</span>
   <div class="spacer"></div>
-  <button class="btn edit-only" id="btnNewTab" title="Start a new project in a new tab" aria-label="New project">＋<span class="lbl">New</span></button>
-  <div class="hist edit-only"><button class="btn icon" id="btnUndo" aria-label="Undo" title="Nothing to undo" disabled>↶</button><button class="btn icon" id="btnRedo" aria-label="Redo" title="Nothing to redo" disabled>↷</button></div>
-  <button class="btn view-only" id="btnEditCopy" title="Open this design in the editor (your own copy)">✎<span class="lbl">Edit a copy</span></button>
-  <button class="btn accent edit-only" id="btnOptimize" title="Find better options for tilt, table size and structure — you choose which changes to take" aria-label="Optimize">⚡<span class="lbl">Optimize</span></button>
+  <button class="btn edit-only" id="btnNewTab" title="Start a new project in a new tab" aria-label="New project"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">New</span></button>
+  <div class="hist btn-group edit-only" role="group" aria-label="History"><button class="btn icon" id="btnUndo" aria-label="Undo" title="Nothing to undo" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><button class="btn icon" id="btnRedo" aria-label="Redo" title="Nothing to redo" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button></div>
+  <button class="btn view-only" id="btnEditCopy" title="Open this design in the editor (your own copy)"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><span class="lbl">Edit a copy</span></button>
+  <button class="btn accent edit-only" id="btnOptimize" title="Find better options for tilt, table size and structure — you choose which changes to take" aria-label="Optimize"><svg class="i" aria-hidden="true"><use href="#i-zap"/></svg><span class="lbl">Optimize</span></button>
   <div class="menu desk">
-    <button class="btn" id="btnReports">Reports ▾</button>
+    <button class="btn" id="btnReports"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Reports<svg class="i i-sm" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
     <div class="menu-pop" id="menuReports">
-      <button data-report="eng">Engineering calculation report</button>
-      <button data-report="cust">Customer summary</button>
-      <button id="btnOptions">Options for the customer (3 sizes)</button>
-      <button id="btnProposal">Send proposal on WhatsApp</button>
-      <button id="btnStory2">▶ Sun story</button>
-      <button id="btnProfile">Your company details</button>
+      <button data-report="eng"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Engineering calculation report</button>
+      <button data-report="cust"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Customer summary</button>
+      <button id="btnOptions"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Options for the customer (3 sizes)</button>
+      <button id="btnProposal"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg>Send proposal on WhatsApp</button>
+      <button id="btnStory2"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Sun story</button>
+      <button id="btnProfile"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Your company details</button>
     </div>
   </div>
   <div class="menu desk edit-only">
-    <button class="btn" id="btnFile">Design ▾</button>
+    <button class="btn" id="btnFile"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Design<svg class="i i-sm" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
     <div class="menu-pop" id="menuFile">
-      <button id="btnShare">Share — edit or view-only link</button>
-      <button id="btnPasteCode">Open a design link / code</button>
-      <button id="btnExport">Download design file (JSON)</button>
-      <button id="btnImport">Upload design file (JSON)</button>
-      <button id="btnDemo">Load demo — Jaipur 5 kWp elevated</button>
-      <button id="btnWizard">🧭 New project — step by step</button>
-      <button id="btnTE">✎ Change all tables &amp; spacing</button>
-      <button id="btnTERoof">🏠 Change the roof, add a tank or room</button>
-      <button id="btnNewTab2">＋ New project (new tab)</button>
-      <button id="btnNew">Start over in this tab (keep assumptions)</button>
-      <button id="btnResetA">Reset assumptions to defaults</button>
+      <button id="btnShare"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Share — customer page, view-only or team link</button>
+      <button id="btnPasteCode"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Open a design link / code</button>
+      <button id="btnExport"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download design file (JSON)</button>
+      <button id="btnImport"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Upload design file (JSON)</button>
+      <button id="btnDemo"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Load demo — Jaipur 5 kWp elevated</button>
+      <button id="btnWizard"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>New project — step by step</button>
+      <button id="btnTE"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Change all tables &amp; spacing</button>
+      <button id="btnTERoof"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Change the roof, add a tank or room</button>
+      <button id="btnNewTab2"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New project (new tab)</button>
+      <button id="btnNew"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Start over in this tab (keep assumptions)</button>
+      <button id="btnResetA"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg>Reset assumptions to defaults</button>
     </div>
   </div>
-  <button class="btn icon" id="btnMore" aria-label="More actions">⋮</button>
+  <button class="btn icon" id="btnMore" aria-label="More actions"><svg class="i" aria-hidden="true"><use href="#i-more-v"/></svg></button>
   <input type="file" id="fileImport" accept=".json,application/json" hidden>
 </header>
 <div class="scrim" id="scrim" hidden></div>
@@ -597,21 +752,15 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
       <div class="view-msg" id="viewMsg"></div>
       <div class="vbar">
         <div class="vgroup" id="camBtns">
-          <button class="vbtn" data-cam="iso">Isometric</button>
-          <button class="vbtn" data-cam="top">Top</button>
-          <button class="vbtn" data-cam="front">Front</button>
-          <button class="vbtn" data-cam="side">Side</button>
-          <button class="vbtn vkeep vtoggle" id="vbarToggle" type="button">🎥 Views ▾</button>
-          <button class="vbtn" data-cam="show">⟳ Showcase</button>
-          <button class="vbtn vkeep vstory" id="btnStory" type="button" title="Play a day on this roof: live power, units and money — then the 25-year story">▶ Sun story</button>
+          <span class="vseg" role="group" aria-label="Camera"><button class="vbtn" data-cam="iso">3D</button><button class="vbtn" data-cam="top">Top</button><button class="vbtn" data-cam="front">Front</button><button class="vbtn" data-cam="side">Side</button></span>
+          <button class="vbtn vkeep vtoggle" id="vbarToggle" type="button"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg>Views<svg class="i i-sm" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
+          <button class="vbtn" data-cam="show" title="Slowly turn the view"><svg class="i" aria-hidden="true"><use href="#i-rotate"/></svg>Showcase</button>
+          <button class="vbtn vkeep vstory" id="btnStory" type="button" title="Play a day on this roof: live power, units and money — then the 25-year story"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Sun story</button>
         </div>
         <div class="vgroup" id="viewToggles">
-          <button class="vbtn on" data-tg="structure">Structure</button>
-          <button class="vbtn" data-tg="dims">Labels</button>
-          <button class="vbtn" data-tg="loads">Wind loads</button>
-          <button class="vbtn" data-tg="heat">Utilisation</button>
-          <button class="vbtn" id="btnPng" title="Save PNG screenshot">PNG</button>
-          <button class="vbtn" id="btnFull" title="Fullscreen presentation">⛶ Present</button>
+          <span class="vseg" role="group" aria-label="Show"><button class="vbtn on" data-tg="structure">Structure</button><button class="vbtn" data-tg="dims">Labels</button><button class="vbtn" data-tg="loads">Wind loads</button><button class="vbtn" data-tg="heat">Utilisation</button></span>
+          <button class="vbtn icon" id="btnPng" title="Save a picture (PNG)" aria-label="Save a picture"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+          <button class="vbtn" id="btnFull" title="Full-screen presentation"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg>Present</button>
         </div>
       </div>
       <div class="sunbar" id="sunBar">
@@ -639,12 +788,12 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
 <footer class="disclaimer">⚠ Preliminary design estimate. Final design must be verified by a qualified structural engineer as per applicable IS codes and local/DISCOM requirements.</footer>
 <div id="printArea"></div>
 <nav class="bnav" id="bnav" aria-label="Main">
-  <button type="button" data-nav="design" class="on"><span class="i">🏠</span>Design</button>
-  <button type="button" data-nav="inputs" class="edit-only"><span class="i">✎</span>Inputs</button>
-  <button type="button" data-nav="story" class="view-only"><span class="i">▶</span>Sun story</button>
-  <button type="button" data-nav="ask" class="edit-only ask"><span class="i">✦</span>Ask</button>
-  <button type="button" data-nav="results"><span class="i">📊</span>Results</button>
-  <button type="button" data-nav="more"><span class="i">⋯</span>More</button>
+  <button type="button" data-nav="design" class="on"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>Design</button>
+  <button type="button" data-nav="inputs" class="edit-only"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg></span>Inputs</button>
+  <button type="button" data-nav="story" class="view-only"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span>Sun story</button>
+  <button type="button" data-nav="ask" class="edit-only ask"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg></span>Ask</button>
+  <button type="button" data-nav="results"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg></span>Results</button>
+  <button type="button" data-nav="more"><span class="ni"><svg class="i" aria-hidden="true"><use href="#i-more-h"/></svg></span>More</button>
 </nav>
 <button class="chat-fab edit-only" id="btnChat" aria-label="Ask AI" title="Ask AI — create or change the design in plain words"><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg><span>Ask AI</span></button>
 <section class="chat" id="chat" hidden aria-label="AI assistant">
@@ -664,7 +813,7 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
 <div class="toast" id="toast" hidden role="status"></div>
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-head"><h3 id="modalTitle">—</h3><button class="btn sm" id="modalClose">✕ Close</button></div>
+    <div class="modal-head"><h3 id="modalTitle">—</h3><button class="btn sm ghost" id="modalClose"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close</button></div>
     <div id="modalBody"></div>
   </div>
 </div>
@@ -957,6 +1106,7 @@ function defaultAssumptions() {
     rcc: 25,              // kN/m³ (IS 875-1)
     pedB: 0.45, pedHmin: 0.30, pedHmax: 0.75, pedBmax: 1.0,
     fosUplift: 1.5, fosSlide: 1.5, fosOT: 1.5, mu: 0.5,
+    roofTypical: 150,     // kg/m² — typical slab allowance when the roof capacity is not entered (IS 875-2 Table 2: accessible flat roof 1.5 kN/m²)
     boltsPerBase: 4, boltTd: 24.3, boltVd: 15.6,           // M12 grade 4.6 (IS 800 cl. 10.3) design values, kN
     anchPerBase: 4, anchTd: 8.0, anchVd: 6.0,              // chemical anchor design values per anchor, kN (from ETA — verify)
     dowelsPerPed: 4,
@@ -1159,7 +1309,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function blankDesign(A) {
   const n = demoState(); if (A) n.A = A;
   Object.assign(n.project, { name:'New design', client:'', site:'' });
-  Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_dw', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
+  Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_anch', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
   n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], added:[], ncOver:{}, fresh:true }; n.system.target = 0;
   return normaliseState(n);
 }
@@ -1575,7 +1725,7 @@ function computeLayout(S, P, sunW) {
       out.walkways.push({ kind:'edge', name:`${side === 'front' ? 'Front' : 'Rear'} edge walkway`, plane, ...r });
     }
   }
-  for (const w of paths) out.walkways.push({ kind:'custom', name:w.name, plane, under:!!w.under, ...obstBox(S, w) });
+  for (const w of paths) out.walkways.push({ kind:'custom', name:w.name, plane, under:!!w.under, pi:paths.indexOf(w), ...obstBox(S, w) });
   out.walkways.forEach(w => { w.area = Math.max(0, w.x1 - w.x0) * Math.max(0, w.z1 - w.z0); });
   out.walkArea = out.walkways.reduce((a, w) => a + w.area, 0);
 
@@ -2749,6 +2899,8 @@ function validate(S, R) {
   if (!L.tables.length) w('fail', 'No space for a single table with the current roof size, setbacks, obstructions and table configuration. Reduce table size (rows × columns), setback or walkway.');
   if (L.Nneed !== Infinity && L.nModules < L.Nneed) w('warn', `Target ${S.system.target} kWp needs ${L.Nneed} modules; only ${L.nModules} fit (${R.kWp.toFixed(2)} kWp). Shortfall ${(S.system.target - R.kWp).toFixed(2)} kWp.`);
   if (I.roofCap > 0 && it.roof !== 'ground' && R.loads.perM2 > I.roofCap) w('fail', `PV system load ${R.loads.perM2.toFixed(0)} kg/m² (over the array footprint) exceeds available roof capacity ${I.roofCap} kg/m².`);
+  const roofTyp = S.A.roofTypical || 150;
+  if (!(I.roofCap > 0) && it.roof !== 'ground' && R.loads.perM2 > roofTyp) w('warn', `PV system load ${R.loads.perM2.toFixed(0)} kg/m² (over the array footprint) is above the ~${roofTyp} kg/m² a typical roof slab is designed for (IS 875-2 imposed load 1.5 kN/m²). Enter the slab's rated capacity, or anchor the supports to the slab.`);
   if (I.sanctioned > 0 && R.kWp > I.sanctioned) w('warn', `System ${R.kWp.toFixed(2)} kWp exceeds sanctioned load ${I.sanctioned} kW — most DISCOM net-metering rules cap capacity at the sanctioned load.`);
   if (it.frame === 'portal' && I.clearH < 2.1) w('warn', `Clear height ${I.clearH} m is low for a usable roof under an elevated structure (2.1–2.4 m typical).`);
   if (S.site.lat < 6 || S.site.lat > 37 || S.site.lon < 68 || S.site.lon > 98) w('warn', 'Latitude/longitude outside India — check the site coordinates.');
@@ -2901,9 +3053,18 @@ function buildRecs(S, R) {
   }
 
   // --- capacity / regulatory ---
+  // heavy foundations (dead weight / ballast): offer to anchor to the slab instead
+  const heavyFix = /pedestal_dw|ballast/.test(I.foundation) ? (it.founds.includes('pedestal_anch') ? { label: 'Anchor the pedestals to the slab', set: { 'install.foundation': 'pedestal_anch' } }
+    : it.founds.includes('chem_anchor') ? { label: 'Use chemical anchors into the slab', set: { 'install.foundation': 'chem_anchor' } } : null) : null;
+  if (!(I.roofCap > 0) && it.roof !== 'ground' && R.loads.perM2 > (S.A.roofTypical || 150)) {
+    const t = S.A.roofTypical || 150;
+    add('Critical', 'Roof', `Roof load ${f0(R.loads.perM2)} kg/m² — about ${nf(R.loads.perM2 / t, 1)}× what a typical slab is designed for`,
+      `${f0(R.loads.foundKg / 1000)} t of ${I.foundation === 'ballast' ? 'ballast' : 'concrete'} is needed to hold the tables down by weight alone in this wind. A typical roof slab is designed for about ${t} kg/m² (IS 875-2). Anchoring the supports to the slab takes the wind instead of dead weight; or enter the slab's rated capacity under Site if it is known to be stronger.`,
+      `${f0(R.loads.foundKg / 1000)} t on the roof`, heavyFix);
+  }
   if (I.roofCap > 0 && it.roof !== 'ground') {
     const u = R.loads.perM2 / I.roofCap;
-    if (u > 1) add('Critical', 'Roof', `Roof capacity exceeded: ${f0(R.loads.perM2)} kg/m² vs ${I.roofCap} kg/m²`, 'Have the slab checked by a structural engineer, spread loads with larger pedestal plates, switch from ballast/dead-weight to anchors, or reduce the array.', `Over by ${f0((u - 1) * 100)} %`);
+    if (u > 1) add('Critical', 'Roof', `Roof capacity exceeded: ${f0(R.loads.perM2)} kg/m² vs ${I.roofCap} kg/m²`, 'Have the slab checked by a structural engineer, spread loads with larger pedestal plates, switch from ballast/dead-weight to anchors, or reduce the array.', `Over by ${f0((u - 1) * 100)} %`, heavyFix);
     else if (u > 0.8) add('Recommended', 'Roof', `Roof load ${f0(R.loads.perM2)} kg/m² is ${f0(u * 100)} % of available capacity`, 'Point loads under pedestals are higher than the average — verify slab punching/bearing locally.', '');
   }
   if (I.sanctioned > 0 && R.kWp > I.sanctioned) {
@@ -3311,6 +3472,11 @@ function buildBuilding(R, g) {
     cr.scale.set(1, 0.85, 1);
   }
 }
+/** What a tap on a walkway strip opens: drawn walkways edit like objects, the rest edit the walkway settings. */
+function walkInfo(w, raised) {
+  if (raised && raised.has(w)) return { kind: 'walk', type: 'catwalk' };
+  return w.kind === 'custom' ? { kind: 'walk', type: 'custom', pi: w.pi, name: w.name } : { kind: 'walk', type: w.kind, name: w.name };
+}
 /** Keep-out zones and walkways as thin patches on the roof / ground (on the roof plane for sloped roofs). */
 function drawPlanItems(R, g) {
   const S = R.S, I = S.install, it = R.it, flush = it.system === 'flush', y0 = surfaceY(S);
@@ -3352,11 +3518,12 @@ function drawPlanItems(R, g) {
   const catDeckM = CW ? mat('walk-' + CW.deckKey, () => stdMat({ map: V.tex['walk_' + CW.deckKey], roughness: 0.6, metalness: CW.deckKey === 'gi' ? 0.45 : 0 })) : null;
   for (const w of R.layout.walkways || []) {
     if (raised.has(w)) continue;                                   // drawn as a raised catwalk below
-    if (CW && flush) patch(w, catDeckM, 0.05, 0.08);              // sloped roof: walkway deck on seam clamps just above the sheet
-    else patch(w, CW ? clearM : wm, CW ? 0.008 : th, 0.004);      // custom walkway under an elevated array stays at roof level
+    const o = CW && flush ? patch(w, catDeckM, 0.05, 0.08)         // sloped roof: walkway deck on seam clamps just above the sheet
+      : patch(w, CW ? clearM : wm, CW ? 0.008 : th, 0.004);         // custom walkway under an elevated array stays at roof level
+    if (o) V.pick.push({ mesh: o, info: [walkInfo(w, raised)] });
     if (w.kind === 'custom') labelAt(w, w.name, 'tag', 0.1);
   }
-  if (CW && !flush) drawCatwalk(R, g, catDeckM);
+  if (CW && !flush) { const n0 = g.children.length; drawCatwalk(R, g, catDeckM); for (const m of g.children.slice(n0)) if (m.isMesh) V.pick.push({ mesh: m, info: [{ kind: 'walk', type: 'catwalk' }] }); }
 }
 /** Roof opening for daylight (courtyard / light shaft): dark shaft, low kerb all round and a steel grille on top. */
 function drawOpening(g, b, y0) {
@@ -3428,7 +3595,7 @@ function buildArray(R, arr, struct) {
   const mods = R._geo = L.tables.map(t => tableMembers(R, t));
   const allMods = mods.flatMap(g => g.modules);
   // walkway openings: yellow trimmer frame; ladder from the access room's roof up through the opening
-  const yel = mat('cwRail', () => stdMat({ color: 0xf2b705, metalness: 0.2, roughness: 0.5 }));
+  const yel = mat('cwRail', () => stdMat({ color: 0xf2b705, metalness: 0.2, roughness: 0.5 })), nOpen0 = arr.children.length;
   for (const g of mods) {
     const t = R.layout.tables.find(x => x.id === (g.modules[0] && g.modules[0].table)); if (!t) continue;
     const Wt = vlen(t.u), Ls = vlen(t.v), eu = mul(t.u, 1 / Wt), ev = mul(t.v, 1 / Ls), en = t.n;
@@ -3446,6 +3613,7 @@ function buildArray(R, arr, struct) {
       for (let y = l.y0 + 0.3; y < l.y1 - 0.05; y += 0.3) bar([l.x + off[0][0], y, l.z + off[0][1]], [l.x + off[1][0], y, l.z + off[1][1]], 0.022, yel);
     }
   }
+  for (const m of arr.children.slice(nOpen0)) if (m.isMesh) V.pick.push({ mesh: m, info: [{ kind: 'walk', type: 'in' }] });
   // in-table cleaning-gap walkways: grating strips on the purlins, in the plane of the modules
   const walks = mods.flatMap(g => g.walks || []);
   if (walks.length) {
@@ -3454,6 +3622,7 @@ function buildArray(R, arr, struct) {
     const iw = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wm, walks.length);
     walks.forEach((w, i) => iw.setMatrixAt(i, boxMatrix(w.c, w.eu, w.en, mul(w.ev, -1), w.w, 0.03, w.l)));
     iw.castShadow = true; iw.receiveShadow = true; arr.add(iw);
+    V.pick.push({ mesh: iw, info: walks.map(() => ({ kind: 'walk', type: 'in' })) });
   }
   const modGeo = new THREE.BoxGeometry(1, 1, 1);
   const im = new THREE.InstancedMesh(modGeo, [frame, frame, top, back, frame, frame], allMods.length);
@@ -3623,6 +3792,12 @@ function pick3D(ev) {
   if (!hits.length) { pop.hidden = true; teClose(); return; }
   const h = hits[0], p = V.pick.find(q => q.mesh === h.object), info = p.info[h.instanceId ?? 0];
   if (info.kind === 'obst' || info.kind === 'roof') { pop.hidden = true; if (!viewOnly) teOpen(info.kind, info.i); return; }
+  if (info.kind === 'walk' && !viewOnly) { pop.hidden = true; if (info.type === 'custom') teOpen('path', info.pi); else teOpen('walk', info); return; }
+  if (!viewOnly && (info.kind === 'member' || info.kind === 'support')) {   // steel parts and foundations open their own edit panel
+    if (info.kind === 'member') { const m = info.m; teOpen('member', { role: m.role, xb: !!m.xb, table: m.table, mid: [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2, (m.a[2] + m.b[2]) / 2] }); }
+    else teOpen('member', { role: 'found', s: info.s });
+    pop.hidden = true; return;
+  }
   if (info.kind === 'module' && !viewOnly) { const t = V.R.layout.tables.find(x => x.id === info.table); if (t) { teOpen('table', t.key, 'one'); return; } }
   const R0 = V.R, rows = [];
   if (info.kind === 'member') {
@@ -3633,11 +3808,13 @@ function pick3D(ev) {
   } else if (info.kind === 'module') {
     const t = R0.layout.tables.find(x => x.id === info.table);
     pop.innerHTML = `<h4>Table #${t.id} — ${ZONE_NAMES[t.zone]} zone</h4><table><tr><td>Modules</td><td>${t.nr}${R0.P.orient} × ${t.nc} = ${t.nr * t.nc}</td></tr><tr><td>Capacity</td><td>${(t.nr * t.nc * R0.S.module.Wp / 1000).toFixed(2)} kWp</td></tr><tr><td>Row / position</td><td>${t.row + 1} / ${t.col + 1}</td></tr><tr><td>Winter shading</td><td>${(t.ws.avg * 100).toFixed(1)} %</td></tr>${t.over ? `<tr><td>Spans over</td><td>${esc(t.over)}</td></tr>` : ''}</table>${tableEditorHTML(t.key)}`;
+  } else if (info.kind === 'walk') {
+    pop.innerHTML = `<h4>${esc(walkTitle(info).replace(/^\S+ /, ''))}</h4><p style="margin:4px 0 0;font-size:13px">${walkSummary(info)}</p>`;
   } else {
     const s = info.s;
     pop.innerHTML = `<h4>${s.kind === 'pedestal' ? 'RCC pedestal' : s.kind === 'ballast' ? 'Ballast' : 'Pile'}</h4><table>${s.kind === 'pedestal' ? `<tr><td>Size</td><td>${s.size[0].toFixed(2)} × ${s.size[2].toFixed(2)} × ${s.size[1].toFixed(2)} m</td></tr><tr><td>Mass</td><td>${s.kg.toFixed(0)} kg</td></tr>` : s.kind === 'ballast' ? `<tr><td>Blocks</td><td>${s.blocks} × ${R0.S.A.ballastBlock} kg</td></tr>` : `<tr><td>Ø × embedment</td><td>${(s.size[0] * 1000).toFixed(0)} mm × ${s.size[1].toFixed(1)} m</td></tr>`}<tr><td>Utilisation</td><td><span class="st ${statusOf(s.util)}">${(s.util * 100).toFixed(0)} %</span></td></tr></table>`;
   }
-  pop.insertAdjacentHTML('afterbegin', '<button class="pop-x" data-act="close" aria-label="Close">✕</button>');
+  pop.insertAdjacentHTML('afterbegin', `<button class="pop-x" data-act="close" aria-label="Close">${ico('x')}</button>`);
   if (!viewOnly && info.kind === 'member') { const t = V.R.layout.tables.find(x => x.id === info.m.table); if (t) pop.insertAdjacentHTML('beforeend', `<button class="btn sm accent" style="margin-top:8px" data-teopen="${t.key}">✎ Edit this table</button>`); }
   pop.hidden = false;
   if (window.matchMedia('(min-width: 900px)').matches) {      // desktop: next to the pointer; phone: CSS docks it as a bottom sheet
@@ -3691,6 +3868,7 @@ const SIMPLIFICATIONS = [
 
 /* ---------- Input schema ---------- */
 const F = (k, l, o = {}) => ({ k, l, ...o });
+const ico = (n, c = '') => `<svg class="i${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function sectionOpts(role) {
   const mats = S.system.material === 'al' ? ['al'] : ['steel'];
   return [['auto', 'Auto (lightest passing)'], ...S.A.sections.filter(s => s.roles.includes(role) && mats.includes(s.mat)).map(s => [s.id, `${s.name} — ${s.kgm} kg/m`])];
@@ -3854,7 +4032,7 @@ function rectEditorHTML(list, items, kind) {
     if (kind === 'obst' && o.type === 'lift') checks.push(['hatch', 'Opening in the walkway above it (cleaner access, with ladder)', o.hatch !== false]);
     if (kind === 'path' && isPortal()) checks.push(['under', 'Elevated structure may span over this walkway', !!o.under]);
     return `<div class="obs${zone ? ' zone' : ''}${kind === 'path' ? ' path' : ''}" data-list="${list}" data-i="${i}">
-      <div class="obs-head"><input data-o="name" value="${esc(o.name)}" aria-label="Name">${kind === 'obst' ? `<select data-o="type" aria-label="Type">${OBST_TYPES.map(([v, t]) => `<option value="${v}" ${v === o.type ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}<button class="btn sm icon" data-rdel="${i}" data-list="${list}" title="Delete" aria-label="Delete">✕</button></div>
+      <div class="obs-head"><input data-o="name" value="${esc(o.name)}" aria-label="Name">${kind === 'obst' ? `<select data-o="type" aria-label="Type">${OBST_TYPES.map(([v, t]) => `<option value="${v}" ${v === o.type ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}<button class="btn sm icon" data-rdel="${i}" data-list="${list}" title="Delete" aria-label="Delete">${ico('trash')}</button></div>
       <div class="obs-grid">${fields.map(([k, t]) => `<label>${t}<input type="number" step="0.1" inputmode="decimal" data-o="${k}" value="${o[k] ?? ''}" ${k === 'clr' ? `placeholder="${zone ? 0 : S.A.shade.obstClear}"` : ''}></label>`).join('')}</div>
       ${checks.map(([k, t, v]) => `<label class="obs-check"><input type="checkbox" data-o="${k}" ${v ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
   }).join('');
@@ -3862,7 +4040,7 @@ function rectEditorHTML(list, items, kind) {
 function obstaclesHTML() {
   return `<p class="sec-note">Objects (tanks, staircase room, AC units) shade and block panels. <b>Keep-out zones</b> only block — use them for rain-water outlets, skylights, vents, future equipment or any space panels must not cover. Positions are to the item's corner${isFlush() ? ' on the roof slope' : ''}.</p>` +
     rectEditorHTML('obst', S.install.obstacles, 'obst') +
-    `<div class="add-row">${OBST_TYPES.map(([v, t]) => `<button class="btn sm" data-oadd="${v}">＋ ${t.replace(' (no panels)', '')}</button>`).join('')}</div>`;
+    `<div class="add-row">${OBST_TYPES.map(([v, t]) => `<button class="btn sm" data-oadd="${v}">${ico('plus')}${t.replace(' (no panels)', '')}</button>`).join('')}</div>`;
 }
 const WALK_FIELDS = [
   F('install.walkway','Walkway width',{ u:'m', step:0.05, hint:'Used for row, cross and edge walkways (and catwalk deck width)' }),
@@ -3883,7 +4061,7 @@ function walkwaysHTML() {
   return WALK_FIELDS.map(fieldHTML).join('') +
     `<h4>Custom walkways</h4><p class="sec-note">Paths for access and cleaning (e.g. stair door → array → water tap). Panels never sit on a walkway${isPortal() ? ' unless the elevated structure may span over it' : ''}.</p>` +
     rectEditorHTML('path', LY.paths, 'path') +
-    `<div class="add-row"><button class="btn sm" data-padd="1">＋ Walkway</button></div>
+    `<div class="add-row"><button class="btn sm" data-padd="1">${ico('plus')}Walkway</button></div>
     <h4>Table edits</h4><p class="sec-note">Tap a table in the plan (Layout tab) or in the 3D view to remove it, put it back, or change its number of module columns.</p>
     <div class="add-row"><span class="muted">${nAdd ? `${nAdd} added · ` : ''}${nRem} removed · ${nRes} resized</span>${nRem || nRes || nAdd ? '<button class="btn sm" data-act="resetEdits">Reset table edits</button>' : ''}</div>`;
 }
@@ -3892,7 +4070,7 @@ function tableEditorHTML(key) {
   const LY = S.layout;
   if (LY.removed.includes(key)) return `<div class="ted"><span>Removed by you.</span><button class="btn sm accent" data-act="restore" data-key="${key}">Put table back</button></div>`;
   const nc = LY.ncOver[key] || S.module.nc;
-  return `<div class="ted"><span>Panels across</span><span class="stepper"><button class="btn sm icon" data-act="ncm" data-key="${key}" aria-label="Fewer columns" ${nc <= 1 ? 'disabled' : ''}>−</button><b>${nc}</b><span class="muted">/ ${S.module.nc}</span><button class="btn sm icon" data-act="ncp" data-key="${key}" aria-label="More columns" ${nc >= S.module.nc ? 'disabled' : ''}>＋</button></span><button class="btn sm danger" data-act="remove" data-key="${key}">Remove table</button></div>`;
+  return `<div class="ted"><span>Panels across</span><span class="stepper"><button class="btn sm icon" data-act="ncm" data-key="${key}" aria-label="Fewer columns" ${nc <= 1 ? 'disabled' : ''}>${ico('minus')}</button><b>${nc}</b><span class="muted">/ ${S.module.nc}</span><button class="btn sm icon" data-act="ncp" data-key="${key}" aria-label="More columns" ${nc >= S.module.nc ? 'disabled' : ''}>${ico('plus')}</button></span><button class="btn sm danger" data-act="remove" data-key="${key}">Remove table</button></div>`;
 }
 function editTable(act, key) {
   const LY = S.layout;
@@ -4175,21 +4353,23 @@ function planSVG(R) {
     <pattern id="catH" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#e4e7eb"/><path d="M0 2.5H5M2.5 0V5" stroke="#6b7280" stroke-width="1"/></pattern></defs>`;
   if (!flush) {
     s += `<rect x="${X(-Lr / 2) - 0.23 * sc}" y="${Z(-Wr / 2) - 0.23 * sc}" width="${(Lr + 0.46) * sc}" height="${(Wr + 0.46) * sc}" fill="#d9d4ca"/>`;
-    s += `<rect x="${X(-Lr / 2)}" y="${Z(-Wr / 2)}" width="${Lr * sc}" height="${Wr * sc}" fill="#f3f1ec"/>`;
+    s += `<rect x="${X(-Lr / 2)}" y="${Z(-Wr / 2)}" width="${Lr * sc}" height="${Wr * sc}" fill="#f3f1ec" class="proof"/>`;
     if (L.bounds) s += rectS({ x0: L.bounds.xmin, x1: L.bounds.xmax, z0: L.bounds.zmin, z1: L.bounds.zmax }, 'fill="none" stroke="#0f766e" stroke-dasharray="5 4" stroke-width="1"');
   } else {
-    s += `<rect x="${X(-Lr / 2)}" y="${Z(0)}" width="${Lr * sc}" height="${Wr * sc}" fill="#e3e8ee" stroke="#9aa1ab"/>`;
+    s += `<rect x="${X(-Lr / 2)}" y="${Z(0)}" width="${Lr * sc}" height="${Wr * sc}" fill="#e3e8ee" stroke="#9aa1ab" class="proof"/>`;
     s += `<text x="${X(0)}" y="${Z(0) - 6}" text-anchor="middle" fill="#5f6670">Ridge</text><text x="${X(0)}" y="${Z(Wr) + 14}" text-anchor="middle" fill="#5f6670">Eave — south slope shown in true length</text>`;
   }
   // walkways (under the tables layer: elevated tables may span custom walkways)
   const CW = R.catwalk && !R.catwalk.none ? R.catwalk : null, raised = CW ? new Set(CW.runs.map(r => r.w)) : new Set();
-  for (const w of L.walkways) {
-    const cat = raised.has(w);
-    s += rectS(w, cat ? 'fill="url(#catH)" stroke="#374151" stroke-width="1.2"' : 'fill="url(#walkH)" stroke="#c99700" stroke-dasharray="4 3" stroke-width="1"');
+  L.walkways.forEach((w, wi) => {
+    const cat = raised.has(w), inf = walkInfo(w, raised), wsel = TE.open && ((TE.kind === 'walk' && TE.walk && TE.walk.type === inf.type) || (TE.kind === 'path' && inf.type === 'custom' && inf.pi === TE.i));
+    s += `<g class="pw" data-wi="${wi}">` + rectS(w, cat ? 'fill="url(#catH)" stroke="#374151" stroke-width="1.2"' : 'fill="url(#walkH)" stroke="#c99700" stroke-dasharray="4 3" stroke-width="1"');
+    if (wsel) s += rectS({ x0: w.x0 - 0.06, x1: w.x1 + 0.06, z0: w.z0 - 0.06, z1: w.z1 + 0.06 }, 'fill="none" stroke="#0f766e" stroke-width="3"');
     const m = mid(w);
     if (w.kind === 'custom' || cat) s += `<text x="${m[0]}" y="${m[1] + 4}" text-anchor="middle" fill="${cat ? '#1f2937' : '#6b5300'}" font-size="10" font-weight="${cat ? 600 : 400}" paint-order="stroke" stroke="#fff" stroke-width="3">${cat ? `catwalk +${CW.H.toFixed(2)} m` : esc(w.name)}</text>`;
-  }
-  if (CW) for (const l of CW.ladders) { const q = box({ x0: l.x - 0.25, x1: l.x + 0.25, z0: l.z - 0.25, z1: l.z + 0.25 }); s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="#f2b705" stroke="#7c5a00" rx="2"/><text x="${q.x + q.w / 2}" y="${q.y + q.h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#3b2a00">L</text>`; }
+    s += '</g>';
+  });
+  if (CW) for (const l of CW.ladders) { const q = box({ x0: l.x - 0.25, x1: l.x + 0.25, z0: l.z - 0.25, z1: l.z + 0.25 }); s += `<g class="pw" data-wcat="1"><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="#f2b705" stroke="#7c5a00" rx="2"/><text x="${q.x + q.w / 2}" y="${q.y + q.h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#3b2a00">L</text></g>`; }
   // obstructions and keep-out zones
   for (const o of I.obstacles) {
     const b = obstBox(S, o), c = obstClr(S, o), m = mid(b), oi = I.obstacles.indexOf(o), osel = TE.open && TE.kind === 'obst' && TE.i === oi;
@@ -4306,7 +4486,7 @@ Parapet shading offsets (parapet ${isFlat() ? I.parapetH : 0} m vs low edge ${nf
   return { html, after: b => {
     const pb = $('#planBox', b); if (!pb) return;
     pb.addEventListener('click', e => {     // the container survives re-drawing the svg, so one listener is enough
-      if (e.target.closest('.po')) return;   // objects: tap-to-edit listener
+      if (!viewOnly && e.target.closest('.po, .pw, .proof')) return;   // objects, walkways, the roof: tap-to-edit listener
       const g = e.target.closest('.pu'); planSel = g ? g.dataset.key : null;
       if (g && !viewOnly) teOpen('table', g.dataset.key, 'one'); else { teClose(); pb.innerHTML = planSVG(R); }
     });
@@ -4536,8 +4716,13 @@ function tabAsm(R, print) {
 async function resetAssumptions() { if (!(await confirmBox('Reset all assumptions (code tables, section library, factors) to their defaults?', 'Reset assumptions'))) return; S.A = defaultAssumptions(); renderForm(); scheduleCompute(10); }
 
 /* ---------- Modal, in-page confirmation (browser confirm()/alert() are not used) ---------- */
-function openModal(title, html, wide) { $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html; $('.modal-card').classList.toggle('wide', !!wide); $('#modal').hidden = false; scrollLock('modal', true); }
-function closeModal() { $('#modal').hidden = true; scrollLock('modal', false); if (closeModal.onClose) { const f = closeModal.onClose; closeModal.onClose = null; f(); } }
+let modalTimer = 0;
+function openModal(title, html, wide) { clearTimeout(modalTimer); $('#modal').classList.remove('closing'); $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html; $('.modal-card').classList.toggle('wide', !!wide); $('#modal').hidden = false; scrollLock('modal', true); }
+function closeModal() {
+  const m = $('#modal');
+  if (!m.hidden && !m.classList.contains('closing') && !matchMedia('(prefers-reduced-motion: reduce)').matches) { m.classList.add('closing'); clearTimeout(modalTimer); modalTimer = setTimeout(() => { m.hidden = true; m.classList.remove('closing'); }, 190); }
+  else if (!m.classList.contains('closing')) m.hidden = true;
+  scrollLock('modal', false); if (closeModal.onClose) { const f = closeModal.onClose; closeModal.onClose = null; f(); } }
 function confirmBox(message, okLabel) {
   return new Promise(res => {
     openModal('Please confirm', `<p>${esc(message)}</p><div class="toolbar" style="justify-content:flex-end"><button class="btn" id="cfNo">Cancel</button><button class="btn accent" id="cfYes">${esc(okLabel || 'OK')}</button></div>`);
@@ -4969,11 +5154,12 @@ function syncHistUI() {
 let toastTimer = null;
 function showToast(text, withUndo = false) {
   const t = $('#toast'); if (!t) return;
-  t.innerHTML = `<span>${esc(text)}</span>${withUndo && !viewOnly ? '<button class="btn sm" id="toastUndo">Undo</button>' : ''}<button class="btn sm icon" id="toastX" aria-label="Dismiss">✕</button>`;
-  t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, withUndo ? 9000 : 4500);
-  $('#toastX').onclick = () => { t.hidden = true; };
-  if ($('#toastUndo')) $('#toastUndo').onclick = () => { t.hidden = true; histGo(-1); };
+  t.innerHTML = `<span>${esc(text)}</span>${withUndo && !viewOnly ? '<button class="btn sm" id="toastUndo">Undo</button>' : ''}<button class="btn sm icon ghost" id="toastX" aria-label="Dismiss">${ico('x')}</button>`;
+  t.classList.remove('closing'); t.hidden = false;
+  const hide = () => { if (t.hidden) return; t.classList.add('closing'); setTimeout(() => { if (t.classList.contains('closing')) { t.hidden = true; t.classList.remove('closing'); } }, 170); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(hide, withUndo ? 9000 : 4500);
+  $('#toastX').onclick = hide;
+  if ($('#toastUndo')) $('#toastUndo').onclick = () => { hide(); histGo(-1); };
 }
 
 /* View-only mode */
@@ -6231,7 +6417,7 @@ const WZ_STEPS = [
 ];
 function openWizard() {
   if (viewOnly) return;
-  WZ.i = 0; WZ.a = wzDefaults();
+  WZ.i = 0; WZ.a = wzDefaults(); WZ.last = 0;
   openModal('New project — step by step', '<div id="wz"></div>', true);
   wzRender();
 }
@@ -6239,6 +6425,7 @@ function wzSteps() { return WZ_STEPS.filter(s => !(s.skipIf && s.skipIf())); }
 function wzRender() {
   const box = $('#wz'); if (!box) return;
   const steps = wzSteps(), st = steps[WZ.i], last = WZ.i === steps.length - 1;
+  box.classList.toggle('wz-enter', WZ.last !== WZ.i); box.classList.toggle('wz-back', WZ.i < WZ.last); WZ.last = WZ.i;
   box.innerHTML = `<div class="wz-prog">${steps.map((_, j) => `<span class="${j < WZ.i ? 'done' : j === WZ.i ? 'on' : ''}"></span>`).join('')}<span class="muted">Step ${WZ.i + 1} of ${steps.length}</span></div>
     <h3 class="wz-q">${typeof st.t === 'function' ? st.t() : st.t}</h3><p class="muted wz-why">${st.why}</p>
     <div class="wz-body">${st.body(WZ.a)}</div>
@@ -6326,12 +6513,13 @@ function proposalOptions() {
   if (out.length && !out.some(o => o.rec)) out[Math.floor((out.length - 1) / 2)].rec = true;
   return out;
 }
-function optionCardsHTML(opts, canUse) {
+function optionCardsHTML(opts, canUse, show = {}) {
+  const showPrice = show.price !== false, showSave = show.savings !== false;
   const cur = R ? R.kWp : 0;
   return `<div class="gbb">${opts.map((o, i) => { const c = o.cost, mo = c ? c.y1 / 12 : 0, now = Math.abs(o.kWp - cur) < 0.01;
     return `<div class="gbb-card ${o.rec ? 'rec' : ''}">${o.rec ? '<span class="gbb-badge">★ Recommended</span>' : ''}<div class="gbb-name">${esc(o.name === 'Recommended' ? 'Best value' : o.name)}</div>
       <div class="gbb-kw">${nf(o.kWp, 2)} <small>kW</small></div><div class="muted gbb-why">${esc(o.why)}</div>
-      <dl><dt>Panels</dt><dd>${o.n}</dd>${c ? `<dt>Price after subsidy</dt><dd><b>${inr(c.net)}</b></dd><dt>Saves per month</dt><dd>${inr(mo)}</dd><dt>Pays back in</dt><dd>${c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr'}</dd><dt>Gain over 25 yr</dt><dd>${inrShort(c.net25)}</dd>` : ''}<dt>Units per year</dt><dd>${nf(o.units)}</dd>${o.posts != null ? `<dt>Posts on roof</dt><dd>${o.posts}</dd>` : ''}</dl>
+      <dl><dt>Panels</dt><dd>${o.n}</dd>${c && showPrice ? `<dt>Price after subsidy</dt><dd><b>${inr(c.net)}</b></dd>` : ''}${c && showSave ? `<dt>Saves per month</dt><dd>${inr(mo)}</dd><dt>Pays back in</dt><dd>${c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr'}</dd><dt>Gain over 25 yr</dt><dd>${inrShort(c.net25)}</dd>` : ''}<dt>Units per year</dt><dd>${nf(o.units)}</dd>${o.posts != null ? `<dt>Posts on roof</dt><dd>${o.posts}</dd>` : ''}</dl>
       ${canUse ? (now ? '<span class="muted gbb-now">✓ Current design</span>' : `<button type="button" class="btn ${o.rec ? 'accent' : ''} sm" data-opt="${i}">Use this option</button>`) : now ? '<span class="muted gbb-now">✓ Shown in the 3D view</span>' : ''}</div>`; }).join('')}</div>`;
 }
 /** On phones the option cards scroll sideways: start on the recommended one. */
@@ -6365,36 +6553,153 @@ function stampProposal() {
   if (!P.quote) { const d = new Date(); P.quote = `Q-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(Math.random() * 900 + 100)}`; P.quoteDate = d.toISOString().slice(0, 10); }
   P.validDays = +p.valid || 15;
 }
+/* ---------- What the customer sees: sections the designer can switch off (saved in the design, so the link carries it) ---------- */
+const CP_SECTIONS = [['facts', 'Design facts'], ['plan', 'Roof plan with sizes'], ['energy', 'Power from the sun'], ['price', 'Price & subsidy'], ['savings', 'Savings & payback'],
+  ['options', 'Other sizes'], ['included', 'What’s included'], ['next', 'What happens next'], ['story', 'Play a day on the roof'], ['contact', 'Contact card']];
+const cpOn = k => !(S.project.cpHide || []).includes(k);
+function cpPickHTML() {
+  return `<div class="cp-pick"><div class="cp-pick-h"><b>What the customer sees</b><span class="muted">Tap to show or hide · the 3D design is always shown</span></div>
+    <div class="te-chips">${CP_SECTIONS.map(([k, t]) => { const on = cpOn(k); return `<button type="button" class="chip cp-chip ${on ? 'on' : ''}" data-cpsec="${k}" aria-pressed="${on}">${ico(on ? 'check' : 'plus', 'i-sm')}${t}</button>`; }).join('')}</div></div>`;
+}
+/** Toggle a section; then the link (and anything built from it) is made again. */
+function cpPickBind(root, after) {
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cpsec]'); if (!b) return;
+    const k = b.dataset.cpsec, h = new Set(S.project.cpHide || []);
+    if (h.has(k)) h.delete(k); else h.add(k);
+    S.project.cpHide = CP_SECTIONS.map(x => x[0]).filter(x => h.has(x));
+    const on = !h.has(k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = `${ico(on ? 'check' : 'plus', 'i-sm')}${CP_SECTIONS.find(x => x[0] === k)[1]}`;
+    if (after) await after();
+  });
+}
+/** WhatsApp text for the customer, leaving out money lines the designer chose not to show. */
+function proposalMsg(link) {
+  const P = S.project, c = R.cost;
+  return `${P.client ? 'Namaste ' + P.client + ',' : 'Namaste,'}\nhere is your solar proposal${P.company ? ' from ' + P.company : ''} (${P.quote}).\n☀️ ${nf(R.kWp, 2)} kW · ${R.nModules} panels\n`
+    + (c && cpOn('price') ? `💰 About ${inr(c.net)} after subsidy\n` : '')
+    + (c && cpOn('savings') ? `📉 Saves about ${inr(c.y1 / 12)} a month, pays back in ${c.payback != null ? nf(c.payback, 1) + ' years' : 'over 25 years'}\n` : '')
+    + `See it in 3D${cpOn('options') ? ', compare options' : ''}${cpOn('story') ? ' and play a day on your roof' : ''}:\n${link}`;
+}
+/** The same design opened in the editor (for the designer; the customer page keeps no edit button). */
+function custEditHref() { const u = new URL(location.href); ['m', 'c', 'debug', 'v', 'new'].forEach(k => u.searchParams.delete(k)); return u.href; }
+/** The customer page link: stamps your company details and a quote number into the design first. */
+async function custLink() {
+  stampProposal(); await writeURL();
+  const u = new URL(viewLink()); u.searchParams.set('c', '1'); ['debug', 'v', 'new'].forEach(k => u.searchParams.delete(k)); return u.href;
+}
+/** Copy to the clipboard; the button turns green with a tick for a moment. Falls back to selecting the text. */
+function copyText(text, btn, field) {
+  const done = () => { if (!btn) return; const html = btn.dataset.html || (btn.dataset.html = btn.innerHTML); btn.classList.add('copied'); btn.innerHTML = `${ico('check')}Copied`; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = html; }, 1800); };
+  (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
+    if (field) { field.focus(); field.select(); }
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* old browsers */ }
+    if (ok) done(); else showToast('Selected — copy it with Ctrl+C, or long-press on a phone.');
+  });
+}
+/** Link field + Copy + Open, used wherever a link is shared. */
+const linkRowHTML = (id, link) => `<div class="link-row"><input id="${id}" readonly value="${esc(link)}" aria-label="Link" onfocus="this.select()"><button type="button" class="btn accent" data-copylink="${id}">${ico('copy')}Copy link</button><a class="btn" id="${id}Open" href="${esc(link)}" target="_blank" rel="noopener">${ico('external')}Open</a></div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-copylink]'); if (!b) return; const f = document.getElementById(b.dataset.copylink); if (f) copyText(f.value, b, f); });
+
+let proposalMsgPrev = '';
 async function sendProposal() {
   if (!R || R.layout.fresh) { showToast('Place panels first.'); return; }
   if (!profile().company && !sendProposal.asked) { sendProposal.asked = true; openProfile(sendProposal); return; }
-  stampProposal(); await writeURL();
-  const u = new URL(viewLink()); u.searchParams.set('c', '1'); ['debug', 'v', 'new'].forEach(k => u.searchParams.delete(k)); const link = u.href, P = S.project, c = R.cost;
-  const msg = `${P.client ? 'Namaste ' + P.client + ',' : 'Namaste,'}\nhere is your solar proposal${P.company ? ' from ' + P.company : ''} (${P.quote}).\n☀️ ${nf(R.kWp, 2)} kW · ${R.nModules} panels\n${c ? `💰 About ${inr(c.net)} after subsidy\n📉 Saves about ${inr(c.y1 / 12)} a month, pays back in ${c.payback != null ? nf(c.payback, 1) + ' years' : 'over 25 years'}\n` : ''}See it in 3D, compare options and play a day on your roof:\n${link}`;
-  openModal('Send the proposal', `<p class="muted">The customer gets a clean proposal page: your company, three priced options, the 3D view and the “Sun story”. Nothing editable.</p>
+  const link = await custLink();
+  const msg = proposalMsg(link);
+  openModal('Send the proposal', `<p class="muted">The customer gets a clean page built around the 3D design, with your company and contact. Choose below what else it shows. Nothing on it can be edited.</p>
+    <h4 class="te-h" style="margin-top:4px">Customer page link</h4>${linkRowHTML('propLink', link)}${cpPickHTML()}
+    <h4 class="te-h">Message</h4>
     <textarea class="copy-box" id="propMsg" style="min-height:170px">${esc(msg)}</textarea>
-    <div class="toolbar" style="margin-top:8px"><a class="btn accent" id="propWa" target="_blank" rel="noopener">🟢 Send on WhatsApp</a><button class="btn" id="propCopy">Copy message</button><button class="btn ghost" id="propProfile">Company details…</button><span class="muted" id="propMsgState"></span></div>
+    <div class="toolbar" style="margin-top:8px"><a class="btn accent" id="propWa" target="_blank" rel="noopener">🟢 Send on WhatsApp</a><button class="btn" id="propCopy">${ico('copy')}Copy message</button><button class="btn ghost" id="propProfile">Company details…</button><span class="muted" id="propMsgState"></span></div>
     <p class="note">The design travels inside the link (${link.length.toLocaleString('en-IN')} characters) — no server or account needed.</p>`);
   const upd = () => { $('#propWa').href = 'https://wa.me/?text=' + encodeURIComponent($('#propMsg').value); };
   $('#propMsg').oninput = upd; upd();
-  $('#propCopy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText($('#propMsg').value) : Promise.reject()).then(() => { $('#propMsgState').textContent = 'Copied.'; }).catch(() => { $('#propMsg').select(); $('#propMsgState').textContent = 'Selected — copy it.'; }); };
+  $('#propCopy').onclick = e => copyText($('#propMsg').value, e.currentTarget, $('#propMsg'));
   $('#propProfile').onclick = () => openProfile(sendProposal);
+  cpPickBind($('#modalBody'), async () => {
+    const l = await custLink(), old = $('#propLink').value; $('#propLink').value = l; $('#propLinkOpen').href = l;
+    const ta = $('#propMsg'); ta.value = ta.value === proposalMsgPrev ? proposalMsg(l) : ta.value.split(old).join(l); proposalMsgPrev = ta.value; upd();
+  });
+  proposalMsgPrev = $('#propMsg').value;
 }
-/** Customer view (?m=view&c=1): a clean proposal page on top of the read-only app. */
+/* ---------- Customer page (?m=view&c=1): its own page built around the design, in plain words ----------
+ * The engineering workspace is hidden; the 3D view is moved into the page. Everything is read-only. */
+const BRAND_SIG = 'PV Structure Designer by Akhtar';
+function custFacts() {
+  const P = S.project, L = R.layout, it = IT[S.install.type], M = S.module, I = S.install, c = R.cost, E = R.energy;
+  const nT = new Set(L.tables.map(t => t.key)).size, posts = R.space ? R.space.posts : null;
+  const dir = S.system.azimuth === 180 ? 'south' : S.system.azimuth === 90 ? 'east' : S.system.azimuth === 270 ? 'west' : `${S.system.azimuth}° from north`;
+  const inTable = M.cleanWalk && (L.td.gapsAt.length || L.td.rowGapsAt.length) && it.system !== 'flush';
+  const catwalk = R.catwalk && !R.catwalk.none, roofWalk = L.walkways.length;
+  const shade = Math.max(0, ...L.tables.map(t => (t.ws && t.ws.avg) || 0)) * 100;
+  const mat = S.system.material === 'al' ? 'Aluminium' : S.system.material === 'hdg' ? `Hot-dip galvanised steel (${S.system.coating} µm zinc)` : 'Galvanised steel';
+  const f = [];
+  f.push(['☀️', 'Solar panels', `${R.nModules} panels of ${M.Wp} W${M.bifacial ? ', bifacial (they also use light reflected from the roof)' : ''}`, `${nf(M.L)} × ${nf(M.W)} mm each · ${nf(R.kWp, 2)} kW in total`]);
+  f.push(['📐', 'How they sit', it.system === 'flush' ? 'Flat on your roof, following its slope' : it.system === 'ew' ? 'Low, facing east and west — more panels on the same roof' : `Tilted ${nf(L.tilt, 0)}°, facing ${dir} — the best angle for the whole year`, `${nT} panel group${nT === 1 ? '' : 's'} · ${nf(L.footprint, 0)} m² of ${it.roof === 'ground' ? 'land' : 'roof'} used`]);
+  const below = it.roof === 'ground' ? 'land' : 'roof', fnd = FOUNDS[I.foundation] ? String(FOUNDS[I.foundation]).split(/ [(—+]/)[0].replace(/^([A-Z])(?![A-Z])/, m => m.toLowerCase()) : '';
+  f.push(['🏗️', 'The frame', it.frame === 'portal' ? `Raised frame with ${nf(I.clearH, 1)} m free height underneath — you can still use the ${below} below`
+    : it.system === 'flush' ? 'Rails fixed to the roof with weather-sealed fixings'
+    : L.h0 >= 1.8 ? `Raised steel frame — the panels start ${nf(L.h0, 1)} m above the ${below}, so you can still use the space below` : `Low steel frame — the panels start ${nf(L.h0, 1)} m above the ${below}`,
+    `${mat}${posts != null ? ` · ${posts} post${posts === 1 ? '' : 's'}${fnd ? ` on ${fnd}` : ''}` : ''}`]);
+  if (R.wind) f.push(['🌪️', 'Built for strong wind', `Designed for wind up to ${nf(R.wind.Vzg * 3.6)} km/h at your site`, `As per the Indian wind code IS 875-3 for ${esc(S.site.city)}`]);
+  if (it.roof !== 'ground' && R.loads) {   // only claim "safe" when the slab rating is known and the load is within it
+    const pm = R.loads.perM2, cap = I.roofCap, ok = cap > 0 && pm <= cap;
+    f.push(['🏠', ok ? 'Safe for your roof' : 'Weight on your roof', `Adds about ${nf(pm)} kg per m² under the panels`,
+      ok ? `Your roof is rated for ${nf(cap)} kg per m² — within it` : cap > 0 ? `More than the ${nf(cap)} kg per m² your roof is rated for — your engineer checks the slab before installation` : 'Your engineer checks the slab before installation; fixings are sealed so the roof stays watertight']);
+  }
+  f.push(['🧹', 'Easy to clean', inTable ? 'Walkways on the frame between the panel groups — every panel can be reached' : catwalk ? `A raised walkway ${nf(R.catwalk.H, 1)} m high along the panels for cleaning` : roofWalk ? 'Walkways between the panels are kept free for cleaning' : 'Panels can be reached from the roof for cleaning', 'Rinse with plain water every 1–2 weeks in dry, dusty months']);
+  if (it.system !== 'flush' && R.shading !== undefined) f.push(['🌤️', 'Shade', shade < 1 ? 'No shade on the panels from 9 am to 3 pm, even in winter' : `Only about ${nf(shade, 0)} % shade in winter mornings and evenings`, 'Checked against walls, tanks and rooms on your roof']);
+  return f;
+}
 function renderProposalPanel() {
   if (!CUSTOMER_MODE || !R) return;
-  let box = $('#propPanel');
-  if (!box) { box = document.createElement('section'); box.id = 'propPanel'; box.className = 'prop-panel'; $('#kpis').before(box); document.body.classList.add('custmode'); }
-  const P = S.project, c = R.cost, valid = P.quoteDate ? new Date(new Date(P.quoteDate).getTime() + (P.validDays || 15) * 864e5) : null;
-  const opts = proposalOptions(), ph = String(P.phone || '').replace(/[^\d+]/g, ''), wa = ph.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1');
-  box.innerHTML = `<div class="prop-head"><div><div class="prop-co">${esc(P.company || 'Solar proposal')}</div><h2>${esc(P.client ? 'For ' + P.client : P.name)}</h2><div class="muted">${esc(P.site || S.site.city)}${P.quote ? ` · ${esc(P.quote)}` : ''}${valid ? ` · valid till ${valid.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div></div>
-      <button type="button" class="btn accent prop-story" id="propStory">▶ Play a day on your roof</button></div>
-    <div class="prop-big"><div><b>${nf(R.kWp, 2)} kW</b><span>${R.nModules} panels</span></div>${c ? `<div><b>${inr(c.net)}</b><span>after subsidy</span></div><div><b>${inr(c.y1 / 12)}</b><span>saved per month</span></div><div><b>${c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr'}</b><span>pays for itself</span></div>` : ''}<div><b>${nf(R.energy.annual)}</b><span>units a year</span></div></div>
-    ${opts.length > 1 ? `<h3>Choose your size</h3>${optionCardsHTML(opts, false)}` : ''}
-    <div class="prop-inc"><h3>What’s included</h3><ul>${[`${R.nModules} solar panels of ${S.module.Wp} W`, `${IT[S.install.type].frame === 'portal' ? 'Raised steel frame — ' + nf(S.install.clearH, 1) + ' m clear underneath' : 'Galvanised steel mounting structure'}, designed for ${S.site.city} wind (IS 875)`, 'Inverter, cables, earthing and safety devices', 'Net-meter application with the electricity board', 'Installation, testing and handover'].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-    ${ph ? `<div class="toolbar prop-cta"><a class="btn accent" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('Hi, about solar proposal ' + (P.quote || '') + ' — ')}" target="_blank" rel="noopener">🟢 WhatsApp ${esc(P.person || P.company || 'us')}</a><a class="btn" href="tel:${esc(ph)}">📞 Call</a></div>` : ''}`;
-  $('#propStory').onclick = () => startStory();
-  gbbCenter(box);
+  let pg = $('#cpage');
+  if (!pg) {
+    document.body.classList.add('custmode', 'cpage'); document.documentElement.classList.add('cpage');
+    pg = document.createElement('div'); pg.id = 'cpage';
+    pg.innerHTML = `<header class="cp-bar" id="cpBar"></header><main class="cp-main"><section class="cp-hero" id="cpHero"></section>
+      <section class="cp-view"><div id="cpViewSlot"></div><div class="cp-vtools" role="toolbar" aria-label="3D view">
+        <button type="button" class="chip on" data-ccam="iso">3D</button><button type="button" class="chip" data-ccam="top">From above</button><button type="button" class="chip" data-ccam="front">Front</button><button type="button" class="chip" data-ccam="show">⟳ Spin</button>
+        <span class="cp-vhint muted">Drag to turn · pinch or scroll to zoom</span><button type="button" class="btn accent sm cp-play" id="cpStory">▶ Play a day on your roof</button></div></section>
+      <div id="cpBody"></div></main><footer class="cp-foot" id="cpFoot"></footer><div class="cp-sticky" id="cpSticky"></div>`;
+    document.body.prepend(pg);
+    $('#cpViewSlot').replaceWith($('#viewWrap'));   // the live 3D view moves into the page (ResizeObserver resizes it)
+    pg.addEventListener('click', e => {
+      const b = e.target.closest('[data-ccam]'); if (b) { setCam(b.dataset.ccam); $$('#cpage [data-ccam]').forEach(x => x.classList.toggle('on', x === b)); return; }
+      if (e.target.closest('#cpStory, [data-cstory]')) startStory();
+    });
+    setTimeout(() => setCam('iso', true), 50);
+  }
+  const P = S.project, c = R.cost, E = R.energy, valid = P.quoteDate ? new Date(new Date(P.quoteDate).getTime() + (P.validDays || 15) * 864e5) : null;
+  const ph = String(P.phone || '').replace(/[^\d+]/g, ''), wa = ph.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1');
+  const waHref = `https://wa.me/${esc(wa)}?text=${encodeURIComponent(`Hi${P.person ? ' ' + P.person : ''}, about the solar proposal ${P.quote || ''} — `)}`;
+  const cta = cls => ph ? `<a class="btn accent ${cls}" href="${waHref}" target="_blank" rel="noopener">🟢 WhatsApp</a><a class="btn ${cls}" href="tel:${esc(ph)}">📞 Call</a>` : '';
+  const dt = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const co2 = E.annual * 0.71 / 1000, on = cpOn, opts = on('options') ? proposalOptions() : [];
+  $('#cpStory').hidden = !on('story');
+  $('#cpBar').innerHTML = `<div class="cp-co"><span class="cp-logo">${esc((P.company || 'S').trim()[0].toUpperCase())}</span><div><b>${esc(P.company || 'Your solar proposal')}</b>${P.quote ? `<small>Proposal ${esc(P.quote)}</small>` : ''}</div></div><div class="cp-bar-cta">${cta('sm')}</div>`;
+  $('#cpHero').innerHTML = `<div class="cp-hello"><div class="cp-kicker">${P.client ? `Namaste ${esc(P.client)}` : 'Your solar plan'}</div><h1>Your ${nf(R.kWp, 2)} kW ${IT[S.install.type].roof === 'ground' ? 'solar plant' : 'rooftop solar'} design</h1>
+      <p class="muted">${esc(P.site || S.site.city)}${valid ? ` · valid till ${dt(valid)}` : ''}</p></div>
+    <div class="cp-stats"><div><b>${nf(R.kWp, 2)} kW</b><span>${R.nModules} panels</span></div><div><b>${nf(E.annual)}</b><span>units a year</span></div>${c && on('savings') ? `<div><b>${inr(c.y1 / 12)}</b><span>saved a month</span></div><div><b>${c.payback != null ? nf(c.payback, 1) + ' yrs' : '> 25 yrs'}</b><span>to pay for itself</span></div>` : ''}</div>`;
+  const facts = custFacts();
+  $('#cpBody').innerHTML = `
+    ${on('facts') || on('plan') ? `<section class="cp-sec"><h2>Your design</h2><p class="muted cp-lead">Designed for your ${IT[S.install.type].roof === 'ground' ? 'land' : 'roof'} — its size, the objects on it, the sun at your place and the local wind.</p>
+      ${on('facts') ? `<div class="cp-facts">${facts.map(([i, t, a, b]) => `<div class="cp-fact"><span class="cp-ic" aria-hidden="true">${i}</span><div><div class="cp-ft">${t}</div><div class="cp-fa">${a}</div><div class="muted cp-fb">${b}</div></div></div>`).join('')}</div>` : ''}
+      ${on('plan') ? `<details class="cp-plan" ${on('facts') ? '' : 'open'}><summary>Roof plan with sizes</summary><div class="cp-planbox">${planSVG(R)}</div></details>` : ''}</section>` : ''}
+    ${on('energy') ? `<section class="cp-sec"><h2>Power from the sun</h2><div class="cp-grid2"><div class="cp-card">${chartHTML('cpMonthly', 'Units each month', 'Highest in March–May, lower in the monsoon')}</div>
+      <div class="cp-card cp-green"><div class="cp-big">${nf(E.annual / 12)} <small>units a month on average</small></div><div class="cp-big">${nf(co2, 1)} t <small>CO₂ avoided every year</small></div><p class="muted">That is like planting about ${nf(co2 * 45)} trees every year.</p>
+      ${on('story') ? '<button type="button" class="btn sm" data-cstory="1">▶ Watch a day on your roof</button>' : ''}</div></div></section>` : ''}
+    ${c && (on('price') || on('savings')) ? `<section class="cp-sec"><h2>${on('price') ? 'Your investment' : 'Your savings'}</h2><div class="cp-money">${on('price') ? `<div><span>System price</span><b>${inr(c.gross)}</b><small>incl. GST</small></div>${c.subsidy ? `<div><span>Government subsidy</span><b>− ${inr(c.subsidy)}</b><small>as per the current scheme</small></div>` : ''}<div class="cp-net"><span>You pay</span><b>${inr(c.net)}</b><small>after subsidy</small></div>` : ''}
+      ${on('savings') ? `<div><span>Saving in the first year</span><b>${inr(c.y1)}</b><small>at ₹${S.cost.tariff} per unit</small></div><div><span>Pays for itself in</span><b>${c.payback != null ? nf(c.payback, 1) + ' years' : 'over 25 years'}</b><small>then the power is free</small></div><div><span>Gain over ${S.cost.years} years</span><b>${inrShort(c.net25)}</b><small>after paying for it</small></div>` : ''}</div></section>` : ''}
+    ${opts.length > 1 ? `<section class="cp-sec"><h2>Choose your size</h2><p class="muted cp-lead">${opts.some(o => Math.abs(o.kWp - R.kWp) < 0.01) ? 'The 3D view shows the size marked “Shown in the 3D view”. Ask us about any of the others.' : `The 3D view shows the ${nf(R.kWp, 2)} kW design. These sizes are possible too — ask us about them.`}</p>${optionCardsHTML(opts, false, { price: on('price'), savings: on('savings') })}</section>` : ''}
+    ${on('included') || on('next') ? `<section class="cp-sec cp-grid2">${on('included') ? `<div class="cp-card"><h3>What’s included</h3><ul class="cp-list">${[`${R.nModules} solar panels of ${S.module.Wp} W`, IT[S.install.type].frame === 'portal' ? `Raised steel frame, ${nf(S.install.clearH, 1)} m clear underneath` : R.layout.h0 >= 1.8 ? `Raised steel frame, panels ${nf(R.layout.h0, 1)} m above the roof` : 'Galvanised steel mounting frame', 'Inverter, cables, earthing and lightning protection', 'Net-meter application with the electricity board', 'Installation, testing and handover'].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      ${on('next') ? `<div class="cp-card"><h3>What happens next</h3><ol class="cp-steps">${['You choose a size and confirm', 'We visit your site and finalise the design', 'We apply for net-metering and the subsidy', 'Installation — usually a few days', 'Switch on, testing and handover'].map(x => `<li>${x}</li>`).join('')}</ol></div>` : ''}</section>` : ''}
+    ${on('contact') ? `<section class="cp-sec cp-contact"><div><h2>Questions? Talk to us</h2><p>${esc([P.person, P.company].filter(Boolean).join(' · ') || 'Your solar installer')}${P.phone ? `<br>${esc(P.phone)}` : ''}${P.email ? `<br><a href="mailto:${esc(P.email)}">${esc(P.email)}</a>` : ''}</p></div><div class="cp-contact-cta">${cta('')}</div></section>` : ''}`;
+  $('#cpFoot').innerHTML = `<p>${P.quote ? `Proposal ${esc(P.quote)}${P.quoteDate ? ` · ${dt(new Date(P.quoteDate))}` : ''} · ` : ''}Units and savings are estimates for typical weather. The final design is confirmed after a site visit and checked by a qualified engineer.</p><p class="cp-sig">Made with <b>${BRAND_SIG}</b></p><p class="cp-pro"><a href="${esc(custEditHref())}" target="_blank" rel="noopener nofollow">Designer? Open in the design tool</a></p>`;
+  $('#cpSticky').innerHTML = cta('');
+  $('#cpSticky').hidden = !ph;
+  drawChart($('#cpMonthly'), { type: 'bar', x: MONTHS, series: [{ name: 'Units', color: '#f59e0b', data: E.months.map(m => m.kwh) }], yLabel: 'kWh' });
+  gbbCenter($('#cpBody'));
 }
 /* ---------- Sun story: a day on the customer's roof, then their 25 years ----------
  * The 3D sun sweeps from sunrise to sunset; live counters show power now, units and rupees so far, and what that
@@ -6522,10 +6827,10 @@ function initExtras() {
          ask: openChat, more: openMore, story: startStory })[b.dataset.nav](); };
     if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => { $$('#bnav [data-nav=design]')[0].classList.toggle('on', !en.isIntersecting); $$('#bnav [data-nav=results]')[0].classList.toggle('on', en.isIntersecting); }), { rootMargin: '-45% 0px -45% 0px' }).observe($('#results'));
   }
-  const vt = $('#vbarToggle'); if (vt) vt.onclick = () => { const o = $('.vbar').classList.toggle('open'); vt.textContent = o ? '✕ Close' : '🎥 Views ▾'; };
+  const vt = $('#vbarToggle'); if (vt) vt.onclick = () => { const o = $('.vbar').classList.toggle('open'); vt.innerHTML = o ? `${ico('x')}Close` : `${ico('camera')}Views${ico('chev-down', 'i-sm')}`; };
   $$('.vbar .vbtn:not(.vkeep)').forEach(b => b.addEventListener('click', () => { if (!isDesktop()) { $('.vbar').classList.remove('open'); if (vt) vt.textContent = '🎥 Views ▾'; } }));
   [['#btnStory', startStory], ['#btnStory2', startStory], ['#btnOptions', openOptions], ['#btnProposal', sendProposal], ['#btnProfile', () => openProfile()], ['#btnWizard', openWizard]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop').forEach(m => m.classList.remove('open')); f(); }); });
-  if (NEW_PROJECT && !viewOnly && lsGet('pvsd.wizard') !== 'off') setTimeout(openWizard, 300);
+  if (NEW_PROJECT && !viewOnly && lsGet('pvsd.wizard') !== 'off') setTimeout(openWizard, 450);
 }
 /* ---------- Tap to edit: tap a table, an object or the roof (3D view or roof plan) and change it right there ---------- */
 const TE = { open: false, kind: null, key: null, i: -1, tab: 'one' };
@@ -6533,7 +6838,7 @@ const TE_ICON = { tank: '🛢️', mumty: '🚪', lift: '🛗', ac: '❄️', ot
 
 function teOpen(kind, ref, tab) {
   if (viewOnly) return;
-  Object.assign(TE, { open: true, kind, key: kind === 'table' ? ref : null, i: kind === 'obst' ? ref : -1, tab: tab || (kind === 'table' && ref ? 'one' : 'all') });
+  Object.assign(TE, { open: true, kind, key: kind === 'table' ? ref : null, i: kind === 'obst' || kind === 'path' ? ref : -1, mem: kind === 'member' ? ref : null, walk: kind === 'walk' ? ref : null, tab: tab || (kind === 'table' && ref ? 'one' : 'all') });
   if (kind === 'table' && ref) planSel = ref;
   $('#memberPop').hidden = true; $('#tapHint') && ($('#tapHint').hidden = true); lsSet('pvsd.tapHint', '1');
   teRender(); teDrawSel(); tePlanRedraw();
@@ -6541,19 +6846,21 @@ function teOpen(kind, ref, tab) {
 function teClose() { if (!TE.open) return; TE.open = false; $('#tapEd').hidden = true; teDrawSel(); }
 function tePlanRedraw() { const pb = $('#planBox'); if (pb && R) pb.innerHTML = planSVG(R); }
 /** Called after every compute: keep the panel and the 3D highlight in step with the new design. */
-function teRefresh() { if (!TE.open) return; if (TE.kind === 'obst' && !S.install.obstacles[TE.i]) return teClose(); teRender(); teDrawSel(); }
+/** The object or drawn walkway the panel is editing (both have ex, sn, w, d). */
+const teObj = () => (TE.kind === 'path' ? S.layout.paths || [] : S.install.obstacles)[TE.i];
+function teRefresh() { if (!TE.open) return; if ((TE.kind === 'obst' || TE.kind === 'path') && !teObj()) return teClose(); teRender(); teDrawSel(); }
 
 /* --- small builders --- */
 const teM = (v, d = 2) => `${nf(v, d)} m${imperial() ? ` <span class="muted">(${ftin(v)})</span>` : ''}`;
 function teStep(label, k, v, step, min, max, unit = 'm', note = '') {
   const d = step < 0.1 ? 2 : step < 1 ? 1 : 0;
   return `<div class="te-row"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><span class="te-step">
-    <button type="button" class="btn icon" data-tstep="${k}" data-d="${-step}" data-min="${min}" data-max="${max}" aria-label="Less" ${v <= min + 1e-9 ? 'disabled' : ''}>−</button>
+    <button type="button" class="btn icon" data-tstep="${k}" data-d="${-step}" data-min="${min}" data-max="${max}" aria-label="Less" ${v <= min + 1e-9 ? 'disabled' : ''}>${ico('minus')}</button>
     <input type="number" inputmode="decimal" step="${step}" min="${min}" max="${max}" data-tk="${k}" value="${+(+v).toFixed(d)}" aria-label="${esc(label.replace(/<[^>]+>/g, ''))}"><span class="te-u">${unit}</span>
-    <button type="button" class="btn icon" data-tstep="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="More" ${v >= max - 1e-9 ? 'disabled' : ''}>＋</button></span></div>`;
+    <button type="button" class="btn icon" data-tstep="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="More" ${v >= max - 1e-9 ? 'disabled' : ''}>${ico('plus')}</button></span></div>`;
 }
 const teChips = (label, k, cur, opts) => `<div class="te-row col"><span class="te-l">${label}</span><span class="te-chips">${opts.map(([v, t]) => `<button type="button" class="chip ${String(cur) === String(v) ? 'on' : ''}" data-tset="${k}" data-tv="${v}">${t}</button>`).join('')}</span></div>`;
-const teGet = k => k.startsWith('o:') ? S.install.obstacles[TE.i][k.slice(2)] : getPath(S, k);
+const teGet = k => k.startsWith('o:') ? teObj()[k.slice(2)] : getPath(S, k);
 
 /* --- the panel --- */
 function teRender() {
@@ -6561,6 +6868,9 @@ function teRender() {
   let title = '', tabs = '', body = '';
   if (TE.kind === 'obst') { const o = S.install.obstacles[TE.i]; title = `${TE_ICON[o.type] || '📦'} ${esc(o.name)}`; body = teObstHTML(o); }
   else if (TE.kind === 'roof') { title = isGround() ? '🟫 The plot' : '🏠 The roof'; body = teRoofHTML(); }
+  else if (TE.kind === 'member') { const m = teMemberNow(); title = teMemberTitle(m); body = teMemberHTML(m); }
+  else if (TE.kind === 'walk') { title = walkTitle(TE.walk); body = teWalkHTML(TE.walk); }
+  else if (TE.kind === 'path') { const p = teObj(); title = `🚶 ${esc(p.name)}`; body = tePathHTML(p); }
   else {
     const u = TE.key && R.layout.allUnits.find(x => x.key === TE.key), ts = TE.key ? R.layout.tables.filter(t => t.key === TE.key) : [];
     if (TE.tab === 'one' && !u) TE.tab = 'all';
@@ -6571,11 +6881,11 @@ function teRender() {
   const st = R.status === 'ok' ? '✅ All checks OK' : R.status === 'warn' ? '⚠️ Check warnings' : '❌ Something fails';
   const warn = !R.nModules && !S.layout.fresh ? `<p class="te-warn">⚠️ No panels fit any more. Undo, or try fewer panels per table, a smaller gap or moving objects.</p>` : '';
   // keep the scroll position and the focused control when the same view is redrawn after a change
-  const view = [TE.kind, TE.tab, TE.key, TE.i].join('|'), ob = box.querySelector('.te-body');
+  const view = [TE.kind, TE.tab, TE.key, TE.i, TE.mem && TE.mem.role, TE.walk && TE.walk.type].join('|'), ob = box.querySelector('.te-body');
   const keepScroll = !box.hidden && ob && box.dataset.view === view ? ob.scrollTop : 0;
   const ae = document.activeElement, focusSel = ae && box.contains(ae) ? ['tk', 'tstep', 'tset', 'tmove', 'tstepm', 'tsnap', 'ttab'].map(a => ae.dataset[a] !== undefined ? `[data-${a}="${CSS.escape(ae.dataset[a])}"]${a === 'tstep' ? `[data-d="${ae.dataset.d}"]` : a === 'tset' ? `[data-tv="${CSS.escape(ae.dataset.tv)}"]` : ''}` : '').find(Boolean) : '';
   box.innerHTML = `<div class="te-head"><b>${title}</b><button type="button" class="btn sm" data-tact="close">Done</button></div>${tabs}<div class="te-body">${warn}${body}</div>
-    <div class="te-foot"><span><b>${R.nModules}</b> panels · <b>${nf(R.kWp, 2)}</b> kW · ${R.space ? `${R.space.posts} posts · ` : ''}${st}</span><button type="button" class="btn sm ghost" data-tact="undo" title="Undo the last change">↶ Undo</button></div>`;
+    <div class="te-foot"><span><b>${R.nModules}</b> panels · <b>${nf(R.kWp, 2)}</b> kW · ${R.space ? `${R.space.posts} posts · ` : ''}${st}</span><button type="button" class="btn sm ghost" data-tact="undo" title="Undo the last change">${ico('undo')}Undo</button></div>`;
   box.hidden = false; box.dataset.view = view;
   const nb = box.querySelector('.te-body'); if (nb && keepScroll) nb.scrollTop = keepScroll;
   if (focusSel && box.dataset.view === view) { const f = box.querySelector(focusSel); if (f && !f.disabled) f.focus({ preventScroll: true }); }
@@ -6587,7 +6897,7 @@ function teOneHTML(u, ts) {
   let h = `<p class="te-info">Row ${row + 1}, position ${col + 1}${n ? ` · ${n} panels · ${nf(n * S.module.Wp / 1000, 2)} kW` : ''}${ts[0] ? ` · ${ZONE_NAMES[ts[0].zone].toLowerCase()} wind zone${ts[0].ws && ts[0].ws.avg > 0.005 ? ` · ${nf(ts[0].ws.avg * 100, 0)} % winter shade` : ''}` : ''}</p>`;
   if (u.added && u.status === 'chosen') h += `<p class="te-info">＋ Added by you — kept on top of the size you asked for. “Remove table” takes it away again.</p>`;
   if (u.status === 'chosen' || u.status === 'removed') h += tableEditorHTML(u.key);
-  else h += `<p class="te-info">${why}</p>${u.status === 'spare' ? `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm accent" data-act="addhere" data-key="${u.key}">＋ Put a table here</button><button type="button" class="btn sm" data-tact="maxfit">Fill all free spots</button></div>` : ''}`;
+  else h += `<p class="te-info">${why}</p>${u.status === 'spare' ? `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm accent" data-act="addhere" data-key="${u.key}">${ico('plus')}Put a table here</button><button type="button" class="btn sm" data-tact="maxfit">Fill all free spots</button></div>` : ''}`;
   return h + `<p class="te-tip">Same change for every table? Use <a href="#" data-ttab="all">All tables</a>.</p>`;
 }
 function teAllHTML() {
@@ -6611,7 +6921,7 @@ function teAllHTML() {
 const teKeys = L => new Set(L.tables.map(t => t.key)).size;
 function teAddHTML() {
   const nT = teKeys(R.layout), add = (S.layout.added || []).length;
-  let h = `<div class="te-row"><span class="te-l">${nT} table${nT === 1 ? '' : 's'}${add ? `<small>${add} added by you</small>` : ''}</span><button type="button" class="btn sm accent" data-tact="addtable">＋ Add a table</button></div>`;
+  let h = `<div class="te-row"><span class="te-l">${nT} table${nT === 1 ? '' : 's'}${add ? `<small>${add} added by you</small>` : ''}</span><button type="button" class="btn sm accent" data-tact="addtable">${ico('plus')}Add a table</button></div>`;
   const o = TE.addOpts;
   if (o && o.snap === histSnap()) {
     if (!o.list.length) h += `<p class="te-warn">⚠️ There is no free spot, and no single change makes room for another table. Try a smaller roof edge gap, or remove a roof object.</p>`;
@@ -6651,16 +6961,19 @@ function teAddTable() {
 const teText = (label, k, v, ph, note = '') => `<div class="te-row col"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><input class="te-name" data-tk="${k}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" aria-label="${esc(label)}"></div>`;
 const teH = t => `<h4 class="te-h">${t}</h4>`;
 /** Spacing tab: only the settings that change something in this design; the rest get a one-line reason. */
-function teGapHTML() {
+function teGapHTML(only) {
+  const on = k => !only || only.includes(k);
   const L = R.layout, flush = isFlush(), ew = IT[S.install.type].system === 'ew', M = S.module;
   const minG = flush ? 0.05 : Math.ceil(L.gapShade * 20) / 20, auto = !(S.layout.rowGap > 0);
   const keys = [...new Set(L.tables.map(t => t.key))], rowsUsed = new Set(L.tables.map(t => t.row)).size;
   const rowsFit = new Set(L.allUnits.filter(u => u.status !== 'blocked').map(u => u.row)).size;
   const perRow = Math.max(0, ...[...new Set(L.tables.map(t => t.row))].map(r => new Set(L.tables.filter(t => t.row === r).map(t => t.key)).size));
   const rowWord = ew ? 'east–west pair' : 'row';
+  const inGaps = L.td.gapsAt.length || L.td.rowGapsAt.length;
   let h = '';
 
   // ---- inside each table (cleaning gaps) — the only gaps a single-table design has ----
+  if (on('in')) {
   h += teH('Inside each table');
   const ceOpts = [[0, 'None'], [2, 'Every 2'], [3, 'Every 3'], [4, 'Every 4'], [-1, 'At chosen spots']];
   if (!ceOpts.some(o => o[0] === M.cleanEvery)) ceOpts.splice(1, 0, [M.cleanEvery, `Every ${M.cleanEvery}`]);
@@ -6673,7 +6986,6 @@ function teGapHTML() {
     const mid = String(Math.floor(M.nr / 2)), cur = parseGapList(M.cleanRowsAt).filter(k => k < M.nr).join(', ');
     h += teChips(`Walkway between panel rows <small>up the slope · ${M.nr} rows</small>`, 'module.cleanRowsAt', cur, [['', 'None'], [mid, `After row ${mid}`], ...(cur !== '' && cur !== mid ? [[cur, `After row ${cur}`]] : [])]);
   }
-  const inGaps = L.td.gapsAt.length || L.td.rowGapsAt.length;
   if (inGaps) {
     h += teStep('Cleaning gap width', 'module.cleanW', M.cleanW, 0.05, 0.3, 1.5, 'm');
     if (!flush) {
@@ -6684,8 +6996,10 @@ function teGapHTML() {
     }
   }
   h += teStep('Gap between panels', 'module.gap', M.gap, 5, 0, 100, 'mm', 'small joint between neighbouring panels');
+  }
 
   // ---- between rows ----
+  if (on('rows')) {
   h += teH(`Between ${rowWord}s`);
   if (rowsFit <= 1) h += `<p class="te-tip">Only one ${rowWord} of tables fits on this ${isGround() ? 'plot' : 'roof'}, so the gap and walkways between ${rowWord}s change nothing. Make the tables shorter (All tables → panels up the slope) to fit a second ${rowWord}.</p>`;
   else {
@@ -6696,7 +7010,9 @@ function teGapHTML() {
     if (S.layout.rowWalk > 0 && L.gapWalk <= L.gap + 1e-6) h += `<p class="te-tip">The ${nf(L.gap, 2)} m gap between ${rowWord}s is already wider than the ${nf(S.install.walkway, 2)} m walkway, so the rows don't move. The walkway is still drawn and added to the material list.</p>`;
   }
 
+  }
   // ---- between tables in a row ----
+  if (on('cols')) {
   h += teH(`Between tables in a ${rowWord}`);
   if (perRow <= 1 && keys.length <= rowsUsed) h += `<p class="te-tip">Each ${rowWord} has one table, so the gap and walkways between tables change nothing. Use “Cleaning gaps between panels” above to walk through a table.</p>`;
   else {
@@ -6704,8 +7020,10 @@ function teGapHTML() {
     h += teChips('Cross walkway', 'layout.colWalk', S.layout.colWalk, [[0, 'None'], [1, 'Every table'], [2, 'Every 2'], [4, 'Every 4']]);
     if (S.layout.colWalk > 0 && S.install.walkway <= S.install.tableGap + 1e-6) h += `<p class="te-tip">The table gap (${nf(S.install.tableGap, 2)} m) is already as wide as the walkway, so nothing moves. Make the walkway wider below.</p>`;
   }
+  }
   // ---- walkways on the roof: along the front / rear, and what every roof-level walkway is made of ----
   const WT = S.A.walkTypes, wt = S.layout.walkType || 'clear', CW = R.catwalk, strips = L.walkways.length;
+  if (on('roof')) {
   h += teH(`Walkways on the ${isGround() ? 'ground' : 'roof'}`);
   if (!ew) {
     h += teChips('Along the front / back of the panels', 'layout.edgeWalk', S.layout.edgeWalk || 'none', [['none', 'None'], ['front', 'Front'], ['rear', 'Back'], ['both', 'Both']]);
@@ -6723,28 +7041,33 @@ function teGapHTML() {
   }
   if (strips || S.layout.rowWalk > 0 || S.layout.colWalk > 0) h += teStep('Walkway width', 'install.walkway', S.install.walkway, 0.05, 0.3, 2, 'm');
 
+  }
+  if (only) return h;
   // ---- edges ----
   h += teH('Edges');
   h += teStep(`Space from the ${isGround() ? 'plot' : 'roof'} edge`, 'install.setback', S.install.setback, 0.05, 0, 5, 'm');
   return h + (rowsUsed > 1 ? `<p class="te-tip">Now: ${rowWord}s ${nf(L.pitch, 2)} m apart (front to front)${L.rowWalk && L.gapWalk > L.gap + 1e-6 ? `, ${nf(L.gapWalk, 2)} m gap at walkways` : ''}.</p>` : '');
+}
+function teMovePad(o) {
+  return `<div class="te-row col"><span class="te-l">Move <small>${nf(o.ex, 2)} m from the west edge · ${nf(o.sn, 2)} m from the ${isFlush() ? 'ridge' : 'north edge'}</small></span>
+    <div class="te-move"><span class="te-pad">
+      <button type="button" class="btn" data-tmove="0,-1" style="grid-area:n" aria-label="Move north">${ico('chev-up')}<small>N</small></button>
+      <button type="button" class="btn" data-tmove="-1,0" style="grid-area:w" aria-label="Move west">${ico('chev-left')}<small>W</small></button>
+      <button type="button" class="btn" data-tmove="1,0" style="grid-area:e" aria-label="Move east">${ico('chev-right')}<small>E</small></button>
+      <button type="button" class="btn" data-tmove="0,1" style="grid-area:s" aria-label="Move south">${ico('chev-down')}<small>S</small></button></span>
+      <span class="te-snap"><span class="muted">Steps of</span><span class="te-chips">${[[0.1, '10 cm'], [0.25, '25 cm'], [1, '1 m']].map(([v, t]) => `<button type="button" class="chip sm ${TE.stepM === v ? 'on' : ''}" data-tstepm="${v}">${t}</button>`).join('')}</span>
+      <span class="muted">Put it in a corner</span><span class="te-chips">${[['nw', 'NW'], ['ne', 'NE'], ['c', 'Middle'], ['sw', 'SW'], ['se', 'SE']].map(([v, t]) => `<button type="button" class="chip sm" data-tsnap="${v}">${t}</button>`).join('')}</span></span></div></div>`;
 }
 function teObstHTML(o) {
   const zone = isZone(o), I = S.install, lim = obstLim(o);
   let h = `<div class="te-row col"><span class="te-l">Name</span><input class="te-name" data-tk="o:name" value="${esc(o.name)}" aria-label="Name"></div>`;
   h += teStep('Length (west–east)', 'o:w', o.w, 0.1, 0.2, I.roofL, 'm') + teStep('Width (north–south)', 'o:d', o.d, 0.1, 0.2, lim.Wd, 'm');
   if (!zone) h += teStep('Height', 'o:h', o.h, 0.1, 0.1, 15, 'm');
-  h += `<div class="te-row col"><span class="te-l">Move <small>${nf(o.ex, 2)} m from the west edge · ${nf(o.sn, 2)} m from the ${isFlush() ? 'ridge' : 'north edge'}</small></span>
-    <div class="te-move"><span class="te-pad">
-      <button type="button" class="btn" data-tmove="0,-1" style="grid-area:n" aria-label="Move north">▲<small>N</small></button>
-      <button type="button" class="btn" data-tmove="-1,0" style="grid-area:w" aria-label="Move west">◀<small>W</small></button>
-      <button type="button" class="btn" data-tmove="1,0" style="grid-area:e" aria-label="Move east">▶<small>E</small></button>
-      <button type="button" class="btn" data-tmove="0,1" style="grid-area:s" aria-label="Move south">▼<small>S</small></button></span>
-      <span class="te-snap"><span class="muted">Steps of</span><span class="te-chips">${[[0.1, '10 cm'], [0.25, '25 cm'], [1, '1 m']].map(([v, t]) => `<button type="button" class="chip sm ${TE.stepM === v ? 'on' : ''}" data-tstepm="${v}">${t}</button>`).join('')}</span>
-      <span class="muted">Put it in a corner</span><span class="te-chips">${[['nw', 'NW'], ['ne', 'NE'], ['c', 'Middle'], ['sw', 'SW'], ['se', 'SE']].map(([v, t]) => `<button type="button" class="chip sm" data-tsnap="${v}">${t}</button>`).join('')}</span></span></div></div>`;
+  h += teMovePad(o);
   h += teStep('Free space kept around it', 'o:clr', obstClr(S, o), 0.05, 0, 3, 'm', zone ? '' : 'for shade, cleaning and access');
   if (isPortal() && !zone) h += teChips('Raised panels over it', 'o:span', o.span === false ? 'no' : 'yes', [['yes', 'Allowed'], ['no', 'Keep it open']])
     + (o.span !== false && !canSpan(S, o) ? `<p class="te-tip">Too tall to pass over — it needs ${nf((o.h || 0) + 0.3, 1)} m under the panels.</p>` : '');
-  return h + `<div class="te-acts"><button type="button" class="btn sm" data-tact="dup">⧉ Copy</button><button type="button" class="btn sm danger" data-tact="del">🗑 Delete</button></div>`;
+  return h + `<div class="te-acts"><button type="button" class="btn sm" data-tact="dup">${ico('copy')}Copy</button><button type="button" class="btn sm danger" data-tact="del">${ico('trash')}Delete</button></div>`;
 }
 function teRoofHTML() {
   const g = isGround();
@@ -6756,15 +7079,129 @@ function teRoofHTML() {
   return h + `<p class="te-tip"><a href="#" data-tgo="all">Change all tables ›</a> · <a href="#" data-tgo="gap">Spacing ›</a></p>`;
 }
 
+/* --- walkways: gratings on the purlins, roof walkways, the raised catwalk, walkways you drew --- */
+function walkTitle(W) {
+  return W.type === 'in' ? '🟨 Walkway on the purlins' : W.type === 'catwalk' ? '🪜 Raised catwalk' : W.type === 'row' ? '🚶 Walkway between rows'
+    : W.type === 'col' ? '🚶 Cross walkway' : W.type === 'edge' ? `🚶 ${esc(W.name || 'Edge walkway')}` : `🚶 ${esc(W.name || 'Walkway')}`;
+}
+const teInWalks = () => (R && R._geo || []).flatMap(g => g.walks || []);
+/** One line on what is built there now. */
+function walkSummary(W) {
+  const WT = S.A.walkTypes, L = R.layout;
+  if (W.type === 'in') {
+    const ws = teInWalks(), dk = (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', area = ws.reduce((a, w) => a + w.w * w.l, 0);
+    if (!ws.length) return 'No walkway inside the tables now.';
+    return `${ws.length} grating strip${ws.length > 1 ? 's' : ''} · ${nf(S.module.cleanW, 2)} m wide · ${nf(ws.reduce((a, w) => a + w.l, 0), 1)} m long in all · ${dk === 'frp' ? 'FRP' : 'GI'} · about ${nf(area * WT[dk].kg)} kg — clamped to the purlins`;
+  }
+  if (W.type === 'catwalk') {
+    const C = R.catwalk;
+    if (!C || C.none) return 'No raised catwalk now.';
+    return `Deck ${nf(C.H, 2)} m above the ${isGround() ? 'ground' : 'roof'} · ${nf(C.deckArea, 1)} m² · ${C.nPosts} posts · ${C.ladders.length} ladder${C.ladders.length === 1 ? '' : 's'} · ${nf(C.steelKg)} kg steel${C.maxUtil ? ` · <span class="st ${statusOf(C.maxUtil)}">uses ${nf(C.maxUtil * 100, 0)} % of its strength</span>` : ''}`;
+  }
+  const ws = L.walkways.filter(w => w.kind === W.type), wt = S.layout.walkType || 'clear';
+  if (!ws.length) return 'This walkway is not there any more.';
+  const area = ws.reduce((a, w) => a + w.area, 0);
+  return `${ws.length > 1 ? `${ws.length} strips · ` : ''}${nf(S.install.walkway, 2)} m wide · ${nf(area, 1)} m² · ${wt === 'clear' ? 'marker only — nothing built' : esc(WT[wt].name)}`;
+}
+const teFixBtn = (label, set, done) => `<div class="te-acts"><button type="button" class="btn sm danger" data-recfix="${esc(JSON.stringify(set))}" data-reclabel="${esc(done)}">${ico('trash')}${label}</button></div>`;
+function teWalkHTML(W) {
+  const t = W.type, L = R.layout, C = S.layout.cat || {};
+  let h = `<p class="te-info">${walkSummary(W)}</p>`;
+  if (t === 'in') {
+    h += `<p class="te-tip">These are the cleaning gaps inside each table. Every table gets the same gaps.</p>` + teGapHTML(['in']);
+    if (L.td.gapsAt.length || L.td.rowGapsAt.length) h += teFixBtn('Take the walkways out of the table', { 'module.cleanEvery': 0, 'module.cleanRowsAt': '' }, 'Walkways inside the table taken out');
+  } else if (t === 'catwalk') {
+    const CW = R.catwalk && !R.catwalk.none ? R.catwalk : null;
+    h += teH('The catwalk');
+    h += teStep('Deck height', 'layout.cat.height', C.height > 0 ? C.height : CW ? +CW.H.toFixed(2) : 1, 0.05, 0.15, 8, 'm', C.height > 0 ? 'set by you' : 'auto now — just under the low edge of the panels');
+    if (C.height > 0) h += `<p class="te-tip"><a href="#" data-tset="layout.cat.height" data-tv="0">Back to auto height</a></p>`;
+    h += teStep('Posts every', 'layout.cat.postSpacing', C.postSpacing || 1.5, 0.1, 0.6, 4, 'm');
+    h += teChips('Handrail', 'layout.cat.handrail', C.handrail || 'auto', [['auto', 'Auto'], ['none', 'None'], ['one', 'One side'], ['both', 'Both sides']]);
+    h += teChips('Deck made of', 'layout.cat.deck', C.deck === 'frp' ? 'frp' : 'gi', [['gi', `GI grating (${S.A.walkTypes.gi.kg} kg/m²)`], ['frp', `FRP grating (${S.A.walkTypes.frp.kg} kg/m²)`]]);
+    h += teGapHTML(['roof']);
+    h += teFixBtn('Switch the catwalk off', { 'layout.walkType': 'clear' }, 'Raised catwalk switched off — the strips stay as free walkways');
+  } else {
+    h += teGapHTML(t === 'row' ? ['rows', 'roof'] : t === 'col' ? ['cols', 'roof'] : ['roof']);
+    const side = /front/i.test(W.name || '') ? 'front' : 'rear', ew = S.layout.edgeWalk;
+    const off = t === 'row' ? { 'layout.rowWalk': 0 } : t === 'col' ? { 'layout.colWalk': 0 } : { 'layout.edgeWalk': ew === 'both' ? (side === 'front' ? 'rear' : 'front') : 'none' };
+    if (L.walkways.some(w => w.kind === t)) h += teFixBtn(t === 'edge' ? `Take away the ${side === 'front' ? 'front' : 'back'} walkway` : 'Take this walkway away', off, `${t === 'row' ? 'Walkways between rows' : t === 'col' ? 'Cross walkways' : 'Edge walkway'} taken away`);
+  }
+  return h;
+}
+/** A walkway you drew yourself: edit it like an object. */
+function tePathHTML(p) {
+  const wt = S.layout.walkType || 'clear', lim = obstLim(p);
+  let h = `<p class="te-info">${nf(p.w, 2)} × ${nf(p.d, 2)} m · ${nf(p.w * p.d, 1)} m² · ${wt === 'clear' ? 'kept free of panels' : esc(S.A.walkTypes[wt].name)}</p>`;
+  h += `<div class="te-row col"><span class="te-l">Name</span><input class="te-name" data-tk="o:name" value="${esc(p.name)}" aria-label="Name"></div>`;
+  h += teStep('Length (west–east)', 'o:w', p.w, 0.1, 0.3, S.install.roofL, 'm') + teStep('Width (north–south)', 'o:d', p.d, 0.1, 0.3, lim.Wd, 'm');
+  h += teMovePad(p);
+  if (isPortal()) h += teChips('Raised panels over it', 'o:under', p.under ? 'yes' : 'no', [['no', 'Keep it open'], ['yes', 'Allowed — walk under them']]);
+  h += teChips('Made of <small>same for every roof walkway</small>', 'layout.walkType', wt, [['clear', 'Nothing — kept free'], ['frp', 'FRP grating'], ['gi', 'GI grating'], ['pcc', 'Concrete pavers'], ['catwalk', 'Raised catwalk']]);
+  return h + `<div class="te-acts"><button type="button" class="btn sm" data-tact="dup">${ico('copy')}Copy</button><button type="button" class="btn sm danger" data-tact="del">${ico('trash')}Delete</button></div>`;
+}
+
+/* --- steel parts: tap a leg, rafter, purlin, girder, brace or pedestal --- */
+const TE_ROLE = { column: ['🦵', 'Leg (post)'], rafter: ['📐', 'Rafter — frame beam up the slope'], purlin: ['➖', 'Purlin — carries the panels'], girder: ['🟰', 'Girder — carries frames between posts'], brace: ['✖️', 'Brace'], found: ['🧱', 'Foundation'] };
+const teSelect = (label, k, cur, opts, note = '') => `<div class="te-row col"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><select class="te-name" data-tk="${k}" aria-label="${esc(label)}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+/** The tapped part as it is in the current design (the design is rebuilt after every change). */
+function teMemberNow() {
+  const M = TE.mem; if (!M || M.role === 'found') return M;
+  const mid = M.mid || [0, 0, 0], d = m => { const c = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2, (m.a[2] + m.b[2]) / 2]; return Math.hypot(c[0] - mid[0], c[1] - mid[1], c[2] - mid[2]); };
+  const all = V.pick.flatMap(p => p.members || []).filter(m => m.role === M.role && !!m.xb === !!M.xb);
+  const best = all.sort((a, b) => (a.table === M.table ? 0 : 1) - (b.table === M.table ? 0 : 1) || d(a) - d(b))[0];
+  return best ? { ...M, m: best } : M;
+}
+function teMemberTitle(M) {
+  const st = R.struct || {}, r = M.role === 'purlin' && isFlush() ? ['➖', 'Mounting rail'] : M.role === 'brace' ? ['✖️', M.xb ? 'Brace along the table' : st.portal ? 'Knee brace' : 'Diagonal brace'] : TE_ROLE[M.role] || ['🔩', 'Steel part'];
+  return `${r[0]} ${r[1]}`;
+}
+function teMemberHTML(M) {
+  const st = R.struct, it = IT[S.install.type], sys = S.system, flush = isFlush(), ew = it.system === 'ew', portal = isPortal();
+  if (!st) return '<p class="te-info">No structure yet — place panels first.</p>';
+  const m = M.m, util = m ? m.util : M.s ? M.s.util : null;
+  let h = m ? `<p class="te-info">${esc(m.sec.name)} · ${nf(m.len, 2)} m · ${nf(m.len * m.sec.kgm, 1)} kg${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its strength</span>` : ''}</p>`
+    : M.s ? `<p class="te-info">${M.s.kind === 'pedestal' ? `RCC pedestal ${nf(M.s.size[0], 2)} × ${nf(M.s.size[2], 2)} × ${nf(M.s.size[1], 2)} m · ${nf(M.s.kg)} kg` : M.s.kind === 'ballast' ? `Ballast ${M.s.blocks} × ${S.A.ballastBlock} kg` : `Pile Ø ${nf(M.s.size[0] * 1000)} mm × ${nf(M.s.size[1], 1)} m`}${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its capacity</span>` : ''}</p>` : '';
+  h += `<p class="te-tip">Every ${M.role === 'found' ? 'foundation' : M.role === 'column' ? 'leg' : 'part of this kind'} is designed together, so a change here applies to all of them in every table.</p>`;
+  const sizeRole = M.role === 'found' ? null : M.role;
+  if (sizeRole) h += teSelect(`${M.role === 'column' ? 'Leg' : M.role === 'purlin' && flush ? 'Rail' : M.role[0].toUpperCase() + M.role.slice(1)} size`, `system.sections.${sizeRole}`, (sys.sections || {})[sizeRole] || 'auto', sectionOpts(sizeRole), (sys.sections || {})[sizeRole] && sys.sections[sizeRole] !== 'auto' ? 'fixed by you' : `auto picks the lightest that passes — now ${esc((st.sections[sizeRole] || {}).name || '—')}`);
+  const legs = !flush && !ew, frames = !flush;
+  // what shapes this part
+  if (['column', 'found', 'girder', 'rafter'].includes(M.role) && legs) {
+    h += teH('Legs & posts');
+    h += teChips(`Legs under each frame <small>now ${st.ns}</small>`, 'system.legs', sys.legs || 0, [[0, 'Auto'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]);
+    h += teChips(`Posts under <small>${st.k > 1 ? `now every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'} frame — girders carry the others` : 'now every frame'}</small>`, 'system.postEvery', sys.postEvery || 0, [[0, 'Auto'], [1, 'Every frame'], [2, 'Every 2nd'], [3, 'Every 3rd'], [4, 'Every 4th'], [5, 'Every 5th']]);
+  }
+  if (['rafter', 'purlin', 'girder'].includes(M.role) && frames) {
+    h += teH('Frames');
+    h += teChips(`Frame spacing <small>now ${nf(st.s, 2)} m · ${st.nf} frames per table</small>`, 'te:fs', sys.frameSpacing > 0 ? 'set' : 'auto', [['auto', 'Auto (least cost)'], ['set', 'Set it']]);
+    if (sys.frameSpacing > 0) h += teStep('Frame spacing', 'system.frameSpacing', sys.frameSpacing, 0.1, 0.8, 6, 'm', M.role === 'purlin' ? 'this is the span of the purlins' : '');
+  }
+  if (['column', 'brace'].includes(M.role) && legs) {
+    h += teH('Bracing');
+    h += teChips('Frame bracing', 'system.bracing', sys.bracing || 'auto', [['auto', 'Auto'], ['diagonal', 'Diagonal'], ['knee', 'Knee only']]);
+    h += `<p class="te-tip">${st.portal ? 'Knee braces at the post tops keep the space between legs open.' : 'A diagonal between legs is lightest, but it crosses the space under the table.'}</p>`;
+  }
+  if (['column', 'found'].includes(M.role) && !flush) {
+    h += teH('Height');
+    h += portal ? teStep('Free height under panels', 'install.clearH', S.install.clearH, 0.1, 1.8, 6, 'm', 'lowest point of the steel') : teStep('Lowest panel edge above roof', 'install.frontClear', S.install.frontClear, 0.05, 0.1, 3, 'm');
+  }
+  if (['column', 'found'].includes(M.role)) { h += teH('Foundation'); h += teSelect('Fixed to the roof with', 'install.foundation', S.install.foundation, it.founds.map(f => [f, FOUNDS[f]])); }
+  h += teH('Whole structure');
+  if (!flush && !ew) h += teChips('Design for', 'system.objective', sys.objective, Object.entries(OBJECTIVES).map(([k, o]) => [k, o.short || o.name.split(/[—(]/)[0].trim()]));
+  h += teChips('Material', 'system.material', sys.material, [['hdg', 'HDG steel'], ['pg', 'Pre-galvanised'], ['al', 'Aluminium']]);
+  return h + `<p class="te-tip">${st.legs != null ? `${st.legs} posts per full table · ` : ''}<a href="#" data-tgo="all">Change all tables ›</a></p>`;
+}
+
 /* --- applying changes --- */
 function obstLim(o) { const I = S.install, Wd = isFlush() ? (I.roofW / 2) / Math.cos(I.roofPitch * D2R) : I.roofW; return { L: I.roofL, Wd }; }
 function obstClamp(o) { const { L, Wd } = obstLim(o); o.w = Math.min(o.w, L); o.d = Math.min(o.d, Wd); o.ex = +Math.max(0, Math.min(L - o.w, o.ex)).toFixed(2); o.sn = +Math.max(0, Math.min(Wd - o.d, o.sn)).toFixed(2); }
 function teSet(k, v) {
   if (viewOnly) return;
   if (k.startsWith('o:')) {
-    const o = S.install.obstacles[TE.i], f = k.slice(2); if (!o) return;
+    const o = teObj(), f = k.slice(2); if (!o) return;
     if (f === 'name') o.name = String(v).slice(0, 60) || o.name;
     else if (f === 'span') o.span = v !== 'no';
+    else if (f === 'under') o.under = v === 'yes';
     else {
       v = parseFloat(v); if (!isFinite(v)) return;
       if (f === 'w' || f === 'd') { const c = f === 'w' ? o.ex + o.w / 2 : o.sn + o.d / 2; o[f] = Math.max(0.2, +v.toFixed(2)); if (f === 'w') o.ex = c - o.w / 2; else o.sn = c - o.d / 2; }   // grow about the middle
@@ -6773,14 +7210,15 @@ function teSet(k, v) {
     obstClamp(o); renderForm(); scheduleCompute(40); return;
   }
   if (k === 'te:size') { if (v === 'max') applyField('system.target', 0); else if (!(S.system.target > 0)) applyField('system.target', Math.max(0.5, Math.round(R.kWp * 2) / 2)); }
+  else if (k === 'te:fs') S.system.frameSpacing = v === 'auto' ? 0 : Math.round((R.struct ? R.struct.s : 2) * 10) / 10;
   else if (k === 'te:gap') S.layout.rowGap = v === 'auto' ? 0 : Math.ceil(Math.max(R.layout.gap, R.layout.gapShade) * 20) / 20 + 0.1;
   else if (k === 'layout.rowGap') { const m = isFlush() ? 0.05 : R.layout.gapShade; S.layout.rowGap = Math.max(+v || 0, m); if (+v < m - 1e-6) showToast(`Rows can't be closer than ${nf(m, 2)} m — they would shade each other in winter.`); }
   else if (!applyField(k, v)) return;
   if (S.layout.fresh) S.layout.fresh = false;
   refreshForm(); scheduleCompute(40);
 }
-function teMove(dx, dz) { const o = S.install.obstacles[TE.i], s = TE.stepM; if (!o) return; o.ex += dx * s; o.sn += dz * s; obstClamp(o); renderForm(); scheduleCompute(40); }
-function teSnap(w) { const o = S.install.obstacles[TE.i], { L, Wd } = obstLim(o); if (!o) return; o.ex = /w/.test(w) ? 0 : /e/.test(w) ? L - o.w : (L - o.w) / 2; o.sn = /n/.test(w) ? 0 : /s/.test(w) ? Wd - o.d : (Wd - o.d) / 2; obstClamp(o); renderForm(); scheduleCompute(40); }
+function teMove(dx, dz) { const o = teObj(), s = TE.stepM; if (!o) return; o.ex += dx * s; o.sn += dz * s; obstClamp(o); renderForm(); scheduleCompute(40); }
+function teSnap(w) { const o = teObj(); if (!o) return; const { L, Wd } = obstLim(o); o.ex = /w/.test(w) ? 0 : /e/.test(w) ? L - o.w : (L - o.w) / 2; o.sn = /n/.test(w) ? 0 : /s/.test(w) ? Wd - o.d : (Wd - o.d) / 2; obstClamp(o); renderForm(); scheduleCompute(40); }
 function teAdd(type) {
   const d = OBST_DEFAULTS[type], { L, Wd } = obstLim(d), o = { ...d, type, ex: (L - d.w) / 2, sn: (Wd - d.d) / 2 };
   if (type === 'lift') Object.assign(o, { hatch: true, hatchL: 0.8 });
@@ -6799,6 +7237,32 @@ function teDrawSel() {
     const bbs = ts.length ? ts.map(t => t.fp) : u ? [u.bb] : [];
     if (bbs.length) { b = { x0: Math.min(...bbs.map(q => q.x0)), x1: Math.max(...bbs.map(q => q.x1)), z0: Math.min(...bbs.map(q => q.z0)), z1: Math.max(...bbs.map(q => q.z1)) }; y1 = y0 + R.layout.h0 + R.layout.td.H + 0.12; }
   } else if (TE.kind === 'obst') { const o = S.install.obstacles[TE.i]; if (o) { b = obstBox(S, o); y1 = y0 + Math.max(0.3, o.h || 0) + 0.06; } }
+  else if (TE.kind === 'path') { const p = teObj(); if (p) { b = obstBox(S, p); y1 = y0 + 0.15; } }
+  else if (TE.kind === 'walk') {   // every strip of the tapped kind, since one setting drives them all
+    const t = TE.walk.type, A = [1, 0, 0], U = [0, 1, 0], N = [0, 0, 1], mats = [];
+    if (t === 'in') for (const w of teInWalks()) mats.push(boxMatrix(w.c, w.eu, w.en, mul(w.ev, -1), w.w + 0.06, 0.1, w.l + 0.06));
+    else if (t === 'catwalk') { const C = R.catwalk; if (C && !C.none) for (const r of C.runs) { const w = r.w; mats.push(boxMatrix([(w.x0 + w.x1) / 2, y0 + C.H, (w.z0 + w.z1) / 2], A, U, N, w.x1 - w.x0 + 0.1, 0.2, w.z1 - w.z0 + 0.1)); } }
+    else for (const w of R.layout.walkways.filter(w => w.kind === t)) mats.push(boxMatrix([(w.x0 + w.x1) / 2, y0 + 0.06, (w.z0 + w.z1) / 2], A, U, N, w.x1 - w.x0 + 0.1, 0.12, w.z1 - w.z0 + 0.1));
+    if (mats.length) {
+      const g = new THREE.Group(), geo = new THREE.BoxGeometry(1, 1, 1), eg = new THREE.EdgesGeometry(geo);
+      const lm = new THREE.LineBasicMaterial({ color: 0x14b8a6, depthTest: false, transparent: true }), fm = new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.35, depthWrite: false });
+      for (const M of mats) for (const o of [new THREE.Mesh(geo, fm), new THREE.LineSegments(eg, lm)]) { o.matrixAutoUpdate = false; o.matrix.copy(M); o.renderOrder = 999; g.add(o); }
+      V.selBox = g; V.site.add(g);
+    }
+    return;
+  }
+  else if (TE.kind === 'member') {
+    const M = teMemberNow(), m = M && M.m;
+    if (m) {   // a teal box around the tapped part, along its own axis
+      const bs = memberBasis(m.a, m.b, m.up), c = [(m.a[0] + m.b[0]) / 2, (m.a[1] + m.b[1]) / 2, (m.a[2] + m.b[2]) / 2], w = m.sec.b / 1000 + 0.08, hh = m.sec.h / 1000 + 0.08;
+      const geo = new THREE.BoxGeometry(1, 1, 1), g = new THREE.Group();
+      const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x14b8a6, depthTest: false, transparent: true }));
+      const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.35, depthWrite: false }));
+      line.renderOrder = 999; g.add(fill, line); g.matrixAutoUpdate = false; g.matrix.copy(boxMatrix(c, bs.x, bs.y, bs.z, w, hh, m.len + 0.08));
+      V.selBox = g; V.site.add(g);
+    } else if (M && M.s) { const s = M.s; b = { x0: s.pos[0] - 0.3, x1: s.pos[0] + 0.3, z0: s.pos[2] - 0.3, z1: s.pos[2] + 0.3 }; y1 = y0 + 0.5; }
+    if (!b) return;
+  }
   if (!b) return;
   const w = b.x1 - b.x0 + 0.12, d = b.z1 - b.z0 + 0.12, h = y1 - y0 + 0.04, g = new THREE.Group();
   const geo = new THREE.BoxGeometry(w, h, d);
@@ -6818,7 +7282,7 @@ function initTapEdit() {
     const d = b.dataset;
     if (d.ttab) { TE.tab = d.ttab; teRender(); teDrawSel(); return; }
     if (d.tgo) { teOpen('table', null, d.tgo); return; }
-    if (d.tstep) { const cur = +teGet(d.tstep) || 0, st = +d.d; let v = Math.round((cur + st) / Math.abs(st)) * Math.abs(st); v = Math.max(+d.min, Math.min(+d.max, v)); teSet(d.tstep, +v.toFixed(3)); return; }
+    if (d.tstep) { const inp = b.parentElement.querySelector('input'), cur = inp && inp.value !== '' ? +inp.value : +teGet(d.tstep) || 0, st = +d.d; let v = Math.round((cur + st) / Math.abs(st)) * Math.abs(st); v = Math.max(+d.min, Math.min(+d.max, v)); teSet(d.tstep, +v.toFixed(3)); return; }
     if (d.tset) { const f = fieldDef(d.tset), tv = d.tv; teSet(d.tset, tv === 'true' ? true : tv === 'false' ? false : (f && f.t === 'text') || tv === '' || isNaN(+tv) ? tv : +tv); return; }
     if (d.tmove) { const [x, z] = d.tmove.split(',').map(Number); teMove(x, z); return; }
     if (d.tstepm) { TE.stepM = +d.tstepm; teRender(); return; }
@@ -6830,8 +7294,8 @@ function initTapEdit() {
     else if (a === 'maxfit') teSet('te:size', 'max');
     else if (a === 'addtable') teAddTable();
     else if (d.taddopt !== undefined) { const f = TE.addOpts && TE.addOpts.list[+d.taddopt]; if (!f) return; TE.addOpts = null; for (const [k, v] of Object.entries(f.set)) applyField(k, v); if (S.layout.fresh) S.layout.fresh = false; renderForm(); scheduleCompute(20); showToast(`Done: ${f.label} — ${f.nT} tables`, true); }
-    else if (a === 'del') { const o = S.install.obstacles[TE.i]; S.install.obstacles.splice(TE.i, 1); teClose(); renderForm(); scheduleCompute(30); showToast(`Deleted “${o.name}”`, true); }
-    else if (a === 'dup') { const o = S.install.obstacles[TE.i], c = { ...o, name: o.name + ' (copy)', ex: o.ex + o.w + 0.3 }; obstClamp(c); S.install.obstacles.push(c); renderForm(); teOpen('obst', S.install.obstacles.length - 1); scheduleCompute(30); }
+    else if (a === 'del') { const list = TE.kind === 'path' ? S.layout.paths : S.install.obstacles, o = list[TE.i]; list.splice(TE.i, 1); teClose(); renderForm(); scheduleCompute(30); showToast(`Deleted “${o.name}”`, true); }
+    else if (a === 'dup') { const kind = TE.kind, list = kind === 'path' ? S.layout.paths : S.install.obstacles, o = list[TE.i], c = { ...o, name: o.name + ' (copy)', ex: o.ex + o.w + 0.3 }; obstClamp(c); list.push(c); renderForm(); teOpen(kind, list.length - 1); scheduleCompute(30); }
   });
   box.addEventListener('change', e => { const k = e.target.dataset.tk; if (k) teSet(k, e.target.value); });
   box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.tk) { e.preventDefault(); e.target.blur(); } });
@@ -6844,7 +7308,16 @@ function initTapEdit() {
   });
   // roof plan: tap an object to edit it (tables are handled by the plan's own listener)
   document.addEventListener('click', e => {
-    const p = e.target.closest('#planBox .po'); if (p && !viewOnly) teOpen('obst', +p.dataset.oi);
+    if (viewOnly || !R) return;
+    const p = e.target.closest('#planBox .po'); if (p) return teOpen('obst', +p.dataset.oi);
+    const pw = e.target.closest('#planBox .pw');
+    if (pw) {
+      if (pw.dataset.wcat) return teOpen('walk', { kind: 'walk', type: 'catwalk' });
+      const w = R.layout.walkways[+pw.dataset.wi]; if (!w) return;
+      const CW = R.catwalk && !R.catwalk.none ? R.catwalk : null, info = walkInfo(w, CW ? new Set(CW.runs.map(r => r.w)) : null);
+      return info.type === 'custom' ? teOpen('path', info.pi) : teOpen('walk', info);
+    }
+    if (e.target.closest('#planBox .proof')) teOpen('roof');
   });
   const hint = $('#tapHint');
   if (hint && !viewOnly && !lsGet('pvsd.tapHint')) { hint.hidden = false; hint.onclick = () => { hint.hidden = true; lsSet('pvsd.tapHint', '1'); }; setTimeout(() => { hint.hidden = true; }, 12000); }
@@ -6868,7 +7341,7 @@ function inputsSummaryHTML(R) {
 function engReportHTML(R, snap) {
   const S0 = R.S, p = S0.project;
   const lay = tabLayout(R), wind = tabWind(R), st = tabStruct(R), en = tabEnergy(R), bom = tabBom(R, true), cost = R.cost ? tabCost(R, true) : null, asm = tabAsm(R, true);
-  const html = `<div class="rep"><div class="cover"><div><h1>PV mounting structure — engineering calculation report</h1><div>${esc(p.name)} · ${esc(p.client)} · ${esc(p.site)}</div><div class="muted">Prepared ${new Date().toLocaleDateString('en-IN')} ${p.engineer ? 'by ' + esc(p.engineer) : ''} · PV Structure Designer v1.0</div></div><div style="text-align:right"><div class="big">${nf(R.kWp, 2)} kWp</div><div>${R.nModules} modules · status: ${{ ok:'all checks OK', warn:'marginal', fail:'action needed' }[R.status]}</div></div></div>
+  const html = `<div class="rep"><div class="cover"><div><h1>PV mounting structure — engineering calculation report</h1><div>${esc(p.name)} · ${esc(p.client)} · ${esc(p.site)}</div><div class="muted">Prepared ${new Date().toLocaleDateString('en-IN')} ${p.engineer ? 'by ' + esc(p.engineer) : ''} · PV Structure Designer by Akhtar · v1.0</div></div><div style="text-align:right"><div class="big">${nf(R.kWp, 2)} kWp</div><div>${R.nModules} modules · status: ${{ ok:'all checks OK', warn:'marginal', fail:'action needed' }[R.status]}</div></div></div>
     <div class="disc"><b>Disclaimer:</b> ${DISCLAIMER}</div>
     ${snap ? `<img class="snap" src="${snap}" alt="3D view" style="max-height:330px;object-fit:cover">` : ''}
     <h2>1. Design basis & code references</h2><table class="t">${CODES.map(c => `<tr><td>${c[0]}</td><td>${c[1]}</td></tr>`).join('')}</table>
@@ -6881,7 +7354,7 @@ function engReportHTML(R, snap) {
     ${cost ? `<h2>8. Cost & ROI</h2><div id="repCost">${cost.html}</div>` : ''}
     <h2 class="pb">9. Recommendations</h2>${(R.recs || []).map(r => `<div class="rec ${r.pri}"><div class="rt"><span class="pri ${r.pri}">${r.pri}</span><span>${esc(r.title)}</span></div><div class="rd">${esc(r.detail)}</div>${r.impact ? `<div class="ri">→ ${esc(r.impact)}</div>` : ''}</div>`).join('')}
     <h2 class="pb">10. Assumptions & simplifications</h2>${asm.html}
-    <div class="disc"><b>Disclaimer:</b> ${DISCLAIMER}</div></div>`;
+    <div class="disc"><b>Disclaimer:</b> ${DISCLAIMER}</div><p class="rep-sig">Designed with PV Structure Designer by Akhtar</p></div>`;
   return { html, after: el => { en.after($('#repEnergy', el)); if (cost) cost.after($('#repCost', el)); $$('tr[data-cf]', el).forEach(r => r.hidden = false); } };
 }
 function custReportHTML(R, snap) {
@@ -6907,7 +7380,7 @@ function custReportHTML(R, snap) {
     <h2>What you get</h2><ul>${bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
     <div id="custChart">${chartHTML('chMonthlyC', 'Expected monthly generation (units / kWh)', 'Lower in the monsoon months, highest in March–May')}</div>
     <h2>Good to know</h2><ul><li>Clean the panels with plain water every 1–2 weeks in dry, dusty months (early morning).</li><li>Net-metering lets you use solar units against your electricity bill — the installer will apply to your DISCOM.</li><li>Generation figures are estimates based on typical weather; actual output varies year to year.</li></ul>
-    <div class="disc"><b>Disclaimer:</b> ${DISCLAIMER}</div></div>`;
+    <div class="disc"><b>Disclaimer:</b> ${DISCLAIMER}</div><p class="rep-sig">Made with PV Structure Designer by Akhtar</p></div>`;
   return { html, after: el => drawChart($('#chMonthlyC', el), { type:'bar', x: MONTHS, series:[{ name:'Units', color:'#2a78d6', data: E.months.map(m => m.kwh) }], yLabel:'kWh' }) };
 }
 function printReport(kind) {
@@ -6964,29 +7437,35 @@ function renderSecNav() {
 }
 
 /* Share link / design code */
-async function openShare() {
+async function openShare(kind0) {
   await writeURL();
-  const links = { view: viewLink(), edit: editLink() };
-  let kind = 'view';
-  openModal('Share this design', `<p>The whole design is stored in the link — no server or account needed.</p>
-    <div class="seg" role="radiogroup" style="margin:8px 0"><button type="button" class="on" data-kind="view">👁 View only — for customers</button><button type="button" data-kind="edit">✎ Editable — for your team</button></div>
-    <p class="muted" id="shareWhat"></p>
-    <textarea class="copy-box" id="shareTxt" readonly aria-label="Design link"></textarea>
-    <div class="toolbar" style="margin-top:8px"><button class="btn accent" id="btnCopyLink">Copy link</button><span class="muted" id="copyMsg"></span></div>
+  const links = { view: viewLink(), edit: editLink(), cust: null };
+  const canCust = R && !R.layout.fresh && R.nModules > 0;
+  let kind = typeof kind0 === 'string' ? kind0 : canCust ? 'cust' : 'view';
+  const what = {
+    cust: 'A clean page for your customer: your company, the 3D design they can turn and play a day on, the savings, the price and what happens next. Nothing editable, no engineering clutter.',
+    view: 'The full results read-only — for a consultant or engineer who wants to check the numbers. No inputs, optimizer or assistant. They can still choose “Edit a copy”.',
+    edit: 'Opens the full editor with this design — for your team. Changes they make stay in their copy.' };
+  openModal('Share this design', `<p class="muted" style="margin-top:0">The whole design travels inside the link — no server or account needed.</p>
+    <div class="seg" role="radiogroup" style="margin:8px 0">${canCust ? `<button type="button" data-kind="cust">🙋 Customer page</button>` : ''}<button type="button" data-kind="view">👁 View only</button><button type="button" data-kind="edit">✎ Editable — team</button></div>
+    <p class="muted" id="shareWhat"></p><div id="shareProf"></div><div id="sharePick"></div>
+    ${linkRowHTML('shareTxt', links[kind] || '')}
+    <p class="note" id="shareLen"></p>
     <p class="note">If the page is opened as a local file (file://), the link only works on this computer — put index.html on any web host (intranet, GitHub Pages, S3…) to share it. A design file (JSON) from <b>Download design file</b> works everywhere.</p>`);
-  const show = () => {
-    $('#shareTxt').value = links[kind];
-    $('#shareWhat').textContent = kind === 'view' ? 'Opens the 3D view and results read-only: no inputs, optimizer, assistant or undo/redo, and it does not touch the design saved in their browser. They can still choose “Edit a copy”.' : 'Opens the full editor with this design. Changes they make stay in their copy.';
-    $('#copyMsg').textContent = links[kind].length.toLocaleString('en-IN') + ' characters';
-    $$('#modalBody [data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+  const show = async () => {
+    if (kind === 'cust' && !links.cust) links.cust = await custLink();
+    const link = links[kind];
+    $('#shareTxt').value = link; $('#shareTxtOpen').href = link;
+    $('#shareWhat').textContent = what[kind];
+    $('#shareProf').innerHTML = kind === 'cust' && !profile().company ? `<p class="te-warn" style="margin:0 0 6px">Your company name and phone are not set, so the page can't say who to call. <a href="#" id="shareProfGo">Add your company details</a></p>` : '';
+    $('#sharePick').innerHTML = kind === 'cust' ? cpPickHTML() : '';
+    const pg = $('#shareProfGo'); if (pg) pg.onclick = e => { e.preventDefault(); openProfile(() => openShare('cust')); };
+    $('#shareLen').textContent = `${link.length.toLocaleString('en-IN')} characters${kind === 'cust' && S.project.quote ? ` · proposal ${S.project.quote}` : ''}`;
+    $$('#modalBody [data-kind]').forEach(x => { x.classList.toggle('on', x.dataset.kind === kind); x.setAttribute('aria-checked', String(x.dataset.kind === kind)); });
   };
-  $$('#modalBody [data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; show(); });
-  show();
-  $('#btnCopyLink').onclick = () => {
-    const ta = $('#shareTxt'), link = links[kind];
-    (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $('#copyMsg').textContent = 'Copied.'; })
-      .catch(() => { ta.focus(); ta.select(); $('#copyMsg').textContent = 'Selected — copy with Ctrl+C / long-press.'; });
-  };
+  $$('#modalBody [data-kind]').forEach(x => x.onclick = () => { kind = x.dataset.kind; show(); });
+  cpPickBind($('#sharePick'), async () => { links.cust = await custLink(); $('#shareTxt').value = links.cust; $('#shareTxtOpen').href = links.cust; $('#shareLen').textContent = `${links.cust.length.toLocaleString('en-IN')} characters · proposal ${S.project.quote}`; });
+  await show();
 }
 function openPasteCode() {
   openModal('Open a design link or code', `<p>Paste a link to this tool (with <span class="mono">?d=…</span>) or just the design code.</p>
@@ -7016,9 +7495,9 @@ function openMore() {
       ({ story: startStory, eng: () => printReport('eng'), cust: () => printReport('cust'), editcopy: () => setViewMode(false) })[b.dataset.more](); };
     return;
   }
-  const items = [['newtab', '＋ New project (opens a new tab)'], ['wizard', '🧭 New project — step by step (this tab)'], null, ['teall', '✎ Change all tables & spacing'], ['teroof', '🏠 Change the roof, add a tank or room'], null, ['story', '▶ Sun story — a day on this roof'], ['options', '⚖️ Options for the customer (3 sizes)'], ['proposal', '🟢 Send proposal on WhatsApp'], ['profile', 'Your company details'], null, ['undo', 'Undo'], ['redo', 'Redo'], ['chat', '✨ Ask AI'], null, ['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['share', 'Copy share link'], ['paste', 'Open a design link / code'],
-    ['export', 'Download design file (JSON)'], ['import', 'Upload design file (JSON)'], null, ['demo', 'Load demo — Jaipur 5 kWp elevated'], ['new', 'Start over in this tab'], ['resetA', 'Reset assumptions to defaults']];
-  openModal('Actions', `<div class="sheet-list">${items.map(i => i ? `<button type="button" data-more="${i[0]}">${i[1]}</button>` : '<hr>').join('')}</div>`);
+  const items = [['newtab', 'New project (opens a new tab)', 'plus'], ['wizard', 'New project — step by step (this tab)', 'compass'], null, ['teall', 'Change all tables & spacing', 'pencil'], ['teroof', 'Change the roof, add a tank or room', 'home'], null, ['story', 'Sun story — a day on this roof', 'play'], ['options', 'Options for the customer (3 sizes)', 'layers'], ['proposal', 'Send proposal on WhatsApp', 'send'], ['profile', 'Your company details', 'user'], null, ['undo', 'Undo', 'undo'], ['redo', 'Redo', 'redo'], ['chat', 'Ask AI', 'sparkles'], null, ['eng', 'Engineering calculation report', 'file'], ['cust', 'Customer summary', 'file'], null, ['share', 'Share — customer page or team link', 'share'], ['paste', 'Open a design link / code', 'link'],
+    ['export', 'Download design file (JSON)', 'download'], ['import', 'Upload design file (JSON)', 'upload'], null, ['demo', 'Load demo — Jaipur 5 kWp elevated', 'box'], ['new', 'Start over in this tab', 'reset'], ['resetA', 'Reset assumptions to defaults', 'reset']];
+  openModal('Actions', `<div class="sheet-list">${items.map(i => i ? `<button type="button" data-more="${i[0]}">${ico(i[2])}${esc(i[1])}</button>` : '<hr>').join('')}</div>`);
   $('#modalBody').onclick = e => {
     const b = e.target.closest('[data-more]'); if (!b) return;
     const k = b.dataset.more; closeModal(); $('#modalBody').onclick = null;
