@@ -553,14 +553,15 @@ body.story .vbar,body.story .sunbar,body.story .bnav,body.story .chat-fab{displa
 .st-legend{margin:6px 14px 8px;color:#e8eef3!important;font-size:13px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 
 /* ---- tap to edit ---- */
-.tap-ed{position:absolute;z-index:70;top:54px;right:10px;width:360px;max-height:calc(100% - 58px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 44px rgba(16,24,40,.28);font-size:13.5px;overflow:hidden}
+.tap-ed{position:absolute;z-index:70;top:54px;right:10px;width:360px;max-height:calc(100% - 58px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 44px rgba(16,24,40,.28);font-size:13.5px;overflow:hidden;overscroll-behavior:contain}
 .tap-ed[hidden]{display:none}
 .te-head,.te-tabs,.te-foot{flex:none!important}
 .te-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px}
 .te-head b{font-size:15px}
 .te-tabs{margin:0 12px 4px;display:flex!important;width:auto}
 .te-tabs button{flex:1 1 0;min-width:0;padding:6px 4px;white-space:nowrap}
-.te-body{overflow:auto;padding:4px 12px 10px;flex:1;min-height:0}
+.te-body{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;padding:4px 12px 10px;flex:1;min-height:0;min-width:0}
+.te-body>*,.te-row>*{min-width:0;max-width:100%}.te-body :is(input,select){max-width:100%}.te-chips{min-width:0}.te-chips .chip{max-width:100%;white-space:normal}
 .te-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f2}
 .te-row.col{flex-direction:column;align-items:stretch;gap:6px}
 .te-l{font-weight:600;color:var(--text)}
@@ -7674,7 +7675,7 @@ initExtras(); initTapEdit();
   [['#btnTE', () => teOpen('table', null, 'all')], ['#btnTERoof', () => teOpen('roof')]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop.open').forEach(m => m.classList.remove('open')); f(); }); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-teopen]'); if (b) teOpen('table', b.dataset.teopen, 'one'); });
 // test hook (only with ?debug in the URL): exposes internals to the console
-if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall };
+if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall, teOpen };
 if (urlLoadError) messageBox('Design link could not be read', 'The design in this link is damaged or incomplete, so the last design saved in this browser (or the demo) was opened instead.');
 init3D().then(ok => { if (ok && R) { buildScene(R); updateSun(); } });
 </script>
