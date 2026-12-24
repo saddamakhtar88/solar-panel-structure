@@ -637,6 +637,11 @@ body.story .tap-ed,body.story .tap-hint{display:none!important}
 .add-row .btn .i{width:15px;height:15px}
 @media (min-width:900px){.btn.icon{width:36px;min-width:36px}.btn-group>.btn:first-child{border-radius:9px 0 0 9px}}
 
+.te-obj{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.25;padding:6px 11px;text-align:left}
+.te-obj b{font-weight:600}.te-obj small{font-size:11px;opacity:.85;color:inherit}.te-obj.on small{color:#fff;opacity:.92}
+.chip.te-off{opacity:.45;border-style:dashed;cursor:help}
+.te-dep{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);font-size:12.5px;line-height:1.35}
+.te-dep>span{flex:1 1 200px}.te-dep .i{color:#b45309}
 /* ---------- customer page section picker ---------- */
 .cp-pick{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2)}
 .cp-pick-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}.cp-pick-h .muted{font-size:12px}
@@ -2245,7 +2250,7 @@ function designForSpacing(ctx, nf, s, ov, k = 1) {
 /** Design objectives: which feasible frame layout to keep. */
 const OBJECTIVES = {
   cost:  { name: 'Lowest cost — post under every rafter', short: 'Lowest cost' },
-  value: { name: 'Lowest cost — girders allowed (fewer posts where it pays)', short: 'Lowest cost, fewer posts' },
+  value: { name: 'Balanced — fewest posts for at most 25 % more structure cost', short: 'Balanced' },
   space: { name: 'Most open floor — fewest posts (heavier beams)', short: 'Fewest posts' },
 };
 function designFrame(ctx) {
@@ -2266,7 +2271,7 @@ function designFrame(ctx) {
   // posts under every k-th rafter: user value, else by objective (E–W tents always 1)
   const userK = Math.round(+sys.postEvery || 0);
   const kList = ctx.ew ? [1] : userK >= 1 ? [userK] : obj === 'cost' ? [1] : [1, 2, 3, 4, 5];
-  const trials = [];
+  const trials = [], cands = [];
   let best = null;
   const better = (r, b) => obj === 'space' ? (r.legs < b.legs - 1e-9 || (Math.abs(r.legs - b.legs) < 1e-9 && r.cost < b.cost)) : r.cost < b.cost;
   for (const ns of nsList) {
@@ -2279,8 +2284,15 @@ function designFrame(ctx) {
       if (!r) continue;
       trials.push({ ns, nf, s, k: r.k, posts: r.legs, util: r.util, steel: r.steel, cost: r.cost, purl: r.purl.sec.name, raf: r.raf.sec.name, col: r.col.sec.name, br: r.br.sec.name, gir: r.gir ? r.gir.sec.name : '' });
       const feas = r.util <= 1;
+      if (feas) cands.push(r);
       if (!best || (feas && (!best.feas || better(r, best.r))) || (!feas && !best.feas && r.util < best.r.util)) best = { r, feas };
     }
+  }
+  // balanced: of the layouts that pass, the fewest posts whose cost stays within +25 % of the cheapest
+  if (obj === 'value' && cands.length) {
+    const cMin = Math.min(...cands.map(x => x.cost)), lim = cMin * (1 + (A.balancedExtra ?? 0.25)) + 1e-6;
+    const pick = cands.filter(x => x.cost <= lim).sort((a, b) => a.legs - b.legs || a.cost - b.cost)[0];
+    if (pick) best = { r: pick, feas: true };
   }
   if (!best) return null;
   const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.npf; ctx.kPost = r.k;
@@ -5844,7 +5856,7 @@ function agentGuide(topic) {
     inputs: `All inputs as path [unit] {options}. Use set_fields with these paths:\n${flds()}`,
     tables: `Tables are placed automatically to fill the roof (or reach system.target kW). get_details "tables" lists T1… (on the roof: row, col, modules, columns, centre position) and R1… (positions the user removed). edit_tables: remove T-ids, restore R-ids, set_columns (1 … module.nc) for single tables, reset_all. Ids are renumbered after every change — read the list again before a second edit. To change all tables use module.nr / module.nc / module.orient; to get fewer tables overall set system.target (kW). A new project starts with an empty roof until app_action place_panels (or any panel / structure change).`,
     objects: `Roof objects (install.obstacles): types tank, mumty (staircase room), lift (lift / access room with an optional hatch the walkway reaches), ac, other, zone (keep-out zone or opening, height 0). Position ex = metres from the west edge, sn = metres from the north edge (inside the parapet); size w (east–west), d (north–south), h (height). Panels keep a clearance around objects; an elevated structure can span over low objects. Custom walkways (layout.paths) use the same ex, sn, w, d. get_details "objects" lists both with their index; edit_objects add / update / remove.`,
-    structure: `Frame structures: system.objective {cost = lowest cost, value = cheapest with fewer posts, space = fewest posts / most open floor}; system.legs = legs per rafter (0 = auto); system.postEvery = posts under every Nth rafter (0 = auto; >1 uses steel girders along the legs to carry the rafters between posts); system.bracing {auto, diagonal, knee}; system.frameSpacing (m, 0 = auto); system.sections.{purlin, rafter, column, brace, girder} = 'auto' or a section id (ISMB_250, ISMC_150, SHS_132x132x4p8 …, see find_fields); system.material {hdg, pg, al}. Sections are auto-sized to the lightest that passes. Higher wind (site.Vb, site.life 50 yr, terrain, building height) → heavier members. Fewer posts → more steel but open floor; check post loads (get_details posts).`,
+    structure: `Frame structures: system.objective {cost = lowest cost, value = balanced: fewest posts within +25 % of the cheapest structure cost, space = fewest posts / most open floor}; system.legs = legs per rafter (0 = auto); system.postEvery = posts under every Nth rafter (0 = auto; >1 uses steel girders along the legs to carry the rafters between posts); system.bracing {auto, diagonal, knee}; system.frameSpacing (m, 0 = auto); system.sections.{purlin, rafter, column, brace, girder} = 'auto' or a section id (ISMB_250, ISMC_150, SHS_132x132x4p8 …, see find_fields); system.material {hdg, pg, al}. Sections are auto-sized to the lightest that passes. Higher wind (site.Vb, site.life 50 yr, terrain, building height) → heavier members. Fewer posts → more steel but open floor; check post loads (get_details posts).`,
     limits: `The app checks the PV structure (purlins, rafters, girders, columns, bracing, bases, anchors, overturning, deflection) with simplified IS 875-3 / IS 800 methods, energy (synthetic climate), BOM and cost. It does NOT check: the existing roof slab, beams or building (concentrated post loads, punching), connections and welds in detail, soil (only presumed bearing values), electrical design. A licensed engineer must approve the final design.`,
   };
   return G[topic] || G.overview;
@@ -6848,7 +6860,7 @@ function tePlanRedraw() { const pb = $('#planBox'); if (pb && R) pb.innerHTML = 
 /** Called after every compute: keep the panel and the 3D highlight in step with the new design. */
 /** The object or drawn walkway the panel is editing (both have ex, sn, w, d). */
 const teObj = () => (TE.kind === 'path' ? S.layout.paths || [] : S.install.obstacles)[TE.i];
-function teRefresh() { if (!TE.open) return; if ((TE.kind === 'obst' || TE.kind === 'path') && !teObj()) return teClose(); teRender(); teDrawSel(); }
+function teRefresh() { teNoChangeNote(); if (!TE.open) return; if ((TE.kind === 'obst' || TE.kind === 'path') && !teObj()) return teClose(); teRender(); teDrawSel(); }
 
 /* --- small builders --- */
 const teM = (v, d = 2) => `${nf(v, d)} m${imperial() ? ` <span class="muted">(${ftin(v)})</span>` : ''}`;
@@ -6859,7 +6871,10 @@ function teStep(label, k, v, step, min, max, unit = 'm', note = '') {
     <input type="number" inputmode="decimal" step="${step}" min="${min}" max="${max}" data-tk="${k}" value="${+(+v).toFixed(d)}" aria-label="${esc(label.replace(/<[^>]+>/g, ''))}"><span class="te-u">${unit}</span>
     <button type="button" class="btn icon" data-tstep="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="More" ${v >= max - 1e-9 ? 'disabled' : ''}>${ico('plus')}</button></span></div>`;
 }
-const teChips = (label, k, cur, opts) => `<div class="te-row col"><span class="te-l">${label}</span><span class="te-chips">${opts.map(([v, t]) => `<button type="button" class="chip ${String(cur) === String(v) ? 'on' : ''}" data-tset="${k}" data-tv="${v}">${t}</button>`).join('')}</span></div>`;
+const teChips = (label, k, cur, opts, off = null) => `<div class="te-row col"><span class="te-l">${label}</span><span class="te-chips">${opts.map(([v, t]) => { const why = off && off(v); return `<button type="button" class="chip ${String(cur) === String(v) ? 'on' : ''} ${why ? 'te-off' : ''}" data-tset="${k}" data-tv="${v}"${why ? ` aria-disabled="true" title="${esc(why)}"` : ''}>${t}</button>`; }).join('')}</span></div>`;
+/** Why a setting can't do anything here, in plain words; and a one-tap way out. */
+const AL_NO_GIRDER = 'Aluminium has no girder beams, so a post must stand under every frame.';
+const teSteelBtn = () => `<button type="button" class="btn sm" data-tset="system.material" data-tv="hdg">Switch to HDG steel</button>`;
 const teGet = k => k.startsWith('o:') ? teObj()[k.slice(2)] : getPath(S, k);
 
 /* --- the panel --- */
@@ -6913,7 +6928,7 @@ function teAllHTML() {
   }
   h += teChips('How many panels', 'te:size', S.system.target > 0 ? 'target' : 'max', [['max', 'As many as fit'], ['target', 'A fixed size']]);
   if (S.system.target > 0) h += teStep('Size', 'system.target', S.system.target, 0.5, 0.5, 2000, 'kW');
-  if (!flush && IT[S.install.type].system !== 'ew') h += teChips('Design for', 'system.objective', S.system.objective, Object.entries(OBJECTIVES).map(([k, o]) => [k, o.short || o.name.split(/[—(]/)[0].trim()]));
+  if (!flush && IT[S.install.type].system !== 'ew') h += teObjChips();
   return teAddHTML() + h;
 }
 
@@ -7140,6 +7155,34 @@ function tePathHTML(p) {
   return h + `<div class="te-acts"><button type="button" class="btn sm" data-tact="dup">${ico('copy')}Copy</button><button type="button" class="btn sm danger" data-tact="del">${ico('trash')}Delete</button></div>`;
 }
 
+/* --- design goal chips that show what each choice gives on this roof (worked out in the background) --- */
+const TE_OBJ = { snap: '', res: {}, busy: false };
+function teObjInfo(k) {
+  const v = TE_OBJ.res[k]; if (!v) return 'working it out…';
+  if (v.fail) return 'does not pass here';
+  const keys = Object.keys(OBJECTIVES), same = keys.slice(0, keys.indexOf(k)).find(k2 => { const o = TE_OBJ.res[k2]; return o && !o.fail && o.posts === v.posts && Math.abs(o.kg - v.kg) < 1; });
+  return `${v.posts} posts · ${nf(v.kg)} kg steel${same ? ` — same as ${OBJECTIVES[same].short} here` : ''}`;
+}
+function teObjChips() {
+  const snap = histSnap(), sys = S.system;
+  if (TE_OBJ.snap !== snap) { TE_OBJ.snap = snap; TE_OBJ.res = {}; setTimeout(teObjCalc, 80); }
+  const fixed = [sys.legs > 0 && 'legs per frame', sys.postEvery > 0 && 'posts under', sys.frameSpacing > 0 && 'frame spacing'].filter(Boolean);
+  return `<div class="te-row col"><span class="te-l">Design for <small>what each choice gives on this ${isGround() ? 'site' : 'roof'}</small></span><span class="te-chips te-objs">${Object.entries(OBJECTIVES).map(([k, o]) =>
+    `<button type="button" class="chip te-obj ${sys.objective === k ? 'on' : ''}" data-tset="system.objective" data-tv="${k}"><b>${o.short}</b><small data-objinfo="${k}">${teObjInfo(k)}</small></button>`).join('')}</span></div>`
+    + (sys.material === 'al' ? `<p class="te-dep">${ico('link', 'i-sm')}<span>${AL_NO_GIRDER} So “Fewest posts” can only use fewer legs per frame — it can't leave frames without posts.</span>${teSteelBtn()}</p>` : '')
+    + (fixed.length ? `<p class="te-dep">${ico('link', 'i-sm')}<span>You fixed the ${fixed.join(', ')}, so the goal can only choose within that.</span><button type="button" class="btn sm" data-tfree="1">Set ${fixed.length > 1 ? 'them' : 'it'} to Auto</button></p>` : '')
+    + `<p class="te-tip">Balanced = the fewest posts for at most 25 % more structure cost than the cheapest.</p>`;
+}
+/** One option per tick so the panel stays responsive; the current choice is read straight from the design. */
+function teObjCalc() {
+  const snap = TE_OBJ.snap; if (snap !== histSnap() || !R || !R.struct) return;
+  const todo = Object.keys(OBJECTIVES).find(k => !TE_OBJ.res[k]); if (!todo) return;
+  if (todo === S.system.objective) TE_OBJ.res[todo] = { posts: R.space ? R.space.posts : 0, kg: R.loads.structKg, fail: R.status === 'fail' };
+  else { const v = evalVariant({ 'system.objective': todo }); TE_OBJ.res[todo] = v && v.r.loads ? { posts: v.posts, kg: v.r.loads.structKg, fail: v.fail } : { fail: true }; }
+  $$('#tapEd [data-objinfo]').forEach(el => { el.textContent = teObjInfo(el.dataset.objinfo); });
+  setTimeout(teObjCalc, 30);
+}
+
 /* --- steel parts: tap a leg, rafter, purlin, girder, brace or pedestal --- */
 const TE_ROLE = { column: ['🦵', 'Leg (post)'], rafter: ['📐', 'Rafter — frame beam up the slope'], purlin: ['➖', 'Purlin — carries the panels'], girder: ['🟰', 'Girder — carries frames between posts'], brace: ['✖️', 'Brace'], found: ['🧱', 'Foundation'] };
 const teSelect = (label, k, cur, opts, note = '') => `<div class="te-row col"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><select class="te-name" data-tk="${k}" aria-label="${esc(label)}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
@@ -7169,7 +7212,8 @@ function teMemberHTML(M) {
   if (['column', 'found', 'girder', 'rafter'].includes(M.role) && legs) {
     h += teH('Legs & posts');
     h += teChips(`Legs under each frame <small>now ${st.ns}</small>`, 'system.legs', sys.legs || 0, [[0, 'Auto'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]);
-    h += teChips(`Posts under <small>${st.k > 1 ? `now every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'} frame — girders carry the others` : 'now every frame'}</small>`, 'system.postEvery', sys.postEvery || 0, [[0, 'Auto'], [1, 'Every frame'], [2, 'Every 2nd'], [3, 'Every 3rd'], [4, 'Every 4th'], [5, 'Every 5th']]);
+    h += teChips(`Posts under <small>${st.k > 1 ? `now every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'} frame — girders carry the others` : 'now every frame'}</small>`, 'system.postEvery', sys.postEvery || 0, [[0, 'Auto'], [1, 'Every frame'], [2, 'Every 2nd'], [3, 'Every 3rd'], [4, 'Every 4th'], [5, 'Every 5th']], v => sys.material === 'al' && +v > 1 ? AL_NO_GIRDER : '');
+    if (sys.material === 'al') h += `<p class="te-dep">${ico('link', 'i-sm')}<span>${AL_NO_GIRDER} For fewer posts, use steel.</span>${teSteelBtn()}</p>`;
   }
   if (['rafter', 'purlin', 'girder'].includes(M.role) && frames) {
     h += teH('Frames');
@@ -7187,8 +7231,8 @@ function teMemberHTML(M) {
   }
   if (['column', 'found'].includes(M.role)) { h += teH('Foundation'); h += teSelect('Fixed to the roof with', 'install.foundation', S.install.foundation, it.founds.map(f => [f, FOUNDS[f]])); }
   h += teH('Whole structure');
-  if (!flush && !ew) h += teChips('Design for', 'system.objective', sys.objective, Object.entries(OBJECTIVES).map(([k, o]) => [k, o.short || o.name.split(/[—(]/)[0].trim()]));
-  h += teChips('Material', 'system.material', sys.material, [['hdg', 'HDG steel'], ['pg', 'Pre-galvanised'], ['al', 'Aluminium']]);
+  if (!flush && !ew) h += teObjChips();
+  h += teChips('Material <small>aluminium is lighter but has no girder beams — a post under every frame</small>', 'system.material', sys.material, [['hdg', 'HDG steel'], ['pg', 'Pre-galvanised'], ['al', 'Aluminium']]);
   return h + `<p class="te-tip">${st.legs != null ? `${st.legs} posts per full table · ` : ''}<a href="#" data-tgo="all">Change all tables ›</a></p>`;
 }
 
@@ -7197,6 +7241,7 @@ function obstLim(o) { const I = S.install, Wd = isFlush() ? (I.roofW / 2) / Math
 function obstClamp(o) { const { L, Wd } = obstLim(o); o.w = Math.min(o.w, L); o.d = Math.min(o.d, Wd); o.ex = +Math.max(0, Math.min(L - o.w, o.ex)).toFixed(2); o.sn = +Math.max(0, Math.min(Wd - o.d, o.sn)).toFixed(2); }
 function teSet(k, v) {
   if (viewOnly) return;
+  if (k === 'te:free') { ['system.legs', 'system.postEvery', 'system.frameSpacing'].forEach(f => applyField(f, 0)); refreshForm(); scheduleCompute(40); return; }
   if (k.startsWith('o:')) {
     const o = teObj(), f = k.slice(2); if (!o) return;
     if (f === 'name') o.name = String(v).slice(0, 60) || o.name;
@@ -7215,7 +7260,22 @@ function teSet(k, v) {
   else if (k === 'layout.rowGap') { const m = isFlush() ? 0.05 : R.layout.gapShade; S.layout.rowGap = Math.max(+v || 0, m); if (+v < m - 1e-6) showToast(`Rows can't be closer than ${nf(m, 2)} m — they would shade each other in winter.`); }
   else if (!applyField(k, v)) return;
   if (S.layout.fresh) S.layout.fresh = false;
+  if (/^system\.(objective|legs|postEvery|material|bracing)$/.test(k) && R && R.struct) TE.chk = { k, v, sig: teSig(R) };
   refreshForm(); scheduleCompute(40);
+}
+const teSig = r => r && r.struct ? [r.space ? r.space.posts : 0, r.struct.ns, r.struct.nf, r.struct.k, Math.round(r.loads.structKg)].join('|') : '';
+/** Called after the design is worked out again: a change that gave the very same frame gets a plain reason. */
+function teNoChangeNote() {
+  const c = TE.chk; TE.chk = null; if (!c || !R || !R.struct || teSig(R) !== c.sig) return;
+  const sys = S.system, st = R.struct, fixed = sys.legs > 0 || sys.postEvery > 0 || sys.frameSpacing > 0;
+  let why = '';
+  if (c.k === 'system.objective') why = sys.material === 'al' && c.v !== 'cost' ? AL_NO_GIRDER + ' Switch to steel for fewer posts.'
+    : fixed ? 'Legs, posts or frame spacing are fixed by you, so the goal has nothing left to choose. Set them to Auto.'
+    : 'On this roof that goal ends at the same frame — nothing with fewer posts passes the checks for less.';
+  else if (c.k === 'system.legs') why = `Auto had already chosen ${st.ns} legs per frame.`;
+  else if (c.k === 'system.postEvery') why = sys.material === 'al' && +c.v > 1 ? AL_NO_GIRDER : `Auto had already put posts under ${st.k > 1 ? `every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'} frame` : 'every frame'}.`;
+  else why = 'The checks lead to the same frame with this setting.';
+  showToast(`Same frame as before — ${why}`, true);
 }
 function teMove(dx, dz) { const o = teObj(), s = TE.stepM; if (!o) return; o.ex += dx * s; o.sn += dz * s; obstClamp(o); renderForm(); scheduleCompute(40); }
 function teSnap(w) { const o = teObj(); if (!o) return; const { L, Wd } = obstLim(o); o.ex = /w/.test(w) ? 0 : /e/.test(w) ? L - o.w : (L - o.w) / 2; o.sn = /n/.test(w) ? 0 : /s/.test(w) ? Wd - o.d : (Wd - o.d) / 2; obstClamp(o); renderForm(); scheduleCompute(40); }
@@ -7280,6 +7340,8 @@ function initTapEdit() {
     const b = e.target.closest('button, a'); if (!b || b.disabled) return;
     if (b.tagName === 'A') e.preventDefault();
     const d = b.dataset;
+    if (b.getAttribute('aria-disabled') === 'true') { showToast(b.title || 'Not possible with the current settings.'); return; }
+    if (d.tfree) { teSet('te:free'); return; }
     if (d.ttab) { TE.tab = d.ttab; teRender(); teDrawSel(); return; }
     if (d.tgo) { teOpen('table', null, d.tgo); return; }
     if (d.tstep) { const inp = b.parentElement.querySelector('input'), cur = inp && inp.value !== '' ? +inp.value : +teGet(d.tstep) || 0, st = +d.d; let v = Math.round((cur + st) / Math.abs(st)) * Math.abs(st); v = Math.max(+d.min, Math.min(+d.max, v)); teSet(d.tstep, +v.toFixed(3)); return; }
