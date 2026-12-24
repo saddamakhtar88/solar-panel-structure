@@ -290,6 +290,7 @@ body:not(.viewmode) .view-only{display:none!important}
 .fix-list{display:flex;flex-wrap:wrap;gap:8px}
 .fix-btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;white-space:normal;max-width:100%;height:auto;padding:7px 10px}
 .fix-btn span{font-size:12px;color:var(--muted);font-weight:400}
+.te-opts{display:grid;gap:6px;margin:4px 0 6px}.te-opt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;white-space:normal;width:100%;height:auto;padding:7px 10px}.te-opt span{font-size:12px;color:var(--muted);font-weight:400}
 .chat-fixes{margin-top:8px}.chat-fixes .fix-list{margin-top:6px}
 .chat-live{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;padding:0 6px}
 body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
@@ -402,6 +403,138 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 .rep .snap{width:100%;border-radius:10px;border:1px solid var(--border)}
 .rep .big{font-size:26px;font-weight:700;letter-spacing:-.01em}
 .rep .disc{border:1px solid var(--border-2);border-radius:8px;padding:6px 10px;margin:10px 0;font-size:12px;color:#444;background:#fafafa}
+
+/* ---------- Phone layout: bottom bar, 2 × 2 numbers, tucked-away view controls ---------- */
+.bnav,.kpi-more,.vtoggle{display:none}
+.vbtn.vstory{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (max-width:899px){
+  .bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-top:1px solid var(--border);padding:0 max(env(safe-area-inset-right,0px),4px) env(safe-area-inset-bottom,0px) max(env(safe-area-inset-left,0px),4px);box-shadow:0 -4px 18px rgba(16,24,40,.07)}
+  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;min-height:58px;font:inherit;font-size:11px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bnav button .i{font-size:20px;line-height:1.1}
+  .bnav button.on{color:var(--accent-ink);font-weight:650}
+  .bnav button.ask .i{display:inline-grid;place-items:center;width:34px;height:26px;border-radius:13px;background:var(--accent);color:#fff;font-size:15px}
+  body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+  .chat-fab,#btnSidebar,#btnMore{display:none!important}
+  .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  input,select,textarea{font-size:16px!important}
+  #viewWrap{height:48svh;min-height:300px}
+  #kpis{display:grid;grid-template-columns:1fr 1fr;overflow:visible;gap:8px}
+  #kpis .kpi{min-width:0;padding:9px 12px}
+  #kpis .kpi .v,#kpis .kpi .l{white-space:normal}
+  #kpis .kpi.start{grid-column:1/-1}
+  #kpis:not(.all) .kpi.x{display:none}
+  .kpi-more{display:block;grid-column:1/-1;border:0;background:none;color:var(--accent-ink);font:inherit;font-size:13px;padding:2px 0 0;cursor:pointer;text-align:left}
+  .vtoggle{display:inline-flex}
+  .vbar:not(.open) .vbtn:not(.vkeep){display:none}
+  .vbar:not(.open) .vgroup:not(:first-child){display:none}
+  .vbar.open{flex-wrap:wrap;background:rgba(255,255,255,.94);border-radius:12px;padding:6px;box-shadow:var(--shadow);right:8px}
+  .vbar.open .vgroup{flex-wrap:wrap}
+  .card{overflow-x:auto}
+  .modal-card{max-height:94dvh}
+}
+/* ---------- New-project wizard ---------- */
+.wz-prog{display:flex;align-items:center;gap:5px;margin-bottom:6px}.wz-prog span:not(.muted){width:26px;height:5px;border-radius:3px;background:var(--border-2)}.wz-prog span.on{background:var(--accent)}.wz-prog span.done{background:#9ccfc4}.wz-prog .muted{margin-left:6px;font-size:12px}
+.wz-q{margin:8px 0 2px;font-size:20px}.wz-why{margin:0 0 12px}.wz-sub{margin:14px 0 6px;font-weight:600}
+.wz-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.wz-chips .chip,.wz-objs .chip,.st-seasons .chip{font-size:14px;padding:9px 14px;border-radius:99px;background:var(--panel);border:1px solid var(--border-2);cursor:pointer;min-height:40px}
+.wz-chips .chip.on,.wz-objs .chip.on,.st-seasons .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.wz-objs .chip.sm{font-size:12px;padding:5px 10px;min-height:32px}
+.wz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.wz-card{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--border-2);background:var(--panel);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;min-height:84px}
+.wz-card .ic{font-size:24px}.wz-card .muted{font-size:13px}.wz-card.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:#f2faf8}
+.wz-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;color:var(--muted)}.wz-own input,.wz-own select{flex:1;min-width:120px;min-height:42px;padding:6px 10px;border:1px solid var(--border-2);border-radius:9px;color:var(--text)}
+.wz-dim label{display:flex;align-items:center;gap:6px;flex:1}.wz-dim input{width:90px;min-width:70px}
+.wz-unit{max-width:260px;margin-bottom:6px}
+.wz-objs{display:flex;flex-direction:column;gap:8px}.wz-obj{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wz-spots{display:flex;flex-wrap:wrap;gap:4px}
+.wz-foot{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;margin-top:16px;padding:10px 0 4px;background:var(--panel);border-top:1px solid var(--border)}.wz-foot .spacer{flex:1}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.kpi.start .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.wz-auto{display:flex;align-items:center;gap:4px;font-size:12px}
+/* ---------- Good / Better / Best ---------- */
+.gbb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0;padding-top:12px}
+@media (max-width:640px){.gbb{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.gbb-card{flex:0 0 78%;scroll-snap-align:center}}
+.gbb-card{position:relative;display:flex;flex-direction:column;gap:6px;border:1px solid var(--border-2);border-radius:14px;padding:16px 14px 14px;background:var(--panel)}
+.gbb-card.rec{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gbb-badge{position:absolute;top:-11px;left:14px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px}
+.gbb-name{font-weight:650;color:var(--muted);text-transform:uppercase;font-size:12px;letter-spacing:.06em}.gbb-kw{font-size:28px;font-weight:700}.gbb-kw small{font-size:15px;color:var(--muted)}.gbb-why{font-size:13px;min-height:2.6em}
+.gbb dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:4px 0 8px;font-size:13.5px}.gbb dt{color:var(--muted)}.gbb dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.gbb-now{font-size:13px}
+.field-row{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:13px;color:var(--muted)}.field-row input{min-height:42px;padding:6px 10px;border:1px solid var(--border-2);border-radius:9px;font-size:15px;color:var(--text)}
+/* ---------- Customer proposal view ---------- */
+.prop-panel{margin:12px var(--gr) 0 var(--gl);background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.prop-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}.prop-head h2{margin:2px 0;font-size:22px}.prop-co{font-weight:700;color:var(--accent-ink)}
+.prop-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}.prop-big div{background:var(--panel-2);border-radius:12px;padding:10px 12px}.prop-big b{display:block;font-size:20px}.prop-big span{font-size:12.5px;color:var(--muted)}
+.prop-inc ul{margin:6px 0;padding-left:20px}.prop-inc li{margin:3px 0}.prop-cta{margin-top:12px}
+body.custmode #tabs button:not([data-tab=energy]):not([data-tab=cost]){display:none}
+body.custmode #kpis,body.custmode #fixBar{display:none!important}
+/* ---------- Sun story ---------- */
+body.story #viewWrap{position:fixed;inset:0;height:100dvh;max-height:none;z-index:96;border-radius:0}
+body.story .vbar,body.story .sunbar,body.story .bnav,body.story .chat-fab{display:none!important}
+.story-ui{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#fff}
+.story-ui>*{pointer-events:auto}
+.st-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 30px;background:linear-gradient(rgba(10,20,30,.62),transparent)}
+.st-kick{font-size:20px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.4)}.st-sub{color:#dfe7ee!important}
+.st-seasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.st-seasons .chip{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff;font-size:13px;min-height:34px;padding:5px 12px}
+.st-x{background:rgba(255,255,255,.2)!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+.st-meters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:auto 14px 8px}
+.st-m{background:rgba(10,20,30,.62);backdrop-filter:blur(6px);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.st-m span{font-size:12px;color:#cfd9e2}.st-m b{font-size:clamp(20px,6vw,34px);font-variant-numeric:tabular-nums;line-height:1.15}.st-m small{font-size:11px;color:#cfd9e2}
+.st-runs{margin:0 14px 8px;background:rgba(10,20,30,.62);backdrop-filter:blur(6px);border-radius:12px;padding:8px 12px;font-size:14px}
+.st-bar{display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(10,20,30,.72)}
+.st-bar input[type=range]{flex:1;accent-color:#ffc94d;min-height:30px}.st-bar .btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)}.st-bar .btn.accent{background:var(--accent);border-color:var(--accent)}
+.st-clock{font-family:var(--mono);min-width:44px;text-align:right}.st-bar .spacer{flex:1}
+.st-curve{display:block;width:100%;height:44px;background:rgba(10,20,30,.72);margin-top:-1px}.st-area{fill:rgba(255,201,77,.55)}.st-now{stroke:#fff;stroke-width:2}
+.st-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:auto 14px 10px}
+.st-card{background:rgba(10,20,30,.7);backdrop-filter:blur(6px);border-radius:14px;padding:12px}.st-card span{font-size:13px;color:#cfd9e2}.st-card b{display:block;font-size:clamp(22px,6vw,32px);font-variant-numeric:tabular-nums}.st-card small{font-size:12px;color:#cfd9e2}
+.st-years{display:flex;align-items:flex-end;gap:2px;height:70px;margin:0 14px;padding:6px;background:rgba(10,20,30,.62);border-radius:12px}.st-years span{flex:1;min-height:2px;border-radius:2px 2px 0 0}.st-years .neg{background:#f08c7d}.st-years .pos{background:#7ddc9f}.st-years .pb{outline:2px solid #fff}
+.st-legend{margin:6px 14px 8px;color:#e8eef3!important;font-size:13px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+
+/* ---- tap to edit ---- */
+.tap-ed{position:absolute;z-index:70;top:54px;right:10px;width:360px;max-height:calc(100% - 58px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 44px rgba(16,24,40,.28);font-size:13.5px;overflow:hidden}
+.tap-ed[hidden]{display:none}
+.te-head,.te-tabs,.te-foot{flex:none!important}
+.te-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px}
+.te-head b{font-size:15px}
+.te-tabs{margin:0 12px 4px;display:flex!important;width:auto}
+.te-tabs button{flex:1 1 0;min-width:0;padding:6px 4px;white-space:nowrap}
+.te-body{overflow:auto;padding:4px 12px 10px;flex:1;min-height:0}
+.te-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f2}
+.te-row.col{flex-direction:column;align-items:stretch;gap:6px}
+.te-l{font-weight:600;color:var(--text)}
+.te-l small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:1px}
+.te-step{display:flex;align-items:center;gap:4px;flex:none}
+.te-step .btn.icon{width:34px;height:34px;font-size:18px;padding:0}
+.te-step input{width:64px;text-align:center;padding:5px 4px;border:1px solid var(--border);border-radius:8px;font:inherit;font-weight:700}
+.te-u{color:var(--muted);font-size:12px;min-width:16px}
+.te-chips{display:flex;flex-wrap:wrap;gap:6px}
+.te-chips .chip{font-size:13px;padding:6px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--border-2);cursor:pointer;min-height:34px}
+.te-chips .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.te-chips .chip.sm{font-size:12px;padding:4px 9px;min-height:30px}
+.te-name{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font:inherit}
+.te-move{display:flex;gap:14px;align-items:center}
+.te-pad{display:grid;grid-template-areas:". n ." "w . e" ". s .";grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:3px;flex:none}
+.te-pad .btn{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:15px}
+.te-pad small{font-size:9px;color:var(--muted)}
+.te-snap{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.te-info{margin:6px 0;color:var(--muted)}
+.te-warn{margin:6px 0;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#7c2d12;font-size:12.5px}
+.te-tip{margin:8px 0 2px;font-size:12.5px;color:var(--muted)}
+.te-h{margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--border);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.te-body>.te-h:first-child,.te-warn+.te-h{border-top:0;padding-top:0;margin-top:6px}
+.te-l small{font-weight:400}
+.te-acts{display:flex;gap:8px;justify-content:flex-end;padding-top:10px}
+.te-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--border);background:#f8fafb;font-size:12.5px}
+.tap-ed .ted{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0}
+.tap-hint{position:absolute;z-index:6;left:10px;bottom:58px;background:rgba(15,118,110,.94);color:#fff;border:0;border-radius:999px;padding:7px 13px;font:600 13px/1.2 inherit;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+.tap-hint[hidden]{display:none}
+#planBox .po{cursor:pointer}
+body.story .tap-ed,body.story .tap-hint{display:none!important}
+@media (max-width:899px){
+  .tap-ed{position:fixed;left:6px;right:6px;top:auto;width:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));max-height:52svh;border-radius:16px}
+  .te-step input,.te-name{font-size:16px}
+  .te-step .btn.icon{width:40px;height:40px}
+  .te-pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+  .tap-hint{bottom:12px}
+}
 </style>
 <script type="importmap">
 { "imports": {
@@ -426,6 +559,10 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
     <div class="menu-pop" id="menuReports">
       <button data-report="eng">Engineering calculation report</button>
       <button data-report="cust">Customer summary</button>
+      <button id="btnOptions">Options for the customer (3 sizes)</button>
+      <button id="btnProposal">Send proposal on WhatsApp</button>
+      <button id="btnStory2">▶ Sun story</button>
+      <button id="btnProfile">Your company details</button>
     </div>
   </div>
   <div class="menu desk edit-only">
@@ -436,6 +573,9 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
       <button id="btnExport">Download design file (JSON)</button>
       <button id="btnImport">Upload design file (JSON)</button>
       <button id="btnDemo">Load demo — Jaipur 5 kWp elevated</button>
+      <button id="btnWizard">🧭 New project — step by step</button>
+      <button id="btnTE">✎ Change all tables &amp; spacing</button>
+      <button id="btnTERoof">🏠 Change the roof, add a tank or room</button>
       <button id="btnNewTab2">＋ New project (new tab)</button>
       <button id="btnNew">Start over in this tab (keep assumptions)</button>
       <button id="btnResetA">Reset assumptions to defaults</button>
@@ -461,7 +601,9 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
           <button class="vbtn" data-cam="top">Top</button>
           <button class="vbtn" data-cam="front">Front</button>
           <button class="vbtn" data-cam="side">Side</button>
-          <button class="vbtn" data-cam="show">▶ Showcase</button>
+          <button class="vbtn vkeep vtoggle" id="vbarToggle" type="button">🎥 Views ▾</button>
+          <button class="vbtn" data-cam="show">⟳ Showcase</button>
+          <button class="vbtn vkeep vstory" id="btnStory" type="button" title="Play a day on this roof: live power, units and money — then the 25-year story">▶ Sun story</button>
         </div>
         <div class="vgroup" id="viewToggles">
           <button class="vbtn on" data-tg="structure">Structure</button>
@@ -481,6 +623,8 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
         </div>
       </div>
       <div class="member-pop" id="memberPop" hidden></div>
+      <div class="tap-ed" id="tapEd" hidden role="dialog" aria-label="Edit"></div>
+      <button class="tap-hint" id="tapHint" type="button" hidden>✎ Tap a table, tank or the roof to change it</button>
       <div class="pres-overlay" id="presOverlay"></div>
     </section>
     <div id="splitter" title="Drag to resize"></div>
@@ -494,6 +638,14 @@ body.chat-open .toast{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 </div>
 <footer class="disclaimer">⚠ Preliminary design estimate. Final design must be verified by a qualified structural engineer as per applicable IS codes and local/DISCOM requirements.</footer>
 <div id="printArea"></div>
+<nav class="bnav" id="bnav" aria-label="Main">
+  <button type="button" data-nav="design" class="on"><span class="i">🏠</span>Design</button>
+  <button type="button" data-nav="inputs" class="edit-only"><span class="i">✎</span>Inputs</button>
+  <button type="button" data-nav="story" class="view-only"><span class="i">▶</span>Sun story</button>
+  <button type="button" data-nav="ask" class="edit-only ask"><span class="i">✦</span>Ask</button>
+  <button type="button" data-nav="results"><span class="i">📊</span>Results</button>
+  <button type="button" data-nav="more"><span class="i">⋯</span>More</button>
+</nav>
 <button class="chat-fab edit-only" id="btnChat" aria-label="Ask AI" title="Ask AI — create or change the design in plain words"><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg><span>Ask AI</span></button>
 <section class="chat" id="chat" hidden aria-label="AI assistant">
   <div class="chat-head"><b><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3c.7 4.6 2.6 6.5 7.2 7.2-4.6.7-6.5 2.6-7.2 7.2-.7-4.6-2.6-6.5-7.2-7.2C8.4 9.5 10.3 7.6 11 3z"/><path d="M18.5 14.5c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/></svg> AI assistant</b><span class="chat-live" id="chatLive"></span><button class="btn sm icon" id="chatCfgBtn" aria-label="AI settings" title="AI settings">⚙</button><button class="btn sm icon" id="chatClose" aria-label="Close assistant">✕</button></div>
@@ -871,10 +1023,10 @@ function demoState() {
                ] },
     // Walkways & manual layout edits: walkway after every N rows / N table positions (0 = none), walkway build-up,
     // custom walkway rectangles, removed table positions ("row-col") and per-position column overrides
-    layout: { rowWalk:1, colWalk:0, walkType:'frp', edgeWalk:'none',
+    layout: { rowWalk:1, colWalk:0, rowGap:0, walkType:'frp', edgeWalk:'none',
               cat: { deck:'gi', height:0, handrail:'auto', postSpacing:1.5 },
               paths:[ { name:'Access walkway from stair door', ex:3.1, sn:3.7, w:8.4, d:0.7, under:true } ],
-              removed:[], ncOver:{} },
+              removed:[], added:[], ncOver:{} },
     module: { preset:'m550', Wp:550, L:2278, W:1134, T:35, mass:28, bifacial:false, tc:-0.35, orient:'P', nr:2, nc:5,
               gap:20, cleanEvery:0, cleanAt:'', cleanRowsAt:'', cleanW:0.6, cleanWalk:false },   // module gap (mm); cleaning gaps every N modules, or (cleanEvery −1) after the modules listed in cleanAt
     system: { target:5, tiltMode:'auto', tilt:20, azimuth:180, material:'hdg', coating:80, frameSpacing:0,
@@ -1008,7 +1160,7 @@ function blankDesign(A) {
   const n = demoState(); if (A) n.A = A;
   Object.assign(n.project, { name:'New design', client:'', site:'' });
   Object.assign(n.install, { type:'rcc_std', obstacles:[], foundation:'pedestal_dw', roofL:15, roofW:10, roofCap:0, sanctioned:0 });
-  n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], ncOver:{}, fresh:true }; n.system.target = 0;
+  n.layout = { rowWalk:1, colWalk:0, walkType:'clear', paths:[], removed:[], added:[], ncOver:{}, fresh:true }; n.system.target = 0;
   return normaliseState(n);
 }
 /** ?new opens a clean project (the "New project" button opens it in a new tab). */
@@ -1249,7 +1401,7 @@ function computeLayout(S, P, sunW) {
   let units = [], rowsGeo = [], colsGeo = [];
 
   if (it.system === 'flush') {
-    const p = tilt * D2R, Sl = (W / 2) / Math.cos(p), rg = 0.05;
+    const p = tilt * D2R, Sl = (W / 2) / Math.cos(p), rg = Math.max(0.05, +LY.rowGap || 0);
     const xmin = -L / 2 + sb, xmax = L / 2 - sb, smin = sb, smax = Sl - sb;
     out.bounds = { xmin, xmax, smin, smax, Sl };
     out.gap = rg; out.gapWalk = Math.max(ww, rg); out.pitch = td.Ls + (rowWalk === 1 ? out.gapWalk : rg); out.gcr = 1;
@@ -1260,7 +1412,7 @@ function computeLayout(S, P, sunW) {
   } else if (ewSys) {
     const rg = rowGeometry(S, td, h0, sunW, true);
     out.offsets = { S:rg.offS, E:rg.offE, W:rg.offW }; out.gapShade = rg.gapShade;
-    out.gap = Math.max(rg.gapShade, 0.1); out.gapWalk = Math.max(rg.gapShade, ww);
+    out.gap = Math.max(rg.gapShade, 0.1, +LY.rowGap || 0); out.gapWalk = Math.max(out.gap, ww);
     const Tw = 2 * td.D + 0.1;
     out.pitch = Tw + (rowWalk === 1 ? out.gapWalk : out.gap); out.gcr = (2 * td.Ls) / out.pitch;
     const b = { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
@@ -1277,7 +1429,7 @@ function computeLayout(S, P, sunW) {
   } else {
     const rg = rowGeometry(S, td, h0, sunW, false);
     out.offsets = { S:rg.offS, E:rg.offE, W:rg.offW }; out.gapShade = rg.gapShade;
-    out.gap = Math.max(rg.gapShade, 0.05); out.gapWalk = Math.max(rg.gapShade, ww);
+    out.gap = Math.max(rg.gapShade, 0.05, +LY.rowGap || 0); out.gapWalk = Math.max(out.gap, ww);
     out.pitch = td.D + (rowWalk === 1 ? out.gapWalk : out.gap); out.gcr = td.Ls / out.pitch;
     const b = { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
     out.bounds = b;
@@ -1344,7 +1496,10 @@ function computeLayout(S, P, sunW) {
   out.Nneed = Nneed;
   const N = Math.min(Nneed, out.fitModules), chosen = [];
   let acc = 0;
+  // spots the designer added by hand ("Put a table here") are always used, on top of the size target
+  const added = new Set(LY.added || []);
   for (const u of kept) {
+    if (added.has(u.key)) { u.added = true; u.status = 'chosen'; chosen.push(u); continue; }   // not counted against the target
     if (acc >= N) { u.status = 'spare'; continue; }
     let m = modsOf(u);
     if (acc + m > N) { const ncp = Math.ceil((N - acc) / (P.nr * u.parts.length)); shrinkUnit(u, ncp); u.rects = u.parts.map(p => placePart(S, p, td, tilt, y0, h0)); u.partial = true; m = modsOf(u); }
@@ -2446,15 +2601,16 @@ function computeBOM(R) {
     walkKg = walkArea * WT.kg; walkCost = walkArea * WT.rate;
   }
   if (S.module.cleanWalk && (L.td.gapsAt.length || L.td.rowGapsAt.length)) {
-    const DK = A.walkTypes[(S.layout.cat && S.layout.cat.deck) || 'gi'] || A.walkTypes.gi, td = L.td, w = td.cw - 0.02;
+    const dk = (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', DK = A.walkTypes[dk] || A.walkTypes.gi, td = L.td, w = td.cw - 0.02;
+    const dkName = dk === 'frp' ? 'FRP grating 38 mm' : 'GI grating';
     const nUp = L.tables.reduce((a, t) => a + nCleanGaps(td, t.nc), 0), nAcross = L.tables.length * td.rowGapsAt.length;
     const upArea = nUp * w * td.Ls;
     // across-the-table strips, less the crossings already counted with the up-slope strips
     const acrossArea = L.tables.reduce((a, t) => a + td.rowGapsAt.length * w * (vlen(t.u) - nCleanGaps(td, t.nc) * w), 0);
     // openings above lift / access rooms are left out of the grating
     const area = Math.max(0, upArea + acrossArea - openArea);
-    if (upArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway up the slope — ${DK.name.split(',')[0]} on the purlins`, spec:`${nUp} gap(s) × ${td.cw} m wide (no extra frames)`, qty:+upArea.toFixed(1), unit:'m²', kg: upArea * DK.kg });
-    if (acrossArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway between module rows — ${DK.name.split(',')[0]} on bearer purlins`, spec:`${nAcross} gap(s) × ${td.cw} m wide, after row ${td.rowGapsAt.join(', ')} (2 bearer purlins each, in the purlin quantity)`, qty:+acrossArea.toFixed(1), unit:'m²', kg: acrossArea * DK.kg });
+    if (upArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway up the slope — ${dkName}, clamped to the purlins`, spec:`${nUp} gap(s) × ${td.cw} m wide, ${DK.kg} kg/m² (no extra frames)`, qty:+upArea.toFixed(1), unit:'m²', kg: upArea * DK.kg });
+    if (acrossArea > 0) rows.push({ cat:'Walkways', item:`In-table walkway between module rows — ${dkName}, clamped to bearer purlins`, spec:`${nAcross} gap(s) × ${td.cw} m wide, after row ${td.rowGapsAt.join(', ')} (2 bearer purlins each, in the purlin quantity)`, qty:+acrossArea.toFixed(1), unit:'m²', kg: acrossArea * DK.kg });
     walkKg += area * DK.kg; walkCost += area * DK.rate; walkArea += area;
     if (nOpen) rows.push({ cat:'Walkways', item:'Walkway access opening — trimmer frame + hinged lockable hatch cover', spec:`above the lift / access room, ${nOpen} no., ${openArea.toFixed(2)} m² left out of the grating`, qty: nOpen, unit:'no.', kg: nOpen * 12 });
     if (nAccess) rows.push({ cat:'Walkways', item:'Access ladder: room roof → walkway opening', spec:'fixed, with grab rails 1 m above the walkway', qty: nAccess, unit:'no.', kg: nAccess * 18 });
@@ -2614,7 +2770,7 @@ function validate(S, R) {
  * ===================================================================================== */
 function buildRecs(S, R) {
   const recs = [], A = S.A, it = R.it, I = S.install, L = R.layout, st = R.struct;
-  const add = (pri, cat, title, detail, impact) => recs.push({ pri, cat, title, detail, impact });
+  const add = (pri, cat, title, detail, impact, fix) => recs.push({ pri, cat, title, detail, impact, ...(fix ? { fix } : {}) });
   const f1 = x => x.toFixed(1), f0 = x => x.toFixed(0);
   if (L.fresh) return recs;
   if (!L.tables.length) { add('Critical', 'Layout', 'No table fits on the roof', 'Reduce the table size, use landscape orientation, reduce setbacks/walkways, or re-check obstruction positions.', ''); return recs; }
@@ -2728,10 +2884,13 @@ function buildRecs(S, R) {
     if (opened) add('Recommended', 'Safety', 'Guard the walkway access opening', 'Fit a hinged, lockable hatch cover (or a removable chain / guard rail on the open sides) and grab rails 1 m above the walkway at the ladder. Close the hatch while people work on the walkways.', '');
     else add('Recommended', 'Layout', 'The access opening is not under a walkway', 'No in-table walkway passes over the lift / access room, so no opening was made. Move the room under a walkway, or add a walkway (between rows or a cleaning gap) above it.', '');
   }
-  const CW = R.catwalk;
-  if (it.frame === 'portal' && LY.walkType !== 'catwalk' && L.tables.length)
+  const CW = R.catwalk, inTableWalk = S.module.cleanWalk && (L.td.gapsAt.length || L.td.rowGapsAt.length) && it.system !== 'flush';
+  if (it.frame === 'portal' && LY.walkType !== 'catwalk' && L.tables.length && !inTableWalk)
     add('Recommended', 'O&M', 'Elevated array: add raised catwalks for cleaning', `Modules start ${L.h0.toFixed(1)} m above the roof and run ${L.td.Ls.toFixed(1)} m up the slope, beyond reach from the roof. Choose “Raised catwalk” as the walkway build-up and add front / rear edge walkways or row walkways.`, `Deck ≈ ${(L.h0 - S.A.catwalk.belowLow).toFixed(1)} m above roof, modules within arm's reach`);
-  if (CW && CW.none) add('Recommended', 'O&M', 'Raised catwalk selected but no walkways are defined', 'Set walkways between rows, cross walkways, edge walkways (front / rear) or draw custom walkways.', '');
+  if (CW && CW.none) {
+    if (inTableWalk) add('Recommended', 'O&M', 'Raised catwalk is set, but it has nothing to sit on', 'A raised catwalk is only built on walkways between rows, cross walkways or edge walkways, and this design has none. The gratings inside the table (on the purlins) are your walkways — they are already designed and in the material list. The catwalk settings change nothing.', 'Set “Walkway build-up” to “Keep clear”', { label: 'Switch the catwalk off', set: { 'layout.walkType': 'clear' } });
+    else add('Recommended', 'O&M', 'Raised catwalk is set, but it has nothing to sit on', 'A raised catwalk is only built on walkways between rows, cross walkways, edge walkways (front / rear) or custom walkways — this design has none. Add one of them, or switch the catwalk off.', '', { label: 'Add a front edge catwalk', set: { 'layout.edgeWalk': 'front' } });
+  }
   if (CW && !CW.none && CW.H >= 2 && CW.railSides === 1) add('Recommended', 'Safety', `Catwalk at ${CW.H.toFixed(1)} m: fit a lifeline on the open side`, 'The side left open for reaching the modules needs a horizontal lifeline and harness anchor points; train cleaners for work at height.', '');
   if (CW && !CW.none) {
     const reach = 1.6, Ls = L.td.Ls, hasRear = L.walkways.some(w => w.kind === 'row' || (w.kind === 'edge' && /Rear/.test(w.name)));
@@ -3079,6 +3238,7 @@ function buildBuilding(R, g) {
     }
     // obstructions
     for (const o of I.obstacles) {
+      const n0 = g.children.length;
       if (isZone(o)) continue;   // keep-out zones are drawn as floor patches (drawPlanItems)
       const b = obstBox(S, o), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
       if (o.type === 'tank') {
@@ -3103,6 +3263,7 @@ function buildBuilding(R, g) {
         add(new THREE.BoxGeometry(0.9, 2.1, 0.06), mat('door', () => stdMat({ color: 0x6b4a2f, roughness: 0.7 })), [cx + o.w / 2 - 0.7, Hb + 1.05, b.z1 + 0.03], false);
       } else add(new THREE.BoxGeometry(o.w, o.h, o.d), mat('obst', () => stdMat({ color: 0xbfb8ab, roughness: 0.9 })), [cx, Hb + o.h / 2, cz]);
       const lb = makeLabel(o.name, 'tag'); lb.position.set(cx, Hb + o.h + 0.4, cz); lb.userData.dimOnly = true; V.dims && V.dims.add(lb);
+      pickObst(R, g, n0, o);
     }
   } else if (it.roof === 'metal' || it.roof === 'pitched') {
     const p = I.roofPitch * D2R, rise = (W / 2) * Math.tan(p), Sl = (W / 2) / Math.cos(p), ovh = 0.3;
@@ -3127,7 +3288,7 @@ function buildBuilding(R, g) {
     for (const o of I.obstacles) {   // site obstructions (sheds, trees, rooms) as simple blocks
       if (isZone(o) || !(o.h > 0)) continue;
       const b = obstBox(S, o), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-      add(new THREE.BoxGeometry(o.w, o.h, o.d), mat('obst', () => stdMat({ color: 0xbfb8ab, roughness: 0.9 })), [cx, o.h / 2, cz]);
+      pickObst(R, g, g.children.length, o, add(new THREE.BoxGeometry(o.w, o.h, o.d), mat('obst', () => stdMat({ color: 0xbfb8ab, roughness: 0.9 })), [cx, o.h / 2, cz]));
       const lb = makeLabel(o.name, 'tag'); lb.position.set(cx, o.h + 0.4, cz); V.dims && V.dims.add(lb);
     }
     if (it.frame === 'portal') {
@@ -3139,6 +3300,7 @@ function buildBuilding(R, g) {
       }
     }
   }
+  { const picked = new Set(V.pick.map(p => p.mesh)); for (const m of g.children) if (m.isMesh && !picked.has(m)) V.pick.push({ mesh: m, info: [{ kind: 'roof' }] }); }
   drawPlanItems(R, g);
   // trees around the site
   const R0 = Math.max(L, W) / 2 + 6;
@@ -3173,9 +3335,10 @@ function drawPlanItems(R, g) {
   const zoneM = mat('zone', () => stdMat({ map: V.tex.hatch, color: 0xffffff, transparent: true, opacity: 0.85, roughness: 0.9, depthWrite: false }));
   for (const o of I.obstacles) {
     if (!isZone(o)) continue;
-    const b = obstBox(S, o);
+    const b = obstBox(S, o), n0 = g.children.length;
     if (!flush && /opening|skylight|courtyard|shaft|cut-?out/i.test(o.name)) drawOpening(g, b, y0);
     else patch(b, zoneM, 0.012, 0.004);
+    pickObst(R, g, n0, o);
     labelAt(b, o.name, 'tag', 0.4);
   }
   // walkways
@@ -3447,6 +3610,8 @@ function stepTween() {
   if (k >= 1) V.tween = null;
 }
 /* ---------- picking ---------- */
+/** Make the meshes drawn for one obstruction (from child index n0 on) tappable. */
+function pickObst(R, g, n0, o) { const i = R.S.install.obstacles.indexOf(o); for (const m of g.children.slice(n0)) if (m.isMesh) V.pick.push({ mesh: m, info: [{ kind: 'obst', i }] }); }
 function pick3D(ev) {
   if (!V.ready || !V.pick.length) return;
   const r = V.renderer.domElement.getBoundingClientRect();
@@ -3455,8 +3620,10 @@ function pick3D(ev) {
   const meshes = V.pick.map(p => p.mesh).filter(o => o.visible && (o.parent && o.parent.visible !== false));
   const hits = rc.intersectObjects(meshes, false);
   const pop = document.getElementById('memberPop');
-  if (!hits.length) { pop.hidden = true; return; }
-  const h = hits[0], p = V.pick.find(q => q.mesh === h.object), info = p.info[h.instanceId];
+  if (!hits.length) { pop.hidden = true; teClose(); return; }
+  const h = hits[0], p = V.pick.find(q => q.mesh === h.object), info = p.info[h.instanceId ?? 0];
+  if (info.kind === 'obst' || info.kind === 'roof') { pop.hidden = true; if (!viewOnly) teOpen(info.kind, info.i); return; }
+  if (info.kind === 'module' && !viewOnly) { const t = V.R.layout.tables.find(x => x.id === info.table); if (t) { teOpen('table', t.key, 'one'); return; } }
   const R0 = V.R, rows = [];
   if (info.kind === 'member') {
     const mm = info.m, roleN = { purlin: R0.struct.system === 'flush' ? 'Mounting rail' : 'Purlin', rafter: 'Rafter', girder: 'Girder (carries rafters between posts)', column: 'Column / leg', brace: mm.xb ? 'Longitudinal X-brace' : (R0.struct.portal ? 'Knee brace' : 'Frame diagonal') }[mm.role];
@@ -3471,6 +3638,7 @@ function pick3D(ev) {
     pop.innerHTML = `<h4>${s.kind === 'pedestal' ? 'RCC pedestal' : s.kind === 'ballast' ? 'Ballast' : 'Pile'}</h4><table>${s.kind === 'pedestal' ? `<tr><td>Size</td><td>${s.size[0].toFixed(2)} × ${s.size[2].toFixed(2)} × ${s.size[1].toFixed(2)} m</td></tr><tr><td>Mass</td><td>${s.kg.toFixed(0)} kg</td></tr>` : s.kind === 'ballast' ? `<tr><td>Blocks</td><td>${s.blocks} × ${R0.S.A.ballastBlock} kg</td></tr>` : `<tr><td>Ø × embedment</td><td>${(s.size[0] * 1000).toFixed(0)} mm × ${s.size[1].toFixed(1)} m</td></tr>`}<tr><td>Utilisation</td><td><span class="st ${statusOf(s.util)}">${(s.util * 100).toFixed(0)} %</span></td></tr></table>`;
   }
   pop.insertAdjacentHTML('afterbegin', '<button class="pop-x" data-act="close" aria-label="Close">✕</button>');
+  if (!viewOnly && info.kind === 'member') { const t = V.R.layout.tables.find(x => x.id === info.m.table); if (t) pop.insertAdjacentHTML('beforeend', `<button class="btn sm accent" style="margin-top:8px" data-teopen="${t.key}">✎ Edit this table</button>`); }
   pop.hidden = false;
   if (window.matchMedia('(min-width: 900px)').matches) {      // desktop: next to the pointer; phone: CSS docks it as a bottom sheet
     const wr = document.getElementById('viewWrap').getBoundingClientRect();
@@ -3699,41 +3867,45 @@ function obstaclesHTML() {
 const WALK_FIELDS = [
   F('install.walkway','Walkway width',{ u:'m', step:0.05, hint:'Used for row, cross and edge walkways (and catwalk deck width)' }),
   F('layout.rowWalk','Walkway between rows',{ t:'select', num:true, opts:[[0,'None (shade gap only)'],[1,'After every row'],[2,'After every 2 rows'],[3,'After every 3 rows'],[4,'After every 4 rows']] }),
+  F('layout.rowGap','Gap between rows',{ u:'m', step:0.05, hint:() => R ? `0 = shade-free gap (${nf(R.layout.gapShade, 2)} m). A bigger value spreads the rows; it never goes below the shade-free gap.` : '0 = shade-free gap' }),
   F('layout.colWalk','Cross walkway along rows',{ t:'select', num:true, opts:[[0,'None'],[1,'After every table'],[2,'After every 2 tables'],[3,'After every 3 tables'],[4,'After every 4 tables'],[6,'After every 6 tables']] }),
   F('layout.edgeWalk','Edge walkways (outer rows)',{ t:'select', opts:[['none','None'],['front','Front edge'],['rear','Rear edge'],['both','Front and rear']], show:() => IT[S.install.type].system !== 'ew' }),
   F('layout.walkType','Walkway build-up',{ t:'select', wide:true, opts:() => Object.entries(S.A.walkTypes).map(([k, v]) => [k, `${v.name}${v.kg ? ` — ${v.kg} kg/m²` : ''}`]),
     hint:() => S.layout.walkType === 'catwalk' ? 'A walkable steel platform at module level, on posts, with handrail and ladders — climb up and clean from it.' : '' }),
-  F('layout.cat.deck','Catwalk deck',{ t:'select', opts:[['gi','GI grating'],['frp','FRP grating']], show:() => S.layout.walkType === 'catwalk' }),
+  F('layout.cat.deck','Grating (catwalk and in-table walkways)',{ t:'select', opts:[['gi','GI grating'],['frp','FRP grating']], show:() => S.layout.walkType === 'catwalk' || (S.module.cleanWalk && IT[S.install.type].system !== 'flush' && (S.module.cleanEvery !== 0 || parseGapList(S.module.cleanRowsAt).length > 0)) }),
   F('layout.cat.height','Catwalk deck height',{ u:'m', step:0.05, show:() => S.layout.walkType === 'catwalk',
     hint:() => R ? `0 = auto: ${isFlush() ? '0.12 m on the roof sheet' : `${Math.max(0.15, R.layout.h0 - S.A.catwalk.belowLow).toFixed(2)} m (module low edge − ${S.A.catwalk.belowLow} m)`}` : '0 = auto' }),
   F('layout.cat.handrail','Catwalk handrail',{ t:'select', opts:[['auto','Auto (none below 1 m, one side above)'],['none','None'],['one','One side — other side open for cleaning'],['both','Both sides']], show:() => S.layout.walkType === 'catwalk' }),
   F('layout.cat.postSpacing','Catwalk post spacing',{ u:'m', step:0.1, show:() => S.layout.walkType === 'catwalk' }),
 ];
 function walkwaysHTML() {
-  const LY = S.layout, nRem = LY.removed.length, nRes = Object.keys(LY.ncOver).length;
+  const LY = S.layout, nRem = LY.removed.length, nRes = Object.keys(LY.ncOver).length, nAdd = (LY.added || []).length;
   return WALK_FIELDS.map(fieldHTML).join('') +
     `<h4>Custom walkways</h4><p class="sec-note">Paths for access and cleaning (e.g. stair door → array → water tap). Panels never sit on a walkway${isPortal() ? ' unless the elevated structure may span over it' : ''}.</p>` +
     rectEditorHTML('path', LY.paths, 'path') +
     `<div class="add-row"><button class="btn sm" data-padd="1">＋ Walkway</button></div>
     <h4>Table edits</h4><p class="sec-note">Tap a table in the plan (Layout tab) or in the 3D view to remove it, put it back, or change its number of module columns.</p>
-    <div class="add-row"><span class="muted">${nRem} removed · ${nRes} resized</span>${nRem || nRes ? '<button class="btn sm" data-act="resetEdits">Reset table edits</button>' : ''}</div>`;
+    <div class="add-row"><span class="muted">${nAdd ? `${nAdd} added · ` : ''}${nRem} removed · ${nRes} resized</span>${nRem || nRes || nAdd ? '<button class="btn sm" data-act="resetEdits">Reset table edits</button>' : ''}</div>`;
 }
 /** Small editor for one table position (used in the plan panel and the 3D pop-up). */
 function tableEditorHTML(key) {
   const LY = S.layout;
   if (LY.removed.includes(key)) return `<div class="ted"><span>Removed by you.</span><button class="btn sm accent" data-act="restore" data-key="${key}">Put table back</button></div>`;
   const nc = LY.ncOver[key] || S.module.nc;
-  return `<div class="ted"><span>Module columns</span><span class="stepper"><button class="btn sm icon" data-act="ncm" data-key="${key}" aria-label="Fewer columns" ${nc <= 1 ? 'disabled' : ''}>−</button><b>${nc}</b><span class="muted">/ ${S.module.nc}</span><button class="btn sm icon" data-act="ncp" data-key="${key}" aria-label="More columns" ${nc >= S.module.nc ? 'disabled' : ''}>＋</button></span><button class="btn sm danger" data-act="remove" data-key="${key}">Remove table</button></div>`;
+  return `<div class="ted"><span>Panels across</span><span class="stepper"><button class="btn sm icon" data-act="ncm" data-key="${key}" aria-label="Fewer columns" ${nc <= 1 ? 'disabled' : ''}>−</button><b>${nc}</b><span class="muted">/ ${S.module.nc}</span><button class="btn sm icon" data-act="ncp" data-key="${key}" aria-label="More columns" ${nc >= S.module.nc ? 'disabled' : ''}>＋</button></span><button class="btn sm danger" data-act="remove" data-key="${key}">Remove table</button></div>`;
 }
 function editTable(act, key) {
   const LY = S.layout;
-  if (act === 'remove' && !LY.removed.includes(key)) { LY.removed.push(key); delete LY.ncOver[key]; }
+  LY.added = LY.added || [];
+  if (act === 'remove' && LY.added.includes(key)) { LY.added = LY.added.filter(k => k !== key); delete LY.ncOver[key]; }   // a table you added: just take it away again
+  else if (act === 'remove' && !LY.removed.includes(key)) { LY.removed.push(key); delete LY.ncOver[key]; }
+  if (act === 'addhere') { LY.removed = LY.removed.filter(k => k !== key); if (!LY.added.includes(key)) LY.added.push(key); if (LY.fresh) LY.fresh = false; }
   if (act === 'restore') LY.removed = LY.removed.filter(k => k !== key);
   if (act === 'ncm' || act === 'ncp') {
     const n = clamp((LY.ncOver[key] || S.module.nc) + (act === 'ncp' ? 1 : -1), 1, S.module.nc);
     if (n >= S.module.nc) delete LY.ncOver[key]; else LY.ncOver[key] = n;
   }
-  if (act === 'resetEdits') { LY.removed = []; LY.ncOver = {}; }
+  if (act === 'resetEdits') { LY.removed = []; LY.added = []; LY.ncOver = {}; }
   renderForm(); scheduleCompute(20);
 }
 let planSel = null;   // selected table position in the Layout-tab plan
@@ -3741,7 +3913,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled || viewOnly) return;
   const act = b.dataset.act;
   if (act === 'close') { $('#memberPop').hidden = true; return; }
-  if (['remove', 'restore', 'ncm', 'ncp', 'resetEdits'].includes(act)) {
+  if (['remove', 'restore', 'ncm', 'ncp', 'resetEdits', 'addhere'].includes(act)) {
     if (b.dataset.key) planSel = b.dataset.key;
     if (b.closest('#memberPop')) $('#memberPop').hidden = true;
     editTable(act, b.dataset.key);
@@ -3935,22 +4107,24 @@ function renderKPIs() {
   const card = (v, l, cls = '') => `<div class="kpi ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   const statusTxt = { ok:'✅ All checks OK', warn:'⚠️ Marginal / warnings', fail:'❌ Action needed', new:'New project' }[R.status];
   if (R.layout.fresh) {
-    k.innerHTML = `<div class="kpi start"><div class="v">New project — empty roof</div><div class="l">Set the roof size, location and building in <b>Inputs</b>${viewOnly ? '' : ', or tell <b>✨ AI</b> e.g. “roof 12 x 9 m in Pune, 8 kW”'}. Then place the panels.</div>${viewOnly ? '' : '<button class="btn accent" type="button" id="btnPlace">☀ Place panels</button>'}</div>`;
+    k.innerHTML = `<div class="kpi start"><div class="v">New project — empty roof</div><div class="l">Set the roof size, location and building in <b>Inputs</b>${viewOnly ? '' : ', or tell <b>✨ AI</b> e.g. “roof 12 x 9 m in Pune, 8 kW”'}. Then place the panels.</div>${viewOnly ? '' : '<div class="toolbar"><button class="btn accent" type="button" id="btnWizStart">🧭 Set up step by step</button><button class="btn" type="button" id="btnPlace">☀ Place panels</button></div>'}</div>`;
+    const wb = $('#btnWizStart'); if (wb) wb.onclick = openWizard;
     const b = $('#btnPlace'); if (b) b.onclick = placePanels;
     const pill = $('#statusPill'); pill.className = 'status-pill new'; pill.textContent = statusTxt;
     if (typeof chatLive === 'function') chatLive();
     return;
   }
   k.innerHTML = [
-    card(nf(R.kWp, 2) + ' kWp', 'system size (DC)'), card(nf(R.nModules), `modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}`),
-    card(nf(R.energy.annual) + ' kWh', 'annual generation (yr 1)'), card(nf(R.energy.SY), 'specific yield kWh/kWp'),
-    card(nf(R.layout.footprint, 1) + ' m²', `area used · GCR ${nf(R.layout.gcr, 2)}`),
-    card(nf(R.loads.structKg) + ' kg', `structure · ${nf(R.loads.kgPerKWp)} kg/kWp`),
-    ...(R.space ? [card(nf(R.space.posts) + ' posts', `on the roof · clear bay ${lenTxt(R.space.bayEW, 1)} × ${lenTxt(R.space.bayNS, 1)}`)] : []),
-    card(st ? pct(R.maxUtil) : '—', 'max utilisation', st ? statusOf(R.maxUtil) : ''),
+    card(nf(R.kWp, 2) + ' kWp', 'system size (DC)'), card(nf(R.nModules), `modules · ${R.layout.tables.length} table${R.layout.tables.length === 1 ? '' : 's'}`, 'x'),
+    card(nf(R.energy.annual) + ' kWh', 'annual generation (yr 1)'), card(nf(R.energy.SY), 'specific yield kWh/kWp', 'x'),
+    card(nf(R.layout.footprint, 1) + ' m²', `area used · GCR ${nf(R.layout.gcr, 2)}`, 'x'),
+    card(nf(R.loads.structKg) + ' kg', `structure · ${nf(R.loads.kgPerKWp)} kg/kWp`, 'x'),
+    ...(R.space ? [card(nf(R.space.posts) + ' posts', `on the roof · clear bay ${lenTxt(R.space.bayEW, 1)} × ${lenTxt(R.space.bayNS, 1)}`, 'x')] : []),
+    card(st ? pct(R.maxUtil) : '—', 'max utilisation', 'x ' + (st ? statusOf(R.maxUtil) : '')),
     card(c ? (c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr') : '—', c ? 'simple payback' : 'cost off'),
     card(statusTxt, 'overall status', R.status),
-  ].join('');
+  ].join('') + `<button type="button" class="kpi-more" id="kpiMore">${k.classList.contains('all') ? 'Fewer numbers ▴' : 'All numbers ▾'}</button>`;
+  $('#kpiMore').onclick = () => { k.classList.toggle('all'); $('#kpiMore').textContent = k.classList.contains('all') ? 'Fewer numbers ▴' : 'All numbers ▾'; };
   const pill = $('#statusPill'); pill.className = 'status-pill ' + R.status; pill.textContent = statusTxt;
   if (typeof chatLive === 'function') chatLive();
 }
@@ -4018,7 +4192,8 @@ function planSVG(R) {
   if (CW) for (const l of CW.ladders) { const q = box({ x0: l.x - 0.25, x1: l.x + 0.25, z0: l.z - 0.25, z1: l.z + 0.25 }); s += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="#f2b705" stroke="#7c5a00" rx="2"/><text x="${q.x + q.w / 2}" y="${q.y + q.h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#3b2a00">L</text>`; }
   // obstructions and keep-out zones
   for (const o of I.obstacles) {
-    const b = obstBox(S, o), c = obstClr(S, o), m = mid(b);
+    const b = obstBox(S, o), c = obstClr(S, o), m = mid(b), oi = I.obstacles.indexOf(o), osel = TE.open && TE.kind === 'obst' && TE.i === oi;
+    s += `<g class="po" data-oi="${oi}">`;
     if (c > 0) s += rectS({ x0: b.x0 - c, x1: b.x1 + c, z0: b.z0 - c, z1: b.z1 + c }, 'fill="none" stroke="#8a919b" stroke-dasharray="3 3"');
     if (isZone(o)) s += rectS(b, 'fill="url(#zoneH)" stroke="#b45309" stroke-width="1.2"') + `<text x="${m[0]}" y="${m[1] + 4}" text-anchor="middle" fill="#7c2d12" font-weight="600" font-size="10">${esc(o.name)}</text>`;
     else {
@@ -4026,6 +4201,8 @@ function planSVG(R) {
       s += rectS(b, `fill="${spanned ? '#c3c8ce' : '#9aa1ab'}" rx="${o.type === 'tank' ? Math.min(o.w, o.d) * sc / 2 : 2}"`);
       s += `<text x="${m[0]}" y="${m[1] + 4}" text-anchor="middle" fill="#fff" font-weight="600">${esc(o.name.split(' ')[0])} ${o.h} m</text>`;
     }
+    if (osel) s += rectS({ x0: b.x0 - 0.08, x1: b.x1 + 0.08, z0: b.z0 - 0.08, z1: b.z1 + 0.08 }, 'fill="none" stroke="#0f766e" stroke-width="3"');
+    s += '</g>';
   }
   // walkway openings above lift / access rooms
   for (const o of I.obstacles) if (o.type === 'lift' && o.hatch !== false) {
@@ -4080,7 +4257,7 @@ function planSVG(R) {
 /** Panel under the plan for the selected table position. */
 function planEditorHTML(R) {
   const L = R.layout;
-  if (!planSel) return `<p class="plan-hint">Tap a table (or a dashed spare / removed position) to remove it, put it back or change its module columns.</p>`;
+  return `<p class="plan-hint">✎ Tap a table, a free spot or an object (tank, room…) to change it. ${isDesktop() ? 'The edit panel opens over the 3D view.' : 'The edit panel opens at the bottom.'}</p>`;
   const u = L.allUnits.find(x => x.key === planSel);
   if (!u) { planSel = null; return planEditorHTML(R); }
   const [row, col] = planSel.split('-').map(Number), ts = L.tables.filter(t => t.key === planSel);
@@ -4129,8 +4306,9 @@ Parapet shading offsets (parapet ${isFlat() ? I.parapetH : 0} m vs low edge ${nf
   return { html, after: b => {
     const pb = $('#planBox', b); if (!pb) return;
     pb.addEventListener('click', e => {     // the container survives re-drawing the svg, so one listener is enough
-      const g = e.target.closest('.pu'); planSel = g ? (planSel === g.dataset.key ? null : g.dataset.key) : null;
-      pb.innerHTML = planSVG(R); $('#planEd', b).innerHTML = planEditorHTML(R);
+      if (e.target.closest('.po')) return;   // objects: tap-to-edit listener
+      const g = e.target.closest('.pu'); planSel = g ? g.dataset.key : null;
+      if (g && !viewOnly) teOpen('table', g.dataset.key, 'one'); else { teClose(); pb.innerHTML = planSVG(R); }
     });
   } };
 }
@@ -4248,7 +4426,7 @@ function tabRecs(R) {
   const cnt = p => recs.filter(r => r.pri === p).length;
   let html = `<div class="toolbar"><button class="btn accent" id="btnOpt2">⚡ Optimize design</button><span class="muted">Tries tilt, orientation, table configuration and auto-sized sections; proposes the best balance of yield, safety and steel/foundation cost.</span></div>
     <div class="toolbar"><span class="pri Critical">${cnt('Critical')} critical</span><span class="pri Recommended">${cnt('Recommended')} recommended</span><span class="pri Optional">${cnt('Optional')} optional</span></div>`;
-  html += recs.map(r => `<div class="rec ${r.pri}"><div class="rt"><span class="pri ${r.pri}">${r.pri}</span><span>${esc(r.title)}</span><span class="cat">${esc(r.cat)}</span></div><div class="rd">${esc(r.detail)}</div>${r.impact ? `<div class="ri">→ ${esc(r.impact)}</div>` : ''}</div>`).join('');
+  html += recs.map(r => `<div class="rec ${r.pri}"><div class="rt"><span class="pri ${r.pri}">${r.pri}</span><span>${esc(r.title)}</span><span class="cat">${esc(r.cat)}</span></div><div class="rd">${esc(r.detail)}</div>${r.impact ? `<div class="ri">→ ${esc(r.impact)}</div>` : ''}${r.fix && !viewOnly ? `<div class="ri"><button type="button" class="btn sm accent" data-recfix="${esc(JSON.stringify(r.fix.set))}" data-reclabel="${esc(r.fix.label)}">${esc(r.fix.label)}</button></div>` : ''}</div>`).join('');
   return { html, after: b => { const x = $('#btnOpt2', b); if (x) x.onclick = openOptimizer; } };
 }
 function bomCSV(R) {
@@ -4735,7 +4913,7 @@ function diffPaths(a, b, pre = '', out = []) {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) diffPaths(a[k], b[k], pre ? pre + '.' + k : k, out);
   return out;
 }
-const PATH_NAMES = { 'install.obstacles': 'Roof objects', 'layout.paths': 'Walkways', 'layout.removed': 'Removed panel groups', 'layout.ncOver': 'Panel group sizes', 'A.sections': 'Section library',
+const PATH_NAMES = { 'install.obstacles': 'Roof objects', 'layout.paths': 'Walkways', 'layout.removed': 'Removed panel groups', 'layout.added': 'Added panel groups', 'layout.ncOver': 'Panel group sizes', 'A.sections': 'Section library',
   // everyday names for the settings people change most (the form keeps its technical labels)
   'system.legs': 'Legs per frame', 'system.postEvery': 'Posts under', 'system.frameSpacing': 'Frame spacing', 'system.bracing': 'Cross-bracing', 'system.objective': 'Design goal',
   'install.frontClear': 'Panel height above roof (lower edge)', 'install.clearH': 'Clear height under the panels', 'install.setback': 'Gap at the roof edge', 'install.foundation': 'Base / fixing',
@@ -4744,6 +4922,7 @@ const PATH_NAMES = { 'install.obstacles': 'Roof objects', 'layout.paths': 'Walkw
 /** Lists described as what happened ("Added Water tank") instead of item counts. */
 function listChange(p, a, b) {
   a = a || []; b = b || [];
+  if (p === 'layout.added') return b.length > a.length ? `Added ${b.length - a.length} table${b.length - a.length > 1 ? 's' : ''}` : `Took away ${a.length - b.length} added table${a.length - b.length > 1 ? 's' : ''}`;
   if (p === 'layout.removed') return b.length > a.length ? `Removed ${b.length - a.length} panel group${b.length - a.length > 1 ? 's' : ''}` : `Put back ${a.length - b.length} panel group${a.length - b.length > 1 ? 's' : ''}`;
   if (p === 'install.obstacles' || p === 'layout.paths') {
     const nm = o => o.name || (p === 'layout.paths' ? 'walkway' : 'object'), sig = o => JSON.stringify(o);
@@ -5417,7 +5596,7 @@ function tableList() {
 /** Remove / restore / resize tables by their ids (shared by the AI tool and the offline commands). */
 function tableEdit(action, ids, columns) {
   const LY = S.layout, list = tableList(), errs = [];
-  if (action === 'reset_all') { LY.removed = []; LY.ncOver = {}; return errs; }
+  if (action === 'reset_all') { LY.removed = []; LY.added = []; LY.ncOver = {}; return errs; }
   for (const id of ids || []) {
     const t = list.find(x => x.id.toLowerCase() === String(id).trim().toLowerCase());
     if (!t) { errs.push(`there is no table ${id}`); continue; }
@@ -6008,6 +6187,668 @@ function setupChat() {
   };
   $('#chatText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!CHAT.busy) $('#chatForm').requestSubmit(); } });
 }
+/* ---------- New-project wizard (optional) ----------
+ * A few plain questions with tap-able answers and an "own value" box each. Every step can be skipped; closing the
+ * wizard leaves the empty roof so the user can set things up by hand or with the assistant. */
+const WZ_CITIES = ['Varanasi', 'Delhi', 'Mumbai', 'Pune', 'Bengaluru', 'Chennai', 'Hyderabad', 'Ahmedabad', 'Jaipur', 'Kolkata', 'Lucknow'];
+const WZ_KINDS = [
+  ['rcc_std', '🏠', 'Flat concrete roof', 'Panels on a low frame — the most common and cheapest'],
+  ['rcc_elev', '🅿️', 'Flat roof, raised frame', 'Panels up high so the roof below stays usable — parking, sit-out, drying clothes'],
+  ['metal', '🏭', 'Metal sheet roof', 'Factory, warehouse or shed — panels fixed flat on the sheets'],
+  ['pitched', '🏡', 'Sloped tile roof', 'Panels follow the slope of the roof'],
+  ['ground', '🌾', 'Open ground', 'Panels on frames standing on the ground'],
+  ['carport', '🚗', 'Car-parking shed', 'A solar roof over parked cars'],
+];
+const WZ_OBJS = [['tank', '💧', 'Water tank'], ['mumty', '🚪', 'Stair room'], ['lift', '🛗', 'Lift room'], ['ac', '❄️', 'AC outdoor units']];
+const WZ_SPOTS = [['north-west corner', 'NW'], ['north-east corner', 'NE'], ['south-west corner', 'SW'], ['south-east corner', 'SE'], ['centre', 'Middle']];
+const WZ = { i: 0, a: null };
+const wzDefaults = () => ({ city: 'Varanasi', kind: 'rcc_std', unit: 'ft', L: '', W: '', floors: 2, clear: 2.2, goal: 'fixed', kw: '', sanct: '', objs: {}, parapet: 1, prio: 'value', client: '', name: '' });
+const wzRoof = () => IT[WZ.a.kind].roof !== 'ground';
+const WZ_STEPS = [
+  { t: 'Where is the site?', why: 'Sets the sunshine, wind and weather for the design.', body: a => `
+      <div class="wz-chips">${WZ_CITIES.map(c => `<button type="button" class="chip ${a.city === c ? 'on' : ''}" data-v="city=${c}">${c}</button>`).join('')}</div>
+      <label class="wz-own">Other city <select id="wzCity">${CITIES.map(c => `<option ${a.city === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` },
+  { t: 'What will the panels sit on?', why: 'Decides the kind of structure.', body: a => `
+      <div class="wz-cards">${WZ_KINDS.map(([k, ic, n, d]) => `<button type="button" class="wz-card ${a.kind === k ? 'on' : ''}" data-v="kind=${k}"><span class="ic">${ic}</span><b>${n}</b><span class="muted">${d}</span></button>`).join('')}</div>` },
+  { t: () => wzRoof() ? 'How big is the roof?' : 'How big is the plot?', why: 'The usable area, edge to edge.', body: a => {
+      const pre = a.unit === 'ft' ? (wzRoof() ? [[30, 40], [40, 60], [50, 80], [60, 100]] : [[100, 150], [150, 300], [300, 400]]) : (wzRoof() ? [[10, 8], [15, 10], [20, 15], [30, 20]] : [[30, 50], [50, 100], [100, 120]]);
+      return `<div class="seg wz-unit"><button type="button" class="${a.unit === 'ft' ? 'on' : ''}" data-v="unit=ft">feet</button><button type="button" class="${a.unit === 'm' ? 'on' : ''}" data-v="unit=m">metres</button></div>
+      <div class="wz-chips">${pre.map(([l, w]) => `<button type="button" class="chip ${+a.L === l && +a.W === w ? 'on' : ''}" data-v="L=${l}&W=${w}">${l} × ${w} ${a.unit}</button>`).join('')}</div>
+      <div class="wz-own wz-dim"><label>Length <input id="wzL" type="number" inputmode="decimal" min="1" value="${esc(a.L)}" placeholder="e.g. 40"></label><span>×</span><label>Width <input id="wzW" type="number" inputmode="decimal" min="1" value="${esc(a.W)}" placeholder="e.g. 25"></label><span>${a.unit}</span></div>
+      ${wzRoof() ? `<p class="wz-sub">How many floors is the building?</p><div class="wz-chips">${[1, 2, 3, 4, 6, 10].map(f => `<button type="button" class="chip ${+a.floors === f ? 'on' : ''}" data-v="floors=${f}">${f === 1 ? 'Ground only' : f === 10 ? '10+' : f + ' floors'}</button>`).join('')}</div>` : ''}
+      ${IT[a.kind].frame === 'portal' ? `<p class="wz-sub">Free height under the panels</p><div class="wz-chips">${[[2.2, '7 ft — people, bikes'], [2.5, '8 ft — comfortable'], [3, '10 ft — cars, vans']].map(([v, l]) => `<button type="button" class="chip ${+a.clear === v ? 'on' : ''}" data-v="clear=${v}">${l}</button>`).join('')}</div>` : ''}`; } },
+  { t: 'How much solar?', why: 'You can change this any time.', body: a => `
+      <div class="wz-cards two">${[['fixed', '🔢', 'A fixed size', 'e.g. 5 kW'], ['max', '☀️', 'As much as fits', 'Fill the roof']].map(([k, ic, n, d]) => `<button type="button" class="wz-card ${a.goal === k ? 'on' : ''}" data-v="goal=${k}"><span class="ic">${ic}</span><b>${n}</b><span class="muted">${d}</span></button>`).join('')}</div>
+      ${a.goal === 'fixed' ? `<div class="wz-chips">${[3, 5, 10, 25, 50].map(k => `<button type="button" class="chip ${+a.kw === k ? 'on' : ''}" data-v="kw=${k}">${k} kW</button>`).join('')}</div><label class="wz-own">Own value <input id="wzKw" type="number" inputmode="decimal" value="${esc(a.kw)}" placeholder="kW"> kW</label>` : ''}
+      <label class="wz-own">Electricity board limit (sanctioned load), if known <input id="wzSanct" type="number" inputmode="decimal" value="${esc(a.sanct)}" placeholder="kW — optional"></label>` },
+  { t: 'Anything on the roof?', why: 'Tanks and rooms take space and cast shade. Tap to add, tap again to change the place.', skipIf: () => !wzRoof(), body: a => `
+      <div class="wz-objs">${WZ_OBJS.map(([k, ic, n]) => `<div class="wz-obj ${a.objs[k] ? 'on' : ''}"><button type="button" class="chip ${a.objs[k] ? 'on' : ''}" data-v="obj=${k}">${ic} ${n}</button>${a.objs[k] ? `<span class="wz-spots">${WZ_SPOTS.map(([w, s]) => `<button type="button" class="chip sm ${a.objs[k] === w ? 'on' : ''}" data-v="spot=${k}|${w}">${s}</button>`).join('')}</span>` : ''}</div>`).join('')}</div>
+      <p class="wz-sub">Wall around the roof edge (parapet)</p><div class="wz-chips">${[[0, 'None'], [0.6, '2 ft'], [1, '3 ft'], [1.2, '4 ft']].map(([v, l]) => `<button type="button" class="chip ${+a.parapet === v ? 'on' : ''}" data-v="parapet=${v}">${l}</button>`).join('')}</div>` },
+  { t: 'What matters most?', why: 'The structure is designed around this.', body: a => `
+      <div class="wz-cards">${[['cost', '💰', 'Lowest cost', 'A post under every rafter — least steel'], ['value', '⚖️', 'Balanced (recommended)', 'Low cost, fewer posts where it pays'], ['space', '🏃', 'Open roof, fewest posts', 'Heavier beams, more free space below']].map(([k, ic, n, d]) => `<button type="button" class="wz-card ${a.prio === k ? 'on' : ''}" data-v="prio=${k}"><span class="ic">${ic}</span><b>${n}</b><span class="muted">${d}</span></button>`).join('')}</div>
+      <label class="wz-own">Customer name <input id="wzClient" value="${esc(a.client)}" placeholder="optional"></label>
+      <label class="wz-own">Project name <input id="wzName" value="${esc(a.name)}" placeholder="optional"></label>` },
+];
+function openWizard() {
+  if (viewOnly) return;
+  WZ.i = 0; WZ.a = wzDefaults();
+  openModal('New project — step by step', '<div id="wz"></div>', true);
+  wzRender();
+}
+function wzSteps() { return WZ_STEPS.filter(s => !(s.skipIf && s.skipIf())); }
+function wzRender() {
+  const box = $('#wz'); if (!box) return;
+  const steps = wzSteps(), st = steps[WZ.i], last = WZ.i === steps.length - 1;
+  box.innerHTML = `<div class="wz-prog">${steps.map((_, j) => `<span class="${j < WZ.i ? 'done' : j === WZ.i ? 'on' : ''}"></span>`).join('')}<span class="muted">Step ${WZ.i + 1} of ${steps.length}</span></div>
+    <h3 class="wz-q">${typeof st.t === 'function' ? st.t() : st.t}</h3><p class="muted wz-why">${st.why}</p>
+    <div class="wz-body">${st.body(WZ.a)}</div>
+    <div class="wz-foot"><button type="button" class="btn" id="wzBack" ${WZ.i ? '' : 'disabled'}>‹ Back</button><button type="button" class="btn ghost" id="wzSkip" title="Close the wizard and set up the empty roof yourself">Skip wizard</button><span class="spacer"></span>
+      ${NEW_PROJECT && WZ.i === 0 ? `<label class="wz-auto muted"><input type="checkbox" id="wzAuto" ${lsGet('pvsd.wizard') === 'off' ? 'checked' : ''}> Don’t open by itself</label>` : ''}<button type="button" class="btn accent" id="wzNext">${last ? '✓ Create design' : 'Next ›'}</button></div>`;
+  $$('#wz [data-v]').forEach(b => b.onclick = () => { wzRead(); wzPick(b.dataset.v); wzRender(); });
+  $('#wzBack').onclick = () => { wzRead(); WZ.i = Math.max(0, WZ.i - 1); wzRender(); };
+  $('#wzSkip').onclick = () => { closeModal(); showToast('Empty roof ready — set it up in Inputs, or ask the ✨ assistant.'); };
+  $('#wzNext').onclick = () => { wzRead(); const err = wzCheck(); if (err) { showToast(err); return; } if (last) wzCreate(); else { WZ.i++; wzRender(); } };
+  const au = $('#wzAuto'); if (au) au.onchange = () => lsSet('pvsd.wizard', au.checked ? 'off' : '');
+  const city = $('#wzCity'); if (city) city.onchange = () => { WZ.a.city = city.value; wzRender(); };
+}
+function wzPick(v) {
+  const a = WZ.a;
+  for (const part of v.split('&')) {
+    const [k, x] = part.split('=');
+    if (k === 'obj') { a.objs[x] = a.objs[x] ? null : 'north-west corner'; continue; }
+    if (k === 'spot') { const [o, w] = x.split('|'); a.objs[o] = w; continue; }
+    if (k === 'unit' && x !== a.unit) { const f = x === 'm' ? 0.3048 : 1 / 0.3048; ['L', 'W'].forEach(d => { if (+a[d]) a[d] = Math.round(+a[d] * f * 10) / 10; }); }
+    if (k === 'kind' && x !== a.kind) { a.L = a.W = ''; }
+    a[k] = x;
+  }
+}
+function wzRead() {
+  const a = WZ.a, v = id => { const e = $('#' + id); return e ? e.value.trim() : null; };
+  [['wzL', 'L'], ['wzW', 'W'], ['wzKw', 'kw'], ['wzSanct', 'sanct'], ['wzClient', 'client'], ['wzName', 'name']].forEach(([id, k]) => { const x = v(id); if (x !== null) a[k] = x; });
+}
+function wzCheck() {
+  const a = WZ.a, st = wzSteps()[WZ.i];
+  if (st === WZ_STEPS[2] && (!(+a.L > 0) || !(+a.W > 0))) return 'Tap a size or type the length and width.';
+  if (st === WZ_STEPS[3] && a.goal === 'fixed' && !(+a.kw > 0)) return 'Tap or type a size in kW.';
+  return '';
+}
+/** Build the design from the answers (one undo step). */
+function wzCreate() {
+  const a = WZ.a, f = a.unit === 'ft' ? 0.3048 : 1, r2 = x => Math.round(x * 100) / 100;
+  S = blankDesign(S.A);
+  const set = (k, v) => { if (!applyField(k, v)) setPath(S, k, v); };
+  if (a.city && CITIES.some(c => c.name === a.city)) set('site.city', a.city);
+  set('install.type', a.kind);
+  set('install.roofL', r2(+a.L * f)); set('install.roofW', r2(+a.W * f));
+  if (a.unit === 'ft') set('view.units', 'both');
+  if (wzRoof()) { set('site.bldgH', Math.max(3.5, r2(+a.floors * 3.2))); set('install.parapetH', +a.parapet); }
+  if (IT[a.kind].frame === 'portal') set('install.clearH', +a.clear);
+  if (wzRoof()) for (const [k, w] of Object.entries(a.objs)) if (w) chatAddObst(k, w);
+  if (+a.sanct > 0) set('install.sanctioned', +a.sanct);
+  if (fieldDef('system.objective') && IT[a.kind].system === 'frame') set('system.objective', a.prio);
+  if (a.client) set('project.client', a.client);
+  set('project.name', a.name || (a.client ? a.client + ' — solar' : 'New design'));
+  if (a.city) set('project.site', a.city);
+  S.layout.fresh = false;
+  let T = 0;
+  if (a.goal === 'fixed') T = +a.kw;
+  if (+a.sanct > 0 && (T === 0 || T > +a.sanct)) T = +a.sanct;
+  set('system.target', T);
+  closeModal(); planSel = null; renderForm(); syncSunUI(); V.first = true; runCompute();
+  const short = S.system.target > 0 && R.kWp < S.system.target * 0.95;
+  showToast(R.nModules ? `Design ready: ${nf(R.kWp, 2)} kW, ${R.nModules} panels${short ? ' — less than asked, see the suggestions' : ''}. Change anything in Inputs or with the ✨ assistant.` : 'The roof is set up, but no panel group fits yet — see the suggestions below the numbers.');
+}
+/* ---------- Customer proposal: Good / Better / Best options, designer profile, WhatsApp link, customer view ----------
+ * The designer's company details are kept in this browser (localStorage) and copied into the design when a
+ * proposal is shared, so the customer sees who to call. Nothing is sent anywhere except by the designer's own share. */
+const PROFILE_KEY = 'pvsd.profile';
+const profile = () => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); } catch (e) { return {}; } };
+const CUSTOMER_MODE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('c') === '1';
+
+/** Three sizes the customer can choose from, each fully computed (cost, saving, payback, posts). */
+function proposalOptions() {
+  if (!R || R.layout.fresh) return [];
+  const base = JSON.parse(histSnap()), step = S.module.Wp / 1000;
+  const run = T => { const keep = S; try { S = normaliseState(JSON.parse(JSON.stringify(base))); S.layout.fresh = false; S.system.target = T; return compute(S, { lite: true, shading: R.shading }); } finally { S = keep; } };
+  const rMax = run(0); let top = rMax.kWp;
+  if (S.install.sanctioned > 0) top = Math.min(top, S.install.sanctioned);
+  if (!(top > 0)) return [];
+  const bill = +S.project.bill || +CHAT.bill || 0, sy = rMax.kWp > 0 ? rMax.energy.SY : 1400;
+  const kBill = bill ? bill / S.cost.tariff * 12 / sy : 0;
+  let plan = kBill && kBill < top * 0.95 ? [[kBill * 0.6, 'Starter', 'Cuts most of the bill for less money'], [kBill, 'Recommended', 'Covers the monthly bill'], [top, 'Maximum', 'Biggest system the roof allows — makes more than the bill uses; the extra is exported (credit depends on the electricity board)']]
+    : [[top * 0.5, 'Starter', 'Lowest investment'], [top * 0.75, 'Recommended', 'Best balance of cost and saving'], [top, 'Maximum', 'Biggest system the roof allows']];
+  const out = [];
+  for (const [t, name, why] of plan) {
+    const T = Math.max(step, Math.round(t / step) * step), r = name === 'Maximum' && !S.install.sanctioned ? rMax : run(Math.round(T * 100) / 100);
+    if (!r.kWp || out.some(o => Math.abs(o.kWp - r.kWp) < step * 1.5)) continue;
+    out.push({ name, why, T: name === 'Maximum' && !S.install.sanctioned ? 0 : Math.round(T * 100) / 100, kWp: r.kWp, n: r.nModules, cost: r.cost, posts: r.space ? r.space.posts : null, status: r.status, units: r.energy.annual, rec: name === 'Recommended' });
+  }
+  if (out.length && !out.some(o => o.rec)) out[Math.floor((out.length - 1) / 2)].rec = true;
+  return out;
+}
+function optionCardsHTML(opts, canUse) {
+  const cur = R ? R.kWp : 0;
+  return `<div class="gbb">${opts.map((o, i) => { const c = o.cost, mo = c ? c.y1 / 12 : 0, now = Math.abs(o.kWp - cur) < 0.01;
+    return `<div class="gbb-card ${o.rec ? 'rec' : ''}">${o.rec ? '<span class="gbb-badge">★ Recommended</span>' : ''}<div class="gbb-name">${esc(o.name === 'Recommended' ? 'Best value' : o.name)}</div>
+      <div class="gbb-kw">${nf(o.kWp, 2)} <small>kW</small></div><div class="muted gbb-why">${esc(o.why)}</div>
+      <dl><dt>Panels</dt><dd>${o.n}</dd>${c ? `<dt>Price after subsidy</dt><dd><b>${inr(c.net)}</b></dd><dt>Saves per month</dt><dd>${inr(mo)}</dd><dt>Pays back in</dt><dd>${c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr'}</dd><dt>Gain over 25 yr</dt><dd>${inrShort(c.net25)}</dd>` : ''}<dt>Units per year</dt><dd>${nf(o.units)}</dd>${o.posts != null ? `<dt>Posts on roof</dt><dd>${o.posts}</dd>` : ''}</dl>
+      ${canUse ? (now ? '<span class="muted gbb-now">✓ Current design</span>' : `<button type="button" class="btn ${o.rec ? 'accent' : ''} sm" data-opt="${i}">Use this option</button>`) : now ? '<span class="muted gbb-now">✓ Shown in the 3D view</span>' : ''}</div>`; }).join('')}</div>`;
+}
+/** On phones the option cards scroll sideways: start on the recommended one. */
+function gbbCenter(root) { const g = $('.gbb', root), r = g && $('.gbb-card.rec', g); if (r && g.scrollWidth > g.clientWidth) g.scrollLeft = r.offsetLeft - (g.clientWidth - r.offsetWidth) / 2; }
+function openOptions() {
+  if (!R || R.layout.fresh) { showToast('Place panels first — then the options can be priced.'); return; }
+  openModal('Options for the customer', '<p class="muted">Working out three sizes…</p>', true);
+  setTimeout(() => {
+    const opts = proposalOptions();
+    if (!opts.length) { $('#modalBody').innerHTML = '<p>No panels fit yet, so there is nothing to compare.</p>'; return; }
+    $('#modalBody').innerHTML = `<p class="muted">Customers decide faster with three clear choices. Each option is a full design: same roof, structure re-checked, price from the Cost & ROI settings.${S.project.bill ? '' : ' Add the customer’s monthly bill for bill-based options:'}</p>
+      ${S.project.bill ? '' : `<div class="toolbar"><label>Monthly bill ₹ <input id="optBill" type="number" inputmode="numeric" style="width:110px" placeholder="e.g. 3000"></label><button class="btn sm" id="optBillGo">Update</button></div>`}
+      ${optionCardsHTML(opts, !viewOnly)}<p class="note">The proposal link shows these options too.</p>`;
+    gbbCenter($('#modalBody'));
+    $$('#modalBody [data-opt]').forEach(b => b.onclick = () => { const o = opts[+b.dataset.opt]; closeModal(); applyField('system.target', o.T); runCompute(); showToast(`Now showing the ${o.name.toLowerCase()} option: ${nf(R.kWp, 2)} kW.`, true); });
+    const go = $('#optBillGo'); if (go) go.onclick = () => { const v = +$('#optBill').value; if (v > 0) { S.project.bill = v; saveSoon(); openOptions(); } };
+  }, 30);
+}
+/** Designer's company details (this browser only). */
+function openProfile(after) {
+  const p = profile();
+  openModal('Your company details', `<p class="muted">Shown on proposals and customer summaries so customers know who to call. Saved only in this browser.</p>
+    ${[['company', 'Company name', 'e.g. Surya Solar Solutions'], ['person', 'Your name', ''], ['phone', 'Phone / WhatsApp', 'e.g. 98765 43210'], ['email', 'Email', ''], ['valid', 'Quote valid for (days)', '15']].map(([k, l, ph]) => `<label class="field-row">${l}<input id="pf_${k}" value="${esc(p[k] || '')}" placeholder="${esc(ph)}" ${k === 'phone' ? 'inputmode="tel"' : k === 'valid' ? 'inputmode="numeric"' : ''}></label>`).join('')}
+    <div class="toolbar" style="justify-content:flex-end;margin-top:10px"><button class="btn accent" id="pfSave">Save</button></div>`);
+  $('#pfSave').onclick = () => { const n = {}; ['company', 'person', 'phone', 'email', 'valid'].forEach(k => n[k] = $('#pf_' + k).value.trim()); try { localStorage.setItem(PROFILE_KEY, JSON.stringify(n)); } catch (e) { /* private mode */ } closeModal(); showToast('Company details saved.'); if (after) after(); };
+}
+/** Copy the designer's details and a quote number into the design so a shared link carries them. */
+function stampProposal() {
+  const p = profile(), P = S.project;
+  P.company = p.company || ''; P.phone = p.phone || ''; P.person = p.person || ''; P.email = p.email || '';
+  if (!P.quote) { const d = new Date(); P.quote = `Q-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(Math.random() * 900 + 100)}`; P.quoteDate = d.toISOString().slice(0, 10); }
+  P.validDays = +p.valid || 15;
+}
+async function sendProposal() {
+  if (!R || R.layout.fresh) { showToast('Place panels first.'); return; }
+  if (!profile().company && !sendProposal.asked) { sendProposal.asked = true; openProfile(sendProposal); return; }
+  stampProposal(); await writeURL();
+  const u = new URL(viewLink()); u.searchParams.set('c', '1'); ['debug', 'v', 'new'].forEach(k => u.searchParams.delete(k)); const link = u.href, P = S.project, c = R.cost;
+  const msg = `${P.client ? 'Namaste ' + P.client + ',' : 'Namaste,'}\nhere is your solar proposal${P.company ? ' from ' + P.company : ''} (${P.quote}).\n☀️ ${nf(R.kWp, 2)} kW · ${R.nModules} panels\n${c ? `💰 About ${inr(c.net)} after subsidy\n📉 Saves about ${inr(c.y1 / 12)} a month, pays back in ${c.payback != null ? nf(c.payback, 1) + ' years' : 'over 25 years'}\n` : ''}See it in 3D, compare options and play a day on your roof:\n${link}`;
+  openModal('Send the proposal', `<p class="muted">The customer gets a clean proposal page: your company, three priced options, the 3D view and the “Sun story”. Nothing editable.</p>
+    <textarea class="copy-box" id="propMsg" style="min-height:170px">${esc(msg)}</textarea>
+    <div class="toolbar" style="margin-top:8px"><a class="btn accent" id="propWa" target="_blank" rel="noopener">🟢 Send on WhatsApp</a><button class="btn" id="propCopy">Copy message</button><button class="btn ghost" id="propProfile">Company details…</button><span class="muted" id="propMsgState"></span></div>
+    <p class="note">The design travels inside the link (${link.length.toLocaleString('en-IN')} characters) — no server or account needed.</p>`);
+  const upd = () => { $('#propWa').href = 'https://wa.me/?text=' + encodeURIComponent($('#propMsg').value); };
+  $('#propMsg').oninput = upd; upd();
+  $('#propCopy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText($('#propMsg').value) : Promise.reject()).then(() => { $('#propMsgState').textContent = 'Copied.'; }).catch(() => { $('#propMsg').select(); $('#propMsgState').textContent = 'Selected — copy it.'; }); };
+  $('#propProfile').onclick = () => openProfile(sendProposal);
+}
+/** Customer view (?m=view&c=1): a clean proposal page on top of the read-only app. */
+function renderProposalPanel() {
+  if (!CUSTOMER_MODE || !R) return;
+  let box = $('#propPanel');
+  if (!box) { box = document.createElement('section'); box.id = 'propPanel'; box.className = 'prop-panel'; $('#kpis').before(box); document.body.classList.add('custmode'); }
+  const P = S.project, c = R.cost, valid = P.quoteDate ? new Date(new Date(P.quoteDate).getTime() + (P.validDays || 15) * 864e5) : null;
+  const opts = proposalOptions(), ph = String(P.phone || '').replace(/[^\d+]/g, ''), wa = ph.replace(/^\+/, '').replace(/^(\d{10})$/, '91$1');
+  box.innerHTML = `<div class="prop-head"><div><div class="prop-co">${esc(P.company || 'Solar proposal')}</div><h2>${esc(P.client ? 'For ' + P.client : P.name)}</h2><div class="muted">${esc(P.site || S.site.city)}${P.quote ? ` · ${esc(P.quote)}` : ''}${valid ? ` · valid till ${valid.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div></div>
+      <button type="button" class="btn accent prop-story" id="propStory">▶ Play a day on your roof</button></div>
+    <div class="prop-big"><div><b>${nf(R.kWp, 2)} kW</b><span>${R.nModules} panels</span></div>${c ? `<div><b>${inr(c.net)}</b><span>after subsidy</span></div><div><b>${inr(c.y1 / 12)}</b><span>saved per month</span></div><div><b>${c.payback != null ? nf(c.payback, 1) + ' yr' : '> 25 yr'}</b><span>pays for itself</span></div>` : ''}<div><b>${nf(R.energy.annual)}</b><span>units a year</span></div></div>
+    ${opts.length > 1 ? `<h3>Choose your size</h3>${optionCardsHTML(opts, false)}` : ''}
+    <div class="prop-inc"><h3>What’s included</h3><ul>${[`${R.nModules} solar panels of ${S.module.Wp} W`, `${IT[S.install.type].frame === 'portal' ? 'Raised steel frame — ' + nf(S.install.clearH, 1) + ' m clear underneath' : 'Galvanised steel mounting structure'}, designed for ${S.site.city} wind (IS 875)`, 'Inverter, cables, earthing and safety devices', 'Net-meter application with the electricity board', 'Installation, testing and handover'].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    ${ph ? `<div class="toolbar prop-cta"><a class="btn accent" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent('Hi, about solar proposal ' + (P.quote || '') + ' — ')}" target="_blank" rel="noopener">🟢 WhatsApp ${esc(P.person || P.company || 'us')}</a><a class="btn" href="tel:${esc(ph)}">📞 Call</a></div>` : ''}`;
+  $('#propStory').onclick = () => startStory();
+  gbbCenter(box);
+}
+/* ---------- Sun story: a day on the customer's roof, then their 25 years ----------
+ * The 3D sun sweeps from sunrise to sunset; live counters show power now, units and rupees so far, and what that
+ * power could run at that moment. The day's total matches the energy model for that month (same numbers as the
+ * Energy tab). The second chapter turns the year-1 numbers into the 25-year story. Nothing in the design changes. */
+const STORY = { on: false, raf: 0, playing: false, h: 5.5, day: 355, keep: null, shape: null, total: 0, chapter: 1 };
+const STORY_DAYS = [[355, '❄️ Winter', '21 Dec'], [80, '🌸 Spring', '21 Mar'], [172, '☀️ Summer', '21 Jun'], [227, '🌧️ Monsoon', '15 Aug']];
+const STORY_SECONDS = 26;   // sunrise → sunset
+/** Relative power through the day (15-minute steps) from the sun's angle on the panels, with air-mass dimming. */
+function storyShape(day) {
+  const tilt = (R.P.tilt || 0) * D2R, az = ((S.system.azimuth ?? 180)) * D2R, out = [];
+  for (let h = 5; h <= 19.5; h += 0.25) {
+    const sp = solarPosition(S.site.lat, S.site.lon, day, h, 'ist');
+    if (sp.alt <= 0.02) { out.push(0); continue; }
+    const cosI = Math.sin(sp.alt) * Math.cos(tilt) + Math.cos(sp.alt) * Math.sin(tilt) * Math.cos(sp.az - az);
+    const am = 1 / Math.sin(sp.alt), beam = Math.pow(0.7, Math.pow(am, 0.678));
+    out.push(Math.max(0, cosI) * beam + 0.12 * Math.sin(sp.alt));
+  }
+  return out;
+}
+function storyDayKwh(day) { const d = new Date(2025, 0, 1); d.setDate(day); const m = d.getMonth(); return R.energy.months[m].kwh / MDAYS[m]; }
+const storyIdx = h => clamp(Math.round((h - 5) / 0.25), 0, STORY.shape.length - 1);
+function storyPower(h) { const s = STORY.shape, sum = s.reduce((a, x) => a + x, 0) * 0.25; return sum > 0 ? STORY.total * s[storyIdx(h)] / sum : 0; }
+function storyEnergyTo(h) { const s = STORY.shape, sum = s.reduce((a, x) => a + x, 0); let e = 0; for (let i = 0; i <= storyIdx(h); i++) e += s[i]; return sum > 0 ? STORY.total * e / sum : 0; }
+/** What this much power could run right now (a typical Indian home or shop). */
+function storyRuns(kw) {
+  if (kw < 0.05) return '🌙 Night — the grid takes over. Your meter has banked today’s extra units.';
+  const ac = Math.floor(kw / 1.5), fans = Math.floor(kw / 0.075), bulbs = Math.floor(kw / 0.01);
+  return `Right now this could run ${ac >= 1 ? `<b>❄️ ${ac} AC${ac > 1 ? 's' : ''}</b>, or ` : ''}<b>🌀 ${fans} fans</b>${ac < 1 ? `, or <b>💡 ${bulbs} LED bulbs</b>` : ''}`;
+}
+function startStory() {
+  if (!R || R.layout.fresh || !R.nModules) { showToast('Place panels first — then play the story.'); return; }
+  if (CHAT.open) closeChat();
+  STORY.on = true; STORY.chapter = 1; STORY.keep = { day: S.view.day, hour: S.view.hour };
+  let ui = $('#storyUI');
+  if (!ui) { ui = document.createElement('div'); ui.id = 'storyUI'; ui.className = 'story-ui'; $('#viewWrap').appendChild(ui); }
+  document.body.classList.add('story'); scrollLock('story', true);
+  setTimeout(() => { resize3D(); setCam('iso'); }, 60);
+  storySetDay(STORY_DAYS[0][0]);
+  storyPlay(true);
+}
+function storySetDay(day) {
+  STORY.day = day; STORY.shape = storyShape(day); STORY.total = storyDayKwh(day);
+  const first = STORY.shape.findIndex(x => x > 0); STORY.h = first > 0 ? 5 + (first - 1) * 0.25 : 5.5; STORY.end = 5 + (STORY.shape.length - 1 - [...STORY.shape].reverse().findIndex(x => x > 0) + 1) * 0.25;
+  storyRender(); storyTick();
+}
+function storyRender() {
+  const ui = $('#storyUI'), P = S.project, who = P.client ? `${P.client}’s roof` : 'your roof';
+  if (STORY.chapter === 2) return storyChapter2();
+  ui.innerHTML = `<div class="st-top"><div><div class="st-kick">A day on ${esc(who)}</div><div class="st-seasons">${STORY_DAYS.map(([d, n, l]) => `<button type="button" class="chip ${d === STORY.day ? 'on' : ''}" data-day="${d}" title="${l}">${n}</button>`).join('')}</div></div><button type="button" class="btn icon st-x" id="stClose" aria-label="Close story">✕</button></div>
+    <div class="st-meters"><div class="st-m"><span>☀️ Power now</span><b id="stP">0</b><small>kW</small></div><div class="st-m"><span>⚡ Units today</span><b id="stE">0</b><small>kWh</small></div><div class="st-m"><span>💰 Saved today</span><b id="stM">₹0</b><small>at ₹${nf(S.cost.tariff, 1)}/unit</small></div></div>
+    <div class="st-runs" id="stRuns"></div>
+    <div class="st-bar"><button type="button" class="btn icon" id="stPlay" aria-label="Play or pause">⏸</button><input type="range" id="stTime" min="5" max="19.5" step="0.05" aria-label="Time of day"><span class="st-clock" id="stClock">—</span><button type="button" class="btn sm" id="stNext">25 years ›</button></div>
+    <svg class="st-curve" id="stCurve" viewBox="0 0 580 60" preserveAspectRatio="none"></svg>`;
+  const s = STORY.shape, mx = Math.max(...s, 1e-6);
+  $('#stCurve').innerHTML = `<path d="M0,60 ${s.map((x, i) => `L${(i / (s.length - 1) * 580).toFixed(1)},${(60 - x / mx * 54).toFixed(1)}`).join(' ')} L580,60 Z" class="st-area"/><line id="stNow" x1="0" x2="0" y1="0" y2="60" class="st-now"/>`;
+  $$('#storyUI [data-day]').forEach(b => b.onclick = () => { storySetDay(+b.dataset.day); storyPlay(true); });
+  $('#stClose').onclick = stopStory;
+  $('#stPlay').onclick = () => storyPlay(!STORY.playing);
+  $('#stNext').onclick = () => { storyPlay(false); STORY.chapter = 2; storyRender(); };
+  $('#stTime').oninput = e => { storyPlay(false); STORY.h = +e.target.value; storyTick(); };
+}
+function storyTick() {
+  if (STORY.chapter !== 1 || !$('#stP')) return;
+  const h = STORY.h, p = storyPower(h), e = storyEnergyTo(h);
+  S.view.day = STORY.day; S.view.hour = h; updateSun();
+  $('#stP').textContent = nf(p, 1); $('#stE').textContent = nf(e, 1); $('#stM').textContent = inr(e * S.cost.tariff);
+  $('#stRuns').innerHTML = storyRuns(p);
+  $('#stTime').value = h; $('#stClock').textContent = hhmm(h);
+  const ln = $('#stNow'), x = ((h - 5) / 14.5 * 580).toFixed(1); if (ln) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); }
+}
+function storyPlay(on) {
+  STORY.playing = on; const b = $('#stPlay'); if (b) b.textContent = on ? '⏸' : '▶';
+  cancelAnimationFrame(STORY.raf); if (!on) return;
+  if (STORY.h >= STORY.end - 0.01) storySetDay(STORY.day);
+  let last = performance.now();
+  const step = now => {
+    if (!STORY.on || !STORY.playing) return;
+    const dt = Math.min(0.5, (now - last) / 1000); last = now;
+    STORY.h = Math.min(STORY.end, STORY.h + dt * (STORY.end - 5) / STORY_SECONDS); storyTick();
+    if (STORY.h >= STORY.end) { storyPlay(false); setTimeout(() => { if (STORY.on && STORY.chapter === 1 && !STORY.playing) { STORY.chapter = 2; storyRender(); } }, 1600); return; }
+    STORY.raf = requestAnimationFrame(step);
+  };
+  STORY.raf = requestAnimationFrame(step);
+}
+/** Chapter 2: the 25 years, counted up. */
+function storyChapter2() {
+  const ui = $('#storyUI'), c = R.cost, E = R.energy, yrs = 25;
+  const units = E.annual * yrs * (1 - 0.0025 * yrs), co2 = units * 0.71 / 1000, trees = co2 * 1000 / 21 / yrs, km = units * 0.71 / 0.12;
+  const flows = c ? c.flows : [], mx = Math.max(1, ...flows.map(f => Math.abs(f.cum)));
+  const pb = c && c.payback != null ? Math.ceil(c.payback) : null;
+  ui.innerHTML = `<div class="st-top"><div><div class="st-kick">Your next 25 years</div><div class="muted st-sub">${nf(R.kWp, 2)} kW on ${esc(S.project.client ? S.project.client + '’s roof' : 'your roof')}</div></div><button type="button" class="btn icon st-x" id="stClose" aria-label="Close story">✕</button></div>
+    <div class="st-cards">
+      ${c ? `<div class="st-card"><span>💰 Money saved</span><b data-to="${c.cum25}" data-inr="1">₹0</b><small>after paying back the ${inrShort(c.net)} cost: ${inrShort(c.net25)} profit</small></div>` : ''}
+      <div class="st-card"><span>⚡ Units made</span><b data-to="${units}">0</b><small>clean electricity</small></div>
+      <div class="st-card"><span>🌳 Like planting</span><b data-to="${trees}">0</b><small>trees growing for 25 years</small></div>
+      <div class="st-card"><span>🚗 Like not driving</span><b data-to="${km}">0</b><small>km in a petrol car</small></div>
+    </div>
+    ${c ? `<div class="st-years" title="Money position each year: below the line you are still paying back, above it is profit">${flows.map((f, i) => `<span class="${f.cum >= 0 ? 'pos' : 'neg'} ${i + 1 === pb ? 'pb' : ''}" style="height:${(Math.abs(f.cum) / mx * 100).toFixed(1)}%"></span>`).join('')}</div>
+      <div class="st-legend muted">${pb ? `Year ${pb}: the panels have paid for themselves. Everything after is profit.` : 'Payback takes longer than 25 years with these prices.'}</div>` : ''}
+    <div class="st-bar"><button type="button" class="btn sm" id="stBack">‹ Replay the day</button><span class="spacer"></span>${CUSTOMER_MODE || viewOnly ? '' : '<button type="button" class="btn sm accent" id="stSend">Send to customer</button>'}</div>`;
+  $('#stClose').onclick = stopStory;
+  $('#stBack').onclick = () => { STORY.chapter = 1; storyRender(); storySetDay(STORY.day); storyPlay(true); };
+  const sb = $('#stSend'); if (sb) sb.onclick = () => { stopStory(); sendProposal(); };
+  const t0 = performance.now(), els = $$('#storyUI [data-to]');
+  const count = now => { if (!STORY.on || STORY.chapter !== 2) return; const k = Math.min(1, (now - t0) / 1800), e = 1 - Math.pow(1 - k, 3);
+    els.forEach(el => { const v = +el.dataset.to * e; el.textContent = el.dataset.inr ? inrShort(v) : nf(v); }); if (k < 1) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+}
+function stopStory() {
+  if (!STORY.on) return;
+  STORY.on = false; storyPlay(false);
+  if (STORY.keep) { S.view.day = STORY.keep.day; S.view.hour = STORY.keep.hour; }
+  const ui = $('#storyUI'); if (ui) ui.remove();
+  document.body.classList.remove('story'); scrollLock('story', false);
+  syncSunUI(); setTimeout(resize3D, 60);
+}
+
+/* ---------- wiring for the bottom bar, view controls, menus and the wizard on new projects ---------- */
+function initExtras() {
+  const nav = $('#bnav');
+  if (nav) {
+    nav.onclick = e => { const b = e.target.closest('[data-nav]'); if (!b) return;
+      ({ design: () => window.scrollTo({ top: 0, behavior: 'smooth' }), inputs: () => openInputs(true), results: () => $('#results').scrollIntoView({ behavior: 'smooth' }),
+         ask: openChat, more: openMore, story: startStory })[b.dataset.nav](); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => { $$('#bnav [data-nav=design]')[0].classList.toggle('on', !en.isIntersecting); $$('#bnav [data-nav=results]')[0].classList.toggle('on', en.isIntersecting); }), { rootMargin: '-45% 0px -45% 0px' }).observe($('#results'));
+  }
+  const vt = $('#vbarToggle'); if (vt) vt.onclick = () => { const o = $('.vbar').classList.toggle('open'); vt.textContent = o ? '✕ Close' : '🎥 Views ▾'; };
+  $$('.vbar .vbtn:not(.vkeep)').forEach(b => b.addEventListener('click', () => { if (!isDesktop()) { $('.vbar').classList.remove('open'); if (vt) vt.textContent = '🎥 Views ▾'; } }));
+  [['#btnStory', startStory], ['#btnStory2', startStory], ['#btnOptions', openOptions], ['#btnProposal', sendProposal], ['#btnProfile', () => openProfile()], ['#btnWizard', openWizard]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop').forEach(m => m.classList.remove('open')); f(); }); });
+  if (NEW_PROJECT && !viewOnly && lsGet('pvsd.wizard') !== 'off') setTimeout(openWizard, 300);
+}
+/* ---------- Tap to edit: tap a table, an object or the roof (3D view or roof plan) and change it right there ---------- */
+const TE = { open: false, kind: null, key: null, i: -1, tab: 'one' };
+const TE_ICON = { tank: '🛢️', mumty: '🚪', lift: '🛗', ac: '❄️', other: '📦', zone: '🚫' };
+
+function teOpen(kind, ref, tab) {
+  if (viewOnly) return;
+  Object.assign(TE, { open: true, kind, key: kind === 'table' ? ref : null, i: kind === 'obst' ? ref : -1, tab: tab || (kind === 'table' && ref ? 'one' : 'all') });
+  if (kind === 'table' && ref) planSel = ref;
+  $('#memberPop').hidden = true; $('#tapHint') && ($('#tapHint').hidden = true); lsSet('pvsd.tapHint', '1');
+  teRender(); teDrawSel(); tePlanRedraw();
+}
+function teClose() { if (!TE.open) return; TE.open = false; $('#tapEd').hidden = true; teDrawSel(); }
+function tePlanRedraw() { const pb = $('#planBox'); if (pb && R) pb.innerHTML = planSVG(R); }
+/** Called after every compute: keep the panel and the 3D highlight in step with the new design. */
+function teRefresh() { if (!TE.open) return; if (TE.kind === 'obst' && !S.install.obstacles[TE.i]) return teClose(); teRender(); teDrawSel(); }
+
+/* --- small builders --- */
+const teM = (v, d = 2) => `${nf(v, d)} m${imperial() ? ` <span class="muted">(${ftin(v)})</span>` : ''}`;
+function teStep(label, k, v, step, min, max, unit = 'm', note = '') {
+  const d = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+  return `<div class="te-row"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><span class="te-step">
+    <button type="button" class="btn icon" data-tstep="${k}" data-d="${-step}" data-min="${min}" data-max="${max}" aria-label="Less" ${v <= min + 1e-9 ? 'disabled' : ''}>−</button>
+    <input type="number" inputmode="decimal" step="${step}" min="${min}" max="${max}" data-tk="${k}" value="${+(+v).toFixed(d)}" aria-label="${esc(label.replace(/<[^>]+>/g, ''))}"><span class="te-u">${unit}</span>
+    <button type="button" class="btn icon" data-tstep="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="More" ${v >= max - 1e-9 ? 'disabled' : ''}>＋</button></span></div>`;
+}
+const teChips = (label, k, cur, opts) => `<div class="te-row col"><span class="te-l">${label}</span><span class="te-chips">${opts.map(([v, t]) => `<button type="button" class="chip ${String(cur) === String(v) ? 'on' : ''}" data-tset="${k}" data-tv="${v}">${t}</button>`).join('')}</span></div>`;
+const teGet = k => k.startsWith('o:') ? S.install.obstacles[TE.i][k.slice(2)] : getPath(S, k);
+
+/* --- the panel --- */
+function teRender() {
+  const box = $('#tapEd'); if (!box || !R) return;
+  let title = '', tabs = '', body = '';
+  if (TE.kind === 'obst') { const o = S.install.obstacles[TE.i]; title = `${TE_ICON[o.type] || '📦'} ${esc(o.name)}`; body = teObstHTML(o); }
+  else if (TE.kind === 'roof') { title = isGround() ? '🟫 The plot' : '🏠 The roof'; body = teRoofHTML(); }
+  else {
+    const u = TE.key && R.layout.allUnits.find(x => x.key === TE.key), ts = TE.key ? R.layout.tables.filter(t => t.key === TE.key) : [];
+    if (TE.tab === 'one' && !u) TE.tab = 'all';
+    title = TE.tab === 'one' ? (ts.length ? `▦ Table ${ts.map(t => 'T' + t.id).join(' + ')}` : '▢ Free spot') : TE.tab === 'all' ? '▦ All tables' : '↔ Spacing';
+    tabs = `<div class="seg te-tabs">${u ? `<button type="button" data-ttab="one" class="${TE.tab === 'one' ? 'on' : ''}">This table</button>` : ''}<button type="button" data-ttab="all" class="${TE.tab === 'all' ? 'on' : ''}">All tables</button><button type="button" data-ttab="gap" class="${TE.tab === 'gap' ? 'on' : ''}">Spacing</button></div>`;
+    body = TE.tab === 'one' ? teOneHTML(u, ts) : TE.tab === 'all' ? teAllHTML() : teGapHTML();
+  }
+  const st = R.status === 'ok' ? '✅ All checks OK' : R.status === 'warn' ? '⚠️ Check warnings' : '❌ Something fails';
+  const warn = !R.nModules && !S.layout.fresh ? `<p class="te-warn">⚠️ No panels fit any more. Undo, or try fewer panels per table, a smaller gap or moving objects.</p>` : '';
+  // keep the scroll position and the focused control when the same view is redrawn after a change
+  const view = [TE.kind, TE.tab, TE.key, TE.i].join('|'), ob = box.querySelector('.te-body');
+  const keepScroll = !box.hidden && ob && box.dataset.view === view ? ob.scrollTop : 0;
+  const ae = document.activeElement, focusSel = ae && box.contains(ae) ? ['tk', 'tstep', 'tset', 'tmove', 'tstepm', 'tsnap', 'ttab'].map(a => ae.dataset[a] !== undefined ? `[data-${a}="${CSS.escape(ae.dataset[a])}"]${a === 'tstep' ? `[data-d="${ae.dataset.d}"]` : a === 'tset' ? `[data-tv="${CSS.escape(ae.dataset.tv)}"]` : ''}` : '').find(Boolean) : '';
+  box.innerHTML = `<div class="te-head"><b>${title}</b><button type="button" class="btn sm" data-tact="close">Done</button></div>${tabs}<div class="te-body">${warn}${body}</div>
+    <div class="te-foot"><span><b>${R.nModules}</b> panels · <b>${nf(R.kWp, 2)}</b> kW · ${R.space ? `${R.space.posts} posts · ` : ''}${st}</span><button type="button" class="btn sm ghost" data-tact="undo" title="Undo the last change">↶ Undo</button></div>`;
+  box.hidden = false; box.dataset.view = view;
+  const nb = box.querySelector('.te-body'); if (nb && keepScroll) nb.scrollTop = keepScroll;
+  if (focusSel && box.dataset.view === view) { const f = box.querySelector(focusSel); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+}
+function teOneHTML(u, ts) {
+  if (!u) return '';
+  const n = ts.reduce((a, t) => a + t.nr * t.nc, 0), [row, col] = u.key.split('-').map(Number);
+  const why = { spare: 'Free spot — not needed for the size you asked for.', removed: 'You removed the panels here.', blocked: esc(u.reason || 'Blocked'), shaded: 'Too much shade here in winter.' }[u.status];
+  let h = `<p class="te-info">Row ${row + 1}, position ${col + 1}${n ? ` · ${n} panels · ${nf(n * S.module.Wp / 1000, 2)} kW` : ''}${ts[0] ? ` · ${ZONE_NAMES[ts[0].zone].toLowerCase()} wind zone${ts[0].ws && ts[0].ws.avg > 0.005 ? ` · ${nf(ts[0].ws.avg * 100, 0)} % winter shade` : ''}` : ''}</p>`;
+  if (u.added && u.status === 'chosen') h += `<p class="te-info">＋ Added by you — kept on top of the size you asked for. “Remove table” takes it away again.</p>`;
+  if (u.status === 'chosen' || u.status === 'removed') h += tableEditorHTML(u.key);
+  else h += `<p class="te-info">${why}</p>${u.status === 'spare' ? `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm accent" data-act="addhere" data-key="${u.key}">＋ Put a table here</button><button type="button" class="btn sm" data-tact="maxfit">Fill all free spots</button></div>` : ''}`;
+  return h + `<p class="te-tip">Same change for every table? Use <a href="#" data-ttab="all">All tables</a>.</p>`;
+}
+function teAllHTML() {
+  const P = R.P, flush = isFlush(), portal = isPortal();
+  let h = teStep('Panels up the slope', 'module.nr', S.module.nr, 1, 1, 8, '', `${P.nr} rows of panels in each table`)
+    + teStep('Panels across', 'module.nc', S.module.nc, 1, 1, 20, '', `table is ${nf(R.layout.td.Wt, 1)} m long`)
+    + teChips('Panel direction', 'module.orient', S.module.orient, [['P', '▯ Portrait'], ['L', '▭ Landscape']]);
+  if (!flush) {
+    h += teChips('Tilt', 'system.tiltMode', S.system.tiltMode, [['auto', `Best for the year (${R.P.tilt}°)`], ['manual', 'Set it']]);
+    if (S.system.tiltMode === 'manual') h += teStep('Tilt angle', 'system.tilt', S.system.tilt, 1, 3, 40, '°');
+    h += portal ? teStep('Free height under panels', 'install.clearH', S.install.clearH, 0.1, 1.8, 6, 'm', 'lowest point of the steel')
+      : teStep('Lowest panel edge above roof', 'install.frontClear', S.install.frontClear, 0.05, 0.1, 2, 'm');
+  }
+  h += teChips('How many panels', 'te:size', S.system.target > 0 ? 'target' : 'max', [['max', 'As many as fit'], ['target', 'A fixed size']]);
+  if (S.system.target > 0) h += teStep('Size', 'system.target', S.system.target, 0.5, 0.5, 2000, 'kW');
+  if (!flush && IT[S.install.type].system !== 'ew') h += teChips('Design for', 'system.objective', S.system.objective, Object.entries(OBJECTIVES).map(([k, o]) => [k, o.short || o.name.split(/[—(]/)[0].trim()]));
+  return teAddHTML() + h;
+}
+
+/* --- add a table: at the best free spot, or show what would make room --- */
+const teKeys = L => new Set(L.tables.map(t => t.key)).size;
+function teAddHTML() {
+  const nT = teKeys(R.layout), add = (S.layout.added || []).length;
+  let h = `<div class="te-row"><span class="te-l">${nT} table${nT === 1 ? '' : 's'}${add ? `<small>${add} added by you</small>` : ''}</span><button type="button" class="btn sm accent" data-tact="addtable">＋ Add a table</button></div>`;
+  const o = TE.addOpts;
+  if (o && o.snap === histSnap()) {
+    if (!o.list.length) h += `<p class="te-warn">⚠️ There is no free spot, and no single change makes room for another table. Try a smaller roof edge gap, or remove a roof object.</p>`;
+    else h += `<p class="te-warn">The ${isGround() ? 'plot' : 'roof'} is full — no free spot for another table. These changes make room (each extra table gets its own frames and posts):</p><div class="te-opts">${o.list.map((f, i) =>
+      `<button type="button" class="btn sm te-opt" data-taddopt="${i}"><b>${esc(f.label)}</b><span>${f.nT} tables · ${nf(f.kWp, 2)} kW${f.posts != null ? ` · ${f.posts} posts` : ''} · ${f.ok ? 'all checks OK' : 'works with warnings'}</span></button>`).join('')}</div>`;
+  }
+  return h;
+}
+function teAddTable() {
+  const L = R.layout, cx = L.bounds ? (L.bounds.xmin + L.bounds.xmax) / 2 : 0;
+  const spare = L.allUnits.filter(u => u.status === 'spare').sort((a, b) => a.row - b.row || Math.abs((a.bb.x0 + a.bb.x1) / 2 - cx) - Math.abs((b.bb.x0 + b.bb.x1) / 2 - cx));
+  if (spare.length) {
+    const k = spare[0].key, [r, c] = k.split('-').map(Number);
+    TE.addOpts = null; TE.key = k; TE.tab = 'one'; planSel = k;
+    editTable('addhere', k); showToast(`Added a table — row ${r + 1}, position ${c + 1}`, true); return;
+  }
+  // roof full: try single changes on a copy of the design and keep those that fit more tables
+  const M = S.module, I = S.install, nT = teKeys(L), C = [];
+  if (M.nr > 1) C.push([`${M.nr - 1} panel row${M.nr - 1 > 1 ? 's' : ''} per table (now ${M.nr})`, { 'module.nr': M.nr - 1 }]);
+  if (M.nr > 2) C.push([`${Math.ceil(M.nr / 2)} panel rows per table (now ${M.nr})`, { 'module.nr': Math.ceil(M.nr / 2) }]);
+  for (let n = M.nc - 1; n >= Math.max(1, M.nc - 4); n--) C.push([`${n} panels across per table (now ${M.nc})`, { 'module.nc': n }]);
+  if (M.nc >= 4) C.push([`${Math.ceil(M.nc / 2)} panels across per table (now ${M.nc})`, { 'module.nc': Math.ceil(M.nc / 2) }]);
+  if (!isFlush()) C.push([`Turn the panels ${M.orient === 'P' ? 'landscape' : 'portrait'}`, { 'module.orient': M.orient === 'P' ? 'L' : 'P' }]);
+  if (I.setback > 0.2) C.push([`Smaller roof edge gap (0.2 m, now ${nf(I.setback, 2)} m)`, { 'install.setback': 0.2 }]);
+  if (I.tableGap > 0.05) C.push([`Smaller gap between tables (0.05 m)`, { 'install.tableGap': 0.05 }]);
+  const list = [], seen = new Set();
+  for (const [label, set] of C) {
+    const v = evalVariant(set); if (!v || v.fail || !v.n) continue;
+    const n2 = teKeys(v.r.layout); if (n2 <= nT) continue;
+    const sig = n2 + '|' + v.r.kWp; if (seen.has(sig)) continue; seen.add(sig);
+    list.push({ label, set, nT: n2, kWp: v.r.kWp, posts: v.posts, ok: v.r.status === 'ok' });
+  }
+  list.sort((a, b) => b.kWp - a.kWp || (a.posts ?? 1e9) - (b.posts ?? 1e9));
+  TE.addOpts = { snap: histSnap(), list: list.slice(0, 4) };
+  teRender();
+}
+const teText = (label, k, v, ph, note = '') => `<div class="te-row col"><span class="te-l">${label}${note ? `<small>${note}</small>` : ''}</span><input class="te-name" data-tk="${k}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" aria-label="${esc(label)}"></div>`;
+const teH = t => `<h4 class="te-h">${t}</h4>`;
+/** Spacing tab: only the settings that change something in this design; the rest get a one-line reason. */
+function teGapHTML() {
+  const L = R.layout, flush = isFlush(), ew = IT[S.install.type].system === 'ew', M = S.module;
+  const minG = flush ? 0.05 : Math.ceil(L.gapShade * 20) / 20, auto = !(S.layout.rowGap > 0);
+  const keys = [...new Set(L.tables.map(t => t.key))], rowsUsed = new Set(L.tables.map(t => t.row)).size;
+  const rowsFit = new Set(L.allUnits.filter(u => u.status !== 'blocked').map(u => u.row)).size;
+  const perRow = Math.max(0, ...[...new Set(L.tables.map(t => t.row))].map(r => new Set(L.tables.filter(t => t.row === r).map(t => t.key)).size));
+  const rowWord = ew ? 'east–west pair' : 'row';
+  let h = '';
+
+  // ---- inside each table (cleaning gaps) — the only gaps a single-table design has ----
+  h += teH('Inside each table');
+  const ceOpts = [[0, 'None'], [2, 'Every 2'], [3, 'Every 3'], [4, 'Every 4'], [-1, 'At chosen spots']];
+  if (!ceOpts.some(o => o[0] === M.cleanEvery)) ceOpts.splice(1, 0, [M.cleanEvery, `Every ${M.cleanEvery}`]);
+  h += teChips(`Cleaning gaps between panels <small>across the table · ${M.nc} panels</small>`, 'module.cleanEvery', M.cleanEvery, ceOpts);
+  if (M.cleanEvery < 0) {
+    const g = parseGapList(M.cleanAt).filter(k => k < M.nc), b = [0, ...g, M.nc];
+    h += teText('Gaps after panel no.', 'module.cleanAt', M.cleanAt, 'e.g. 2, 6', g.length ? `panels per block now: ${b.slice(1).map((k, i) => k - b[i]).join(' | ')}` : `e.g. 2, 6 → 2 | 4 | 2`);
+  }
+  if (M.nr > 1) {
+    const mid = String(Math.floor(M.nr / 2)), cur = parseGapList(M.cleanRowsAt).filter(k => k < M.nr).join(', ');
+    h += teChips(`Walkway between panel rows <small>up the slope · ${M.nr} rows</small>`, 'module.cleanRowsAt', cur, [['', 'None'], [mid, `After row ${mid}`], ...(cur !== '' && cur !== mid ? [[cur, `After row ${cur}`]] : [])]);
+  }
+  const inGaps = L.td.gapsAt.length || L.td.rowGapsAt.length;
+  if (inGaps) {
+    h += teStep('Cleaning gap width', 'module.cleanW', M.cleanW, 0.05, 0.3, 1.5, 'm');
+    if (!flush) {
+      h += teChips('Walk on these gaps', 'module.cleanWalk', !!M.cleanWalk, [[true, 'Yes — grating on the purlins'], [false, 'No — open gap']]);
+      h += M.cleanWalk ? teChips('Grating made of', 'layout.cat.deck', (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', [['gi', `GI (${S.A.walkTypes.gi.kg} kg/m²)`], ['frp', `FRP (${S.A.walkTypes.frp.kg} kg/m²)`]])
+          + `<p class="te-tip">Real walkway: the grating is clamped to the purlins, the purlins are checked for a person standing on it, and it is in the material list.</p>`
+        : `<p class="te-tip">Open gap — nothing to stand on.${isPortal() ? ' On raised panels this is only for reaching in with a brush from below.' : ''}</p>`;
+    }
+  }
+  h += teStep('Gap between panels', 'module.gap', M.gap, 5, 0, 100, 'mm', 'small joint between neighbouring panels');
+
+  // ---- between rows ----
+  h += teH(`Between ${rowWord}s`);
+  if (rowsFit <= 1) h += `<p class="te-tip">Only one ${rowWord} of tables fits on this ${isGround() ? 'plot' : 'roof'}, so the gap and walkways between ${rowWord}s change nothing. Make the tables shorter (All tables → panels up the slope) to fit a second ${rowWord}.</p>`;
+  else {
+    if (rowsUsed <= 1) h += `<p class="te-tip">Your size needs only one ${rowWord} now — these matter once a second ${rowWord} is used.</p>`;
+    h += teChips(`Gap between ${rowWord}s`, 'te:gap', auto ? 'auto' : 'set', [['auto', flush ? 'Tight (0.05 m)' : `Shade-free (${nf(L.gapShade, 2)} m)`], ['set', 'Set it']]);
+    if (!auto) h += teStep(`${ew ? 'Pair' : 'Row'} gap`, 'layout.rowGap', Math.max(S.layout.rowGap, minG), 0.05, minG, 10, 'm', flush ? '' : `not less than ${nf(minG, 2)} m — rows would shade each other in winter`);
+    h += teChips(`Walkway between ${rowWord}s`, 'layout.rowWalk', S.layout.rowWalk, [[0, 'None'], [1, `Every ${rowWord}`], [2, 'Every 2'], [3, 'Every 3']]);
+    if (S.layout.rowWalk > 0 && L.gapWalk <= L.gap + 1e-6) h += `<p class="te-tip">The ${nf(L.gap, 2)} m gap between ${rowWord}s is already wider than the ${nf(S.install.walkway, 2)} m walkway, so the rows don't move. The walkway is still drawn and added to the material list.</p>`;
+  }
+
+  // ---- between tables in a row ----
+  h += teH(`Between tables in a ${rowWord}`);
+  if (perRow <= 1 && keys.length <= rowsUsed) h += `<p class="te-tip">Each ${rowWord} has one table, so the gap and walkways between tables change nothing. Use “Cleaning gaps between panels” above to walk through a table.</p>`;
+  else {
+    h += teStep('Gap between tables', 'install.tableGap', S.install.tableGap, 0.05, 0, 5, 'm');
+    h += teChips('Cross walkway', 'layout.colWalk', S.layout.colWalk, [[0, 'None'], [1, 'Every table'], [2, 'Every 2'], [4, 'Every 4']]);
+    if (S.layout.colWalk > 0 && S.install.walkway <= S.install.tableGap + 1e-6) h += `<p class="te-tip">The table gap (${nf(S.install.tableGap, 2)} m) is already as wide as the walkway, so nothing moves. Make the walkway wider below.</p>`;
+  }
+  // ---- walkways on the roof: along the front / rear, and what every roof-level walkway is made of ----
+  const WT = S.A.walkTypes, wt = S.layout.walkType || 'clear', CW = R.catwalk, strips = L.walkways.length;
+  h += teH(`Walkways on the ${isGround() ? 'ground' : 'roof'}`);
+  if (!ew) {
+    h += teChips('Along the front / back of the panels', 'layout.edgeWalk', S.layout.edgeWalk || 'none', [['none', 'None'], ['front', 'Front'], ['rear', 'Back'], ['both', 'Both']]);
+    const noRoom = (L.notes || []).filter(n => /edge walkway/.test(n));
+    const sideW = n => /front/.test(n) ? 'front' : 'back';
+    if (noRoom.length) h += `<p class="te-warn">⚠️ ${noRoom.map(n => /No room/.test(n) ? `No room for the ${sideW(n)} walkway — the panels reach the ${isGround() ? 'plot' : 'roof'} edge there. Use fewer panels up the slope to make space.` : `The ${sideW(n)} walkway would run into an object on the ${isGround() ? 'plot' : 'roof'}.`).join(' ')}</p>`;
+  }
+  if (strips || wt === 'catwalk') {
+    h += teChips('Walkway made of', 'layout.walkType', wt, [['clear', 'Nothing — kept free'], ['frp', 'FRP grating'], ['gi', 'GI grating'], ['pcc', 'Concrete pavers'], ['catwalk', 'Raised catwalk']]);
+    if (wt === 'clear') h += `<p class="te-tip">Marker only: nothing is built. The strip is kept free of panels and shown on the drawings for the cleaning crew.</p>`;
+    else if (wt === 'catwalk') h += CW && !CW.none ? `<p class="te-tip">Steel platform on posts, deck ${nf(CW.H, 2)} m above the roof, ${CW.nPosts} posts${CW.ladders.length ? `, ${CW.ladders.length} ladder(s)` : ''} — designed, checked and in the material list.</p>`
+      : `<p class="te-warn">⚠️ The raised catwalk has nothing to sit on: it is only built on walkways between rows, cross walkways or front / back walkways.${M.cleanWalk && inGaps ? ' The gratings inside the table are already your walkways.' : ''}</p><button type="button" class="btn sm accent" data-tset="layout.walkType" data-tv="clear">Switch the catwalk off</button>`;
+    else h += `<p class="te-tip">${WT[wt].kg} kg/m², ₹${nf(WT[wt].rate)}/m² laid on rubber pads — in the material list, the cost and the roof load (${nf(L.walkArea, 1)} m²).</p>`;
+    if (isPortal() && wt !== 'catwalk' && strips) h += `<p class="te-tip">These are on the roof, ${nf(L.h0, 1)} m below the panels — good for getting around, but you can't clean the panels from them. Use a raised catwalk${inGaps ? '' : ' or cleaning gaps with grating inside the table'}.</p>`;
+  }
+  if (strips || S.layout.rowWalk > 0 || S.layout.colWalk > 0) h += teStep('Walkway width', 'install.walkway', S.install.walkway, 0.05, 0.3, 2, 'm');
+
+  // ---- edges ----
+  h += teH('Edges');
+  h += teStep(`Space from the ${isGround() ? 'plot' : 'roof'} edge`, 'install.setback', S.install.setback, 0.05, 0, 5, 'm');
+  return h + (rowsUsed > 1 ? `<p class="te-tip">Now: ${rowWord}s ${nf(L.pitch, 2)} m apart (front to front)${L.rowWalk && L.gapWalk > L.gap + 1e-6 ? `, ${nf(L.gapWalk, 2)} m gap at walkways` : ''}.</p>` : '');
+}
+function teObstHTML(o) {
+  const zone = isZone(o), I = S.install, lim = obstLim(o);
+  let h = `<div class="te-row col"><span class="te-l">Name</span><input class="te-name" data-tk="o:name" value="${esc(o.name)}" aria-label="Name"></div>`;
+  h += teStep('Length (west–east)', 'o:w', o.w, 0.1, 0.2, I.roofL, 'm') + teStep('Width (north–south)', 'o:d', o.d, 0.1, 0.2, lim.Wd, 'm');
+  if (!zone) h += teStep('Height', 'o:h', o.h, 0.1, 0.1, 15, 'm');
+  h += `<div class="te-row col"><span class="te-l">Move <small>${nf(o.ex, 2)} m from the west edge · ${nf(o.sn, 2)} m from the ${isFlush() ? 'ridge' : 'north edge'}</small></span>
+    <div class="te-move"><span class="te-pad">
+      <button type="button" class="btn" data-tmove="0,-1" style="grid-area:n" aria-label="Move north">▲<small>N</small></button>
+      <button type="button" class="btn" data-tmove="-1,0" style="grid-area:w" aria-label="Move west">◀<small>W</small></button>
+      <button type="button" class="btn" data-tmove="1,0" style="grid-area:e" aria-label="Move east">▶<small>E</small></button>
+      <button type="button" class="btn" data-tmove="0,1" style="grid-area:s" aria-label="Move south">▼<small>S</small></button></span>
+      <span class="te-snap"><span class="muted">Steps of</span><span class="te-chips">${[[0.1, '10 cm'], [0.25, '25 cm'], [1, '1 m']].map(([v, t]) => `<button type="button" class="chip sm ${TE.stepM === v ? 'on' : ''}" data-tstepm="${v}">${t}</button>`).join('')}</span>
+      <span class="muted">Put it in a corner</span><span class="te-chips">${[['nw', 'NW'], ['ne', 'NE'], ['c', 'Middle'], ['sw', 'SW'], ['se', 'SE']].map(([v, t]) => `<button type="button" class="chip sm" data-tsnap="${v}">${t}</button>`).join('')}</span></span></div></div>`;
+  h += teStep('Free space kept around it', 'o:clr', obstClr(S, o), 0.05, 0, 3, 'm', zone ? '' : 'for shade, cleaning and access');
+  if (isPortal() && !zone) h += teChips('Raised panels over it', 'o:span', o.span === false ? 'no' : 'yes', [['yes', 'Allowed'], ['no', 'Keep it open']])
+    + (o.span !== false && !canSpan(S, o) ? `<p class="te-tip">Too tall to pass over — it needs ${nf((o.h || 0) + 0.3, 1)} m under the panels.</p>` : '');
+  return h + `<div class="te-acts"><button type="button" class="btn sm" data-tact="dup">⧉ Copy</button><button type="button" class="btn sm danger" data-tact="del">🗑 Delete</button></div>`;
+}
+function teRoofHTML() {
+  const g = isGround();
+  let h = teStep(g ? 'Plot length' : 'Roof length', 'install.roofL', S.install.roofL, 0.5, 2, 500, 'm', 'along the rows')
+    + teStep(g ? 'Plot width' : 'Roof width', 'install.roofW', S.install.roofW, 0.5, 2, 500, 'm');
+  if (isFlat()) h += teChips('Wall around the edge (parapet)', 'install.parapetH', S.install.parapetH, [[0, 'None'], [0.6, '0.6 m'], [0.9, '0.9 m'], [1, '1 m'], [1.2, '1.2 m']]);
+  if (!g) h += teStep('Building height', 'site.bldgH', S.site.bldgH, 0.5, 2, 200, 'm', `about ${Math.max(1, Math.round(S.site.bldgH / 3.2))} floor(s)`);
+  if (!isFlush()) h += `<div class="te-row col"><span class="te-l">Add on the ${g ? 'plot' : 'roof'} <small>it appears in the middle — then move it</small></span><span class="te-chips">${OBST_TYPES.map(([v, t]) => `<button type="button" class="chip" data-tadd="${v}">${TE_ICON[v]} ${t.replace(' (no panels)', '')}</button>`).join('')}</span></div>`;
+  return h + `<p class="te-tip"><a href="#" data-tgo="all">Change all tables ›</a> · <a href="#" data-tgo="gap">Spacing ›</a></p>`;
+}
+
+/* --- applying changes --- */
+function obstLim(o) { const I = S.install, Wd = isFlush() ? (I.roofW / 2) / Math.cos(I.roofPitch * D2R) : I.roofW; return { L: I.roofL, Wd }; }
+function obstClamp(o) { const { L, Wd } = obstLim(o); o.w = Math.min(o.w, L); o.d = Math.min(o.d, Wd); o.ex = +Math.max(0, Math.min(L - o.w, o.ex)).toFixed(2); o.sn = +Math.max(0, Math.min(Wd - o.d, o.sn)).toFixed(2); }
+function teSet(k, v) {
+  if (viewOnly) return;
+  if (k.startsWith('o:')) {
+    const o = S.install.obstacles[TE.i], f = k.slice(2); if (!o) return;
+    if (f === 'name') o.name = String(v).slice(0, 60) || o.name;
+    else if (f === 'span') o.span = v !== 'no';
+    else {
+      v = parseFloat(v); if (!isFinite(v)) return;
+      if (f === 'w' || f === 'd') { const c = f === 'w' ? o.ex + o.w / 2 : o.sn + o.d / 2; o[f] = Math.max(0.2, +v.toFixed(2)); if (f === 'w') o.ex = c - o.w / 2; else o.sn = c - o.d / 2; }   // grow about the middle
+      else o[f] = Math.max(0, +v.toFixed(2));
+    }
+    obstClamp(o); renderForm(); scheduleCompute(40); return;
+  }
+  if (k === 'te:size') { if (v === 'max') applyField('system.target', 0); else if (!(S.system.target > 0)) applyField('system.target', Math.max(0.5, Math.round(R.kWp * 2) / 2)); }
+  else if (k === 'te:gap') S.layout.rowGap = v === 'auto' ? 0 : Math.ceil(Math.max(R.layout.gap, R.layout.gapShade) * 20) / 20 + 0.1;
+  else if (k === 'layout.rowGap') { const m = isFlush() ? 0.05 : R.layout.gapShade; S.layout.rowGap = Math.max(+v || 0, m); if (+v < m - 1e-6) showToast(`Rows can't be closer than ${nf(m, 2)} m — they would shade each other in winter.`); }
+  else if (!applyField(k, v)) return;
+  if (S.layout.fresh) S.layout.fresh = false;
+  refreshForm(); scheduleCompute(40);
+}
+function teMove(dx, dz) { const o = S.install.obstacles[TE.i], s = TE.stepM; if (!o) return; o.ex += dx * s; o.sn += dz * s; obstClamp(o); renderForm(); scheduleCompute(40); }
+function teSnap(w) { const o = S.install.obstacles[TE.i], { L, Wd } = obstLim(o); if (!o) return; o.ex = /w/.test(w) ? 0 : /e/.test(w) ? L - o.w : (L - o.w) / 2; o.sn = /n/.test(w) ? 0 : /s/.test(w) ? Wd - o.d : (Wd - o.d) / 2; obstClamp(o); renderForm(); scheduleCompute(40); }
+function teAdd(type) {
+  const d = OBST_DEFAULTS[type], { L, Wd } = obstLim(d), o = { ...d, type, ex: (L - d.w) / 2, sn: (Wd - d.d) / 2 };
+  if (type === 'lift') Object.assign(o, { hatch: true, hatchL: 0.8 });
+  obstClamp(o); S.install.obstacles.push(o); renderForm(); TE.stepM = TE.stepM || 0.25;
+  teOpen('obst', S.install.obstacles.length - 1); scheduleCompute(40);
+}
+
+/* --- 3D highlight of the selected item --- */
+function teDrawSel() {
+  if (!V.ready) return;
+  if (V.selBox) { V.site.remove(V.selBox); V.selBox.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); V.selBox = null; }
+  if (!TE.open || !R || isFlush()) return;
+  const y0 = surfaceY(S); let b = null, y1 = y0;
+  if (TE.kind === 'table' && TE.key && TE.tab === 'one') {
+    const ts = R.layout.tables.filter(t => t.key === TE.key), u = R.layout.allUnits.find(x => x.key === TE.key);
+    const bbs = ts.length ? ts.map(t => t.fp) : u ? [u.bb] : [];
+    if (bbs.length) { b = { x0: Math.min(...bbs.map(q => q.x0)), x1: Math.max(...bbs.map(q => q.x1)), z0: Math.min(...bbs.map(q => q.z0)), z1: Math.max(...bbs.map(q => q.z1)) }; y1 = y0 + R.layout.h0 + R.layout.td.H + 0.12; }
+  } else if (TE.kind === 'obst') { const o = S.install.obstacles[TE.i]; if (o) { b = obstBox(S, o); y1 = y0 + Math.max(0.3, o.h || 0) + 0.06; } }
+  if (!b) return;
+  const w = b.x1 - b.x0 + 0.12, d = b.z1 - b.z0 + 0.12, h = y1 - y0 + 0.04, g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x14b8a6, depthTest: false, transparent: true }));
+  const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.12, depthWrite: false }));
+  line.renderOrder = 999; g.add(fill, line); g.position.set((b.x0 + b.x1) / 2, y0 + h / 2 - 0.02, (b.z0 + b.z1) / 2);
+  V.selBox = g; V.site.add(g);
+}
+
+/* --- wiring --- */
+function initTapEdit() {
+  const box = $('#tapEd'); if (!box) return;
+  TE.stepM = 0.25;
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button, a'); if (!b || b.disabled) return;
+    if (b.tagName === 'A') e.preventDefault();
+    const d = b.dataset;
+    if (d.ttab) { TE.tab = d.ttab; teRender(); teDrawSel(); return; }
+    if (d.tgo) { teOpen('table', null, d.tgo); return; }
+    if (d.tstep) { const cur = +teGet(d.tstep) || 0, st = +d.d; let v = Math.round((cur + st) / Math.abs(st)) * Math.abs(st); v = Math.max(+d.min, Math.min(+d.max, v)); teSet(d.tstep, +v.toFixed(3)); return; }
+    if (d.tset) { const f = fieldDef(d.tset), tv = d.tv; teSet(d.tset, tv === 'true' ? true : tv === 'false' ? false : (f && f.t === 'text') || tv === '' || isNaN(+tv) ? tv : +tv); return; }
+    if (d.tmove) { const [x, z] = d.tmove.split(',').map(Number); teMove(x, z); return; }
+    if (d.tstepm) { TE.stepM = +d.tstepm; teRender(); return; }
+    if (d.tsnap) { teSnap(d.tsnap); return; }
+    if (d.tadd) { teAdd(d.tadd); return; }
+    const a = d.tact;
+    if (a === 'close') teClose();
+    else if (a === 'undo') histGo(-1);
+    else if (a === 'maxfit') teSet('te:size', 'max');
+    else if (a === 'addtable') teAddTable();
+    else if (d.taddopt !== undefined) { const f = TE.addOpts && TE.addOpts.list[+d.taddopt]; if (!f) return; TE.addOpts = null; for (const [k, v] of Object.entries(f.set)) applyField(k, v); if (S.layout.fresh) S.layout.fresh = false; renderForm(); scheduleCompute(20); showToast(`Done: ${f.label} — ${f.nT} tables`, true); }
+    else if (a === 'del') { const o = S.install.obstacles[TE.i]; S.install.obstacles.splice(TE.i, 1); teClose(); renderForm(); scheduleCompute(30); showToast(`Deleted “${o.name}”`, true); }
+    else if (a === 'dup') { const o = S.install.obstacles[TE.i], c = { ...o, name: o.name + ' (copy)', ex: o.ex + o.w + 0.3 }; obstClamp(c); S.install.obstacles.push(c); renderForm(); teOpen('obst', S.install.obstacles.length - 1); scheduleCompute(30); }
+  });
+  box.addEventListener('change', e => { const k = e.target.dataset.tk; if (k) teSet(k, e.target.value); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.tk) { e.preventDefault(); e.target.blur(); } });
+  // one-tap fixes offered inside a recommendation
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-recfix]'); if (!b || viewOnly) return;
+    let set; try { set = JSON.parse(b.dataset.recfix); } catch (_) { return; }
+    for (const [k, v] of Object.entries(set)) applyField(k, v);
+    renderForm(); runCompute(); showToast(`Done: ${b.dataset.reclabel}`, true);
+  });
+  // roof plan: tap an object to edit it (tables are handled by the plan's own listener)
+  document.addEventListener('click', e => {
+    const p = e.target.closest('#planBox .po'); if (p && !viewOnly) teOpen('obst', +p.dataset.oi);
+  });
+  const hint = $('#tapHint');
+  if (hint && !viewOnly && !lsGet('pvsd.tapHint')) { hint.hidden = false; hint.onclick = () => { hint.hidden = true; lsSet('pvsd.tapHint', '1'); }; setTimeout(() => { hint.hidden = true; }, 12000); }
+}
 /* ---------- Reports (print CSS → “Save as PDF”) ---------- */
 const DISCLAIMER = 'Preliminary design estimate. Final design must be verified by a qualified structural engineer as per applicable IS codes and local/DISCOM requirements.';
 const CODES = [
@@ -6100,15 +6941,16 @@ function runCompute() {
   renderKPIs(); renderFixBar(); renderTabs();
   if (!(skipAsmRender && curTab === 'asm')) renderCurrentTab();
   skipAsmRender = false;
-  refreshForm(); renderPres();
+  refreshForm(); renderPres(); renderProposalPanel();
   try { buildScene(R); } catch (e) { console.error('3D build failed', e); }
+  teRefresh();
   saveSoon();
   histRecord();
 }
 const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 const safeName = suffix => (S.project.name || 'pv-design').replace(/[^\w-]+/g, '_') + suffix;
 /** Replace the whole design (import, link, demo, new) and redraw everything. */
-function loadDesign(next) { S = next; planSel = null; renderForm(); syncSunUI(); V.first = true; runCompute(); }
+function loadDesign(next) { S = next; planSel = null; teClose(); renderForm(); syncSunUI(); V.first = true; runCompute(); }
 
 /* Inputs sheet (phone) / side panel (desktop) */
 function openInputs(open) {
@@ -6168,19 +7010,19 @@ function openNewProject() {
 }
 function openMore() {
   if (viewOnly) {
-    const v = [['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['editcopy', 'Edit a copy of this design']];
+    const v = [['story', '▶ Sun story — a day on this roof'], null, ['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['editcopy', 'Edit a copy of this design']];
     openModal('Actions', `<div class="sheet-list">${v.map(i => i ? `<button type="button" data-more="${i[0]}">${i[1]}</button>` : '<hr>').join('')}</div>`);
     $('#modalBody').onclick = e => { const b = e.target.closest('[data-more]'); if (!b) return; closeModal(); $('#modalBody').onclick = null;
-      ({ eng: () => printReport('eng'), cust: () => printReport('cust'), editcopy: () => setViewMode(false) })[b.dataset.more](); };
+      ({ story: startStory, eng: () => printReport('eng'), cust: () => printReport('cust'), editcopy: () => setViewMode(false) })[b.dataset.more](); };
     return;
   }
-  const items = [['newtab', '＋ New project (opens a new tab)'], null, ['undo', 'Undo'], ['redo', 'Redo'], ['chat', '✨ Ask AI'], null, ['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['share', 'Copy share link'], ['paste', 'Open a design link / code'],
+  const items = [['newtab', '＋ New project (opens a new tab)'], ['wizard', '🧭 New project — step by step (this tab)'], null, ['teall', '✎ Change all tables & spacing'], ['teroof', '🏠 Change the roof, add a tank or room'], null, ['story', '▶ Sun story — a day on this roof'], ['options', '⚖️ Options for the customer (3 sizes)'], ['proposal', '🟢 Send proposal on WhatsApp'], ['profile', 'Your company details'], null, ['undo', 'Undo'], ['redo', 'Redo'], ['chat', '✨ Ask AI'], null, ['eng', 'Engineering calculation report'], ['cust', 'Customer summary'], null, ['share', 'Copy share link'], ['paste', 'Open a design link / code'],
     ['export', 'Download design file (JSON)'], ['import', 'Upload design file (JSON)'], null, ['demo', 'Load demo — Jaipur 5 kWp elevated'], ['new', 'Start over in this tab'], ['resetA', 'Reset assumptions to defaults']];
   openModal('Actions', `<div class="sheet-list">${items.map(i => i ? `<button type="button" data-more="${i[0]}">${i[1]}</button>` : '<hr>').join('')}</div>`);
   $('#modalBody').onclick = e => {
     const b = e.target.closest('[data-more]'); if (!b) return;
     const k = b.dataset.more; closeModal(); $('#modalBody').onclick = null;
-    ({ newtab: openNewProject, undo: () => histGo(-1), redo: () => histGo(1), chat: openChat, eng: () => printReport('eng'), cust: () => printReport('cust'), share: openShare, paste: openPasteCode, export: () => $('#btnExport').click(),
+    ({ newtab: openNewProject, wizard: openWizard, teall: () => teOpen('table', null, 'all'), teroof: () => teOpen('roof'), story: startStory, options: openOptions, proposal: sendProposal, profile: () => openProfile(), undo: () => histGo(-1), redo: () => histGo(1), chat: openChat, eng: () => printReport('eng'), cust: () => printReport('cust'), share: openShare, paste: openPasteCode, export: () => $('#btnExport').click(),
        import: () => $('#btnImport').click(), demo: () => $('#btnDemo').click(), new: () => $('#btnNew').click(), resetA: resetAssumptions })[k]();
   };
 }
@@ -6277,15 +7119,19 @@ function setupUI() {
       if (curTab === 'energy' || curTab === 'cost') renderCurrentTab();
     }, 250);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); if (CHAT.open && $('#modal').hidden) closeChat(); $('#memberPop').hidden = true; if (!isDesktop()) openInputs(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (STORY.on) { stopStory(); return; } if (TE.open && $('#modal').hidden) { teClose(); return; } closeModal(); if (CHAT.open && $('#modal').hidden) closeChat(); $('#memberPop').hidden = true; if (!isDesktop()) openInputs(false); } });
 }
 function syncSunUI() { $('#sunDay').value = S.view.day; $('#sunHour').value = S.view.hour; updateSun(); }
 
 /* ---------- Boot ---------- */
 setupUI();
 if (!viewOnly && !NEW_PROJECT) histRestore();
+if (CUSTOMER_MODE) curTab = 'energy';
 runCompute();
 if (viewOnly) setSaveState('view only');
+initExtras(); initTapEdit();
+  [['#btnTE', () => teOpen('table', null, 'all')], ['#btnTERoof', () => teOpen('roof')]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop.open').forEach(m => m.classList.remove('open')); f(); }); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-teopen]'); if (b) teOpen('table', b.dataset.teopen, 'one'); });
 // test hook (only with ?debug in the URL): exposes internals to the console
 if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall };
 if (urlLoadError) messageBox('Design link could not be read', 'The design in this link is damaged or incomplete, so the last design saved in this browser (or the demo) was opened instead.');
