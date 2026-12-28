@@ -251,7 +251,7 @@ body:not(.viewmode) .view-only{display:none!important}
 .status-pill.new{background:#eef3ff;color:var(--accent-ink)}
 .view-badge{font-size:12px;padding:4px 9px;border-radius:99px;background:#eef3ff;color:var(--accent-ink);white-space:nowrap}
 .hist{display:flex;gap:4px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;max-width:min(94vw,680px);display:flex;gap:8px;align-items:center;background:#1f2a37;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:120;width:max-content;max-width:min(94vw,680px);display:flex;gap:8px;align-items:center;background:#1f2a37;color:#fff;padding:8px 8px 8px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
 .toast[hidden]{display:none}
 .toast .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:30px}
 .opt-allow{display:grid;gap:8px;margin:12px 0}.opt-allow label{display:flex;gap:8px;align-items:center}
@@ -555,6 +555,26 @@ body.story .vbar,body.story .sunbar,body.story .bnav,body.story .chat-fab{displa
 /* ---- tap to edit ---- */
 .tap-ed{position:absolute;z-index:70;top:54px;right:10px;width:360px;max-height:calc(100% - 58px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 44px rgba(16,24,40,.28);font-size:13.5px;overflow:hidden;overscroll-behavior:contain}
 .tap-ed[hidden]{display:none}
+.te-grab{display:none}
+body.computing .te-foot>span:first-child{opacity:.55;transition:opacity .15s}
+@media (max-width:899px){
+  /* outside editing, a vertical swipe on the 3D view scrolls the page; sideways turns the view; two fingers zoom */
+  body:not(.te-focus) #viewWrap,body:not(.te-focus) #viewWrap canvas{touch-action:pan-y!important}
+  /* focused editing: 3D on top, panel below, nothing else */
+  html:has(body.te-focus),body.te-focus{overflow:hidden;overscroll-behavior:none}
+  body.te-focus .bnav,body.te-focus .chat-fab,body.te-focus #chat,body.te-focus #fixBar,body.te-focus #sunBar,body.te-focus #tapHint{display:none!important}
+  body.te-focus #viewWrap{position:fixed;left:0;right:0;top:0;height:var(--te-split,42svh);min-height:0;max-height:none;z-index:66;border-radius:0}
+  body.te-focus #viewWrap .vbar{top:6px}
+  body.te-focus .tap-ed{position:fixed;left:0;right:0;bottom:0;top:var(--te-split,42svh);max-height:none;width:auto;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -8px 28px rgba(16,24,40,.22);padding-bottom:env(safe-area-inset-bottom,0px);animation:none}
+  body.te-focus .te-grab{display:flex;justify-content:center;align-items:center;width:100%;height:20px;border:0;background:none;padding:0;cursor:row-resize;touch-action:none;flex:none}
+  body.te-focus .te-grab i{display:block;width:44px;height:5px;border-radius:3px;background:var(--border-2,#cfd6dd)}
+  body.te-focus .te-head{padding-top:0}
+}
+@media (max-width:899px) and (orientation:landscape) and (max-height:520px){
+  body.te-focus #viewWrap{right:auto;width:56vw;height:100svh;bottom:0}
+  body.te-focus .tap-ed{top:0;left:56vw;border-radius:0;box-shadow:-8px 0 24px rgba(16,24,40,.18);border-left:1px solid var(--border)}
+  body.te-focus .te-grab{display:none}
+}
 .te-head,.te-tabs,.te-foot{flex:none!important}
 .te-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px}
 .te-head b{font-size:15px}
@@ -767,7 +787,7 @@ a.btn,a.btn:hover{text-decoration:none}
           <button class="vbtn vkeep vstory" id="btnStory" type="button" title="Play a day on this roof: live power, units and money — then the 25-year story"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Sun story</button>
         </div>
         <div class="vgroup" id="viewToggles">
-          <span class="vseg" role="group" aria-label="Show"><button class="vbtn on" data-tg="structure">Structure</button><button class="vbtn" data-tg="dims">Labels</button><button class="vbtn" data-tg="loads">Wind loads</button><button class="vbtn" data-tg="heat">Utilisation</button></span>
+          <span class="vseg" role="group" aria-label="Show"><button class="vbtn on" data-tg="panels" title="Hide the panels to see the frame on its own">Panels</button><button class="vbtn on" data-tg="structure">Structure</button><button class="vbtn" data-tg="dims">Labels</button><button class="vbtn" data-tg="loads">Wind loads</button><button class="vbtn" data-tg="heat">Utilisation</button></span>
           <button class="vbtn icon" id="btnPng" title="Save a picture (PNG)" aria-label="Save a picture"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
           <button class="vbtn" id="btnFull" title="Full-screen presentation"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg>Present</button>
         </div>
@@ -1173,7 +1193,7 @@ function demoState() {
     site: { city:'Jaipur', lat:26.91, lon:75.79, region:'NW', Vb:47, terrain:2, bldgH:10, k3:1.0, cyclone:false, life:25,
             vOverride:0, vOverrideMode:'Vz', corrosion:'C3', snowOn:false, snow:0, seismicOn:true, zone:'II' },
     install: { type:'rcc_elev', clearH:2.2, frontClear:0.5, roofPitch:15, purlinSpacing:1.2,
-               roofL:12, roofW:9, parapetH:1.0, setback:0.5, walkway:0.6, tableGap:0.3, roofCap:150, sanctioned:5,
+               roofL:12, roofW:9, parapetH:1.0, setback:0.5, overhang:0, walkway:0.6, tableGap:0.3, roofCap:150, sanctioned:5,
                foundation:'pedestal_anch', soil:'stiff_clay', pileD:0.30,
                obstacles:[
                  { name:'Staircase room (mumty)', type:'mumty', ex:0.0, sn:0.0, w:3.0, d:3.6, h:2.8 },
@@ -1239,6 +1259,11 @@ function normaliseState(s) {
   else for (const sec of buildSectionLibrary()) {   // designs saved with an older library: add new sections / roles
     const have = out.A.sections.find(x => x.id === sec.id);
     if (!have) out.A.sections.push(sec); else { for (const r of sec.roles) if (!have.roles.includes(r)) have.roles.push(r); if (have.Zy == null) { have.Zy = sec.Zy; have.Iw = sec.Iw; } }
+  }
+  // a customer link opened for editing: undo what was fixed only to make the customer page fast (see custCode)
+  if (out.project && out.project.frozen && !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('c') === '1')) {
+    const fz = out.project.frozen; Object.assign(out.system, { frameSpacing: fz.frameSpacing ?? 0, postEvery: fz.postEvery ?? 0, legs: fz.legs ?? out.system.legs, sections: fz.sections || out.system.sections });
+    delete out.project.frozen; delete out.project.optSnap;
   }
   if (!IT[out.install.type]) out.install.type = 'rcc_std';
   if (!IT[out.install.type].founds.includes(out.install.foundation)) out.install.foundation = IT[out.install.type].founds[0];
@@ -1431,6 +1456,15 @@ const obstClr = (S, o) => (o.clr != null && o.clr !== '' && isFinite(o.clr)) ? +
 /** An elevated (portal) structure may span over a low physical object unless the item forbids it. */
 /** Clear height under the structure: elevated → clear height; other fixed-tilt frames → low module edge − structure depth. */
 function underClear(S) { const it = IT[S.install.type]; if (it.system !== 'frame') return 0; return it.frame === 'portal' ? S.install.clearH : Math.max(0, lowEdgeH(S) - S.A.stack); }
+/** How far panels may pass the roof edge (install.overhang): only for raised tables on a roof whose low edge clears
+ *  the parapet — the posts stay on the roof (checked after the structure: offRoofSupports). Returns { ov, why }. */
+function roofOverhang(S) {
+  const I = S.install, it = IT[I.type], ov = Math.max(0, +I.overhang || 0);
+  if (!ov || it.system === 'flush' || it.roof === 'ground') return { ov: 0, why: '' };
+  const h0 = lowEdgeH(S), hp = it.roof === 'flat' ? (+I.parapetH || 0) : 0;
+  if (h0 < hp + 0.1) return { ov: 0, why: `Panels can’t pass the roof edge: their low edge (${h0.toFixed(2)} m) is not above the ${hp.toFixed(2)} m parapet — raise the low edge to at least ${(hp + 0.1).toFixed(2)} m.` };
+  return { ov: Math.min(ov, 3), why: '' };
+}
 /** A table may pass over a low physical object (≥ 0.3 m headroom) unless the item forbids it. Posts and braces are
  *  then checked for clashes with the object (structureClashes). */
 const canSpan = (S, o) => !isZone(o) && o.span !== false && (o.h || 0) + 0.3 <= underClear(S);
@@ -1574,9 +1608,9 @@ function computeLayout(S, P, sunW) {
     const rg = rowGeometry(S, td, h0, sunW, true);
     out.offsets = { S:rg.offS, E:rg.offE, W:rg.offW }; out.gapShade = rg.gapShade;
     out.gap = Math.max(rg.gapShade, 0.1, +LY.rowGap || 0); out.gapWalk = Math.max(out.gap, ww);
-    const Tw = 2 * td.D + 0.1;
+    const Tw = 2 * td.D + 0.1, RO = roofOverhang(S); out.overhang = RO.ov; if (RO.why) out.notes.push(RO.why);
     out.pitch = Tw + (rowWalk === 1 ? out.gapWalk : out.gap); out.gcr = (2 * td.Ls) / out.pitch;
-    const b = { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
+    const b = RO.ov ? { xmin:-L/2 - RO.ov, xmax:L/2 + RO.ov, zmin:-W/2 - RO.ov, zmax:W/2 + RO.ov } : { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
     out.bounds = b;
     const rs = fitSeq(b.xmax - b.xmin, Tw, k => (isRowWalk(k) ? out.gapWalk : out.gap)), cs = fitSeq(b.zmax - b.zmin, td.Wt, colGap);
     const xs = b.xmin + (b.xmax - b.xmin - rs.used) / 2, zs = b.zmin + (b.zmax - b.zmin - cs.used) / 2;
@@ -1592,11 +1626,13 @@ function computeLayout(S, P, sunW) {
     out.offsets = { S:rg.offS, E:rg.offE, W:rg.offW }; out.gapShade = rg.gapShade;
     out.gap = Math.max(rg.gapShade, 0.05, +LY.rowGap || 0); out.gapWalk = Math.max(out.gap, ww);
     out.pitch = td.D + (rowWalk === 1 ? out.gapWalk : out.gap); out.gcr = td.Ls / out.pitch;
-    const b = { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
+    const RO = roofOverhang(S); out.overhang = RO.ov; if (RO.why) out.notes.push(RO.why);
+    const b = RO.ov ? { xmin:-L/2 - RO.ov, xmax:L/2 + RO.ov, zmin:-W/2 - RO.ov, zmax:W/2 + RO.ov } : { xmin:-L/2 + Math.max(sb, rg.offW), xmax:L/2 - Math.max(sb, rg.offE), zmin:-W/2 + sb, zmax:W/2 - Math.max(sb, rg.offS) };
     out.bounds = b;
     const rs = fitSeq(b.zmax - b.zmin, td.D, k => (isRowWalk(k) ? out.gapWalk : out.gap)), cs = fitSeq(b.xmax - b.xmin, td.Wt, colGap);
     const x0 = b.xmin + (b.xmax - b.xmin - cs.used) / 2;
-    rowsGeo = rs.starts.map(st => [b.zmax - st - td.D, b.zmax - st]); colsGeo = cs.starts.map(st => [x0 + st, x0 + st + td.Wt]);
+    const zTop = RO.ov ? b.zmax - (b.zmax - b.zmin - rs.used) / 2 : b.zmax;     // overhang: centred, so both edges pass equally
+    rowsGeo = rs.starts.map(st => [zTop - st - td.D, zTop - st]); colsGeo = cs.starts.map(st => [x0 + st, x0 + st + td.Wt]);
     rowsGeo.forEach((r, k) => colsGeo.forEach((c, j) => units.push({ row:k, col:j, parts:[{ face:'S', x0:c[0], x1:c[1], z0:r[0], z1:r[1], Wt:td.Wt }], bb:{ x0:c[0], x1:c[1], z0:r[0], z1:r[1] } })));
   }
   out.slotsTotal = units.length;
@@ -1868,6 +1904,7 @@ function lineEnvelope(ctx, DLn, LLn, Wd, Wu) {
   return { wDown, wUp, govD, govU, wSvc: Math.max(DLn + Wd, Wu - DLn, DLn + LLn) };
 }
 function purlinCheck(ctx, sec, span, zf) {
+  if (ctx.fmCur) span *= ctx.fmCur.gP;    // a frame left out: the purlins span its two bays
   const m = matOf(ctx, sec), t = ctx.trib, b = ctx.beta;
   const DLn = (ctx.qMod * t + sec.kgm * GRAV / 1000) * Math.cos(b);
   const LLn = ctx.LLs * Math.cos(b) ** 2 * t;
@@ -1880,9 +1917,13 @@ function purlinCheck(ctx, sec, span, zf) {
     r.Mwalk = 1.5 * (DLn * span * span / 8 + Pp * span / 4); r.uW = r.Mwalk / r.Md; r.Pp = Pp;
     r.util = Math.max(r.util, r.uW);
   }
+  // purlin cantilever past the end frames (panels passing the roof edge): checked as a span of 2·a (same moment
+  // w·a²/2 and the cantilever deflection limit 2a/limit, as for rafter overhangs)
+  if (ctx.purlCant > 0) { const a = ctx.purlCant, rc = beamChecks(ctx, sec, m, env.wDown, env.wUp, env.wSvc, 2 * a, ctx.A.deflPurlin, 0); r.cant = { a, util: rc.util, Mdn: rc.Mdn, Mup: rc.Mup, Md: rc.Md, MdU: rc.MdU, delta: rc.delta, dAll: rc.dAll }; r.util = Math.max(r.util, rc.util); }
   return { ...r, ...env, DLn, LLn, Wd, Wu, trib: t };
 }
 function rafterCheck(ctx, purl, sec, s, zf) {
+  if (ctx.fmCur) s *= ctx.fmCur.tR;       // load width of the most loaded rafter (frames left out / checked on its own)
   const m = matOf(ctx, sec), b = ctx.beta, Ls = ctx.Ls;
   const qPurl = 2 * ctx.td.nr * purl.kgm * GRAV / 1000 / Ls;
   const wsw = sec.kgm * GRAV / 1000;
@@ -2206,11 +2247,28 @@ function makeCtx(S, P, L, W) {
     Ah: seismicAh(S), pdT: W.pdTg, pdL: W.pdLg, portal: frameIsPortal(S), ew: it.system === 'ew',
     combos: A.combos.filter(cb => !cb.seismic || S.site.seismicOn), found: S.install.foundation };
 }
-function designStructure(S, P, L, W) {
-  const ctx = makeCtx(S, P, L, W);
+function designStructure(S, P, L, W, fmSpec) {
+  const ctx = makeCtx(S, P, L, W); ctx.fmSpec = fmSpec || null;
   customErr = null;
+  ctx.ovReq = endFrameInset(S, L);
   if (ctx.it.system === 'flush') return designFlush(ctx);
   return customOn(S) ? designCustomFrame(ctx) : designFrame(ctx);
+}
+/** Panels passing the roof edge (layout.overhang): how far the end frames must sit in from the table ends so their
+ *  posts and pedestals stay on the roof (0.35 m margin: half a pedestal + a little). Along-row axis: x (E–W tents: z). */
+function endFrameInset(S, L) {
+  if (!L || !(L.overhang > 0)) return 0;
+  const I = S.install, ew = IT[I.type].system === 'ew', h = (ew ? I.roofW : I.roofL) / 2 - 0.35;
+  let req = 0;
+  for (const t of L.tables || []) { const a0 = ew ? t.fp.z0 : t.fp.x0, a1 = ew ? t.fp.z1 : t.fp.x1; req = Math.max(req, a1 - h, -h - a0); }
+  return Math.max(0, req);
+}
+/** End frames: the usual purlin cantilever, or further in when the panels pass the roof edge (purlins then checked
+ *  as cantilevers, ctx.purlCant). */
+function endOverhang(ctx, Wt) {
+  const ov = Math.max(Math.min(ctx.A.purlinOverhang, Wt / 6), Math.min(ctx.ovReq || 0, Wt / 3));
+  ctx.purlCant = ov > ctx.A.purlinOverhang + 1e-6 ? ov : 0;
+  return ov;
 }
 /** Rafter supports: n legs at equal spans a, cantilever c = cantRatio·Ls/(n−1) at each end (n = 2 → 0.15·Ls). */
 function setLegs(ctx, n) { ctx.ns = n; ctx.c = ctx.A.cantRatio * ctx.Ls / (n - 1); ctx.a = (ctx.Ls - 2 * ctx.c) / (n - 1); }
@@ -2223,21 +2281,48 @@ function pedCostEstimate(ctx) {
 }
 /** Frames (rafters) that get posts: every k-th one plus the last; the others sit on girders along the leg lines. */
 function postFrames(nf, k) { const out = []; for (let i = 0; i < nf; i++) if (i % k === 0 || i === nf - 1) out.push(i); return out; }
+/** One table's own frame edits (S.system.tables[key], designed by tableDesigns): frames left out, frames without
+ *  posts, or one frame checked on its own (ctx.fmSpec.one). Returns the frames that get posts and the load factors,
+ *  all in units of the frame spacing s, and keeps them in ctx.fmCur for purlinCheck / rafterCheck / fr2Analyse:
+ *   gP  longest purlin span (a frame left out → the purlins span two bays)
+ *   tR  largest rafter load width (half the bays on both sides)
+ *   kP  largest table length carried by one post frame (half the post bays on both sides; ends add the overhang)
+ *   kG  longest girder span carrying rafters without posts (1 = no girder needed); gMax longest post bay
+ *  Without edits: null (the usual regular layout, unchanged). End frames always stay (they hold the purlin ends). */
+function frameMask(ctx, nf, k, s, ov) {
+  const sp = ctx.fmSpec; ctx.fmCur = null;
+  if (!sp) return null;
+  const inner = a => new Set((a || []).map(Number).filter(i => i > 0 && i < nf - 1));
+  const gone = inner(sp.gone), noPost = inner(sp.noPost);
+  const pres = []; for (let i = 0; i < nf; i++) if (!gone.has(i)) pres.push(i);
+  const pf = postFrames(nf, k).filter(i => !gone.has(i) && !noPost.has(i));
+  for (const i of [0, nf - 1]) if (!pf.includes(i)) pf.push(i);
+  pf.sort((a, b) => a - b);
+  const e = ov / s, width = (arr, i) => { const j = arr.indexOf(i), L = j > 0 ? arr[j] - arr[j - 1] : 2 * e, R = j < arr.length - 1 ? arr[j + 1] - arr[j] : 2 * e; return (L + R) / 2; };
+  let gP = 1, kG = 1, gMax = 1;
+  for (let j = 1; j < pres.length; j++) gP = Math.max(gP, pres[j] - pres[j - 1]);
+  for (let j = 1; j < pf.length; j++) { const a = pf[j - 1], b = pf[j]; gMax = Math.max(gMax, b - a); if (pres.some(i => i > a && i < b)) kG = Math.max(kG, b - a); }
+  let tR, kP;
+  if (sp.one != null && pres.includes(+sp.one)) { tR = width(pres, +sp.one); kP = pf.includes(+sp.one) ? width(pf, +sp.one) : tR; }
+  else { tR = Math.max(1, ...pres.map(i => width(pres, i))); kP = Math.max(1, ...pf.map(i => width(pf, i))); }
+  ctx.fmCur = { gP, tR, kP, kG, gMax };
+  return { pf, nRaf: pres.length, gone: [...gone], noPost: [...noPost], ...ctx.fmCur };
+}
 function designForSpacing(ctx, nf, s, ov, k = 1) {
-  const zf = ctx.zfGov, pf = postFrames(nf, k), npf = pf.length; ctx.nfCur = npf;
-  const kMax = Math.max(1, ...pf.slice(1).map((x, i) => x - pf[i]));      // rafters per girder span (longest span)
+  const fm = frameMask(ctx, nf, k, s, ov), zf = ctx.zfGov, pf = fm ? fm.pf : postFrames(nf, k), npf = pf.length; ctx.nfCur = npf;
+  const kMax = fm ? fm.kG : Math.max(1, ...pf.slice(1).map((x, i) => x - pf[i]));      // rafters per girder span (longest span)
   ctx.kPost = kMax;
   const purl = pickLightest(sectionList(ctx, 'purlin'), sec => purlinCheck(ctx, sec, s, zf));
   const raf = pickLightest(sectionList(ctx, 'rafter'), sec => rafterCheck(ctx, purl.sec, sec, s, zf));
   if (!purl.sec || !raf.sec) return null;
   let gir = null, gx = 0;
   if (kMax > 1) {
-    const Fs = frameForces(ctx, s, purl.sec, raf.sec, 0, zf, 0);
+    const Fs = frameForces(ctx, s * (fm ? fm.tR : 1), purl.sec, raf.sec, 0, zf, 0);
     gir = pickLightest(sectionList(ctx, 'girder'), sec => girderCheck(ctx, Fs, sec, s, kMax));
     if (!gir.sec) return null;
     gx = ((kMax - 1) * raf.sec.kgm * (ctx.Ls + 0.1) + ctx.ns * kMax * s * gir.sec.kgm) * GRAV / 1000;
   }
-  const sP = kMax * s;   // length of table carried by one post frame
+  const sP = (fm ? fm.kP : kMax) * s;   // length of table carried by one post frame
   let colKgm = 6, pedH = ctx.found.startsWith('pedestal') ? ctx.A.pedHmin : 0, F, fnd, col;
   for (let it = 0; it < 2; it++) {
     F = frameForces(ctx, sP, purl.sec, raf.sec, colKgm, zf, pedH, gx);
@@ -2257,14 +2342,14 @@ function designForSpacing(ctx, nf, s, ov, k = 1) {
   const nb = npf >= 3 ? 2 : 1, Lx = Math.hypot(sP, F.hr), xLines = ctx.portal ? 2 : 1;
   // E–W: ridge legs are shared by two back-to-back tables → half a rear leg per table
   const colLen = F.legs.reduce((x, L, i) => x + L.h * (ctx.ew && i === n - 1 ? 0.5 : 1), 0);
-  const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: nf * (Ls + 0.1) * raf.sec.kgm,
+  const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: (fm ? fm.nRaf : nf) * (Ls + 0.1) * raf.sec.kgm,
     column: npf * colLen * col.sec.kgm, brace: (npf * braceLen + xLines * nb * 2 * Lx) * br.sec.kgm };
   if (gir) kg.girder = n * ((nf - 1) * s + 0.1) * gir.sec.kgm;
   const steel = (kg.purlin + kg.rafter + kg.column + kg.brace + (kg.girder || 0)) * (1 + ctx.A.miscPct / 100);
   const legs = ctx.ew ? (n - 0.5) * nf : n * npf;
   const cost = steel * ctx.S.cost.structKg + legs * pedCostEstimate(ctx) + (fnd.ballast ? fnd.ballast.kg * 6 : 0);
   const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util, gir ? gir.util : 0);
-  return { nf, ns: ctx.ns, s, ov, k: kMax, kReq: k, npf, pf, gx, purl, raf, col, br, gir, F, fnd, kg, steel, legs, cost, util };
+  return { nf, ns: ctx.ns, s, ov, k: kMax, kReq: k, npf, pf, fm, gx, purl, raf, col, br, gir, F, fnd, kg, steel, legs, cost, util };
 }
 /** Design objectives: which feasible frame layout to keep. */
 const OBJECTIVES = {
@@ -2277,7 +2362,7 @@ function designFrame(ctx) {
   ctx.trib = ctx.td.along / 2;  // two purlins per module row
   ctx.ewRidge = ctx.ew;
   const obj = OBJECTIVES[sys.objective] ? sys.objective : 'cost';
-  const ov = Math.min(A.purlinOverhang, Wt / 6), span0 = Wt - 2 * ov;
+  const ov = endOverhang(ctx, Wt), span0 = Wt - 2 * ov;
   const fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
   let nfList = [];
   if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
@@ -2314,16 +2399,16 @@ function designFrame(ctx) {
     if (pick) best = { r: pick, feas: true };
   }
   if (!best) return null;
-  const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.npf; ctx.kPost = r.k;
+  const r = best.r; setLegs(ctx, r.ns); ctx.nfCur = r.npf; ctx.kPost = r.k; ctx.fmCur = r.fm ? { gP: r.fm.gP, tR: r.fm.tR, kP: r.fm.kP, kG: r.fm.kG, gMax: r.fm.gMax } : null;
   // per-zone evaluation with the chosen sections (for heat-map, foundations and reporting)
   const zoneRes = {};
   for (const z of ctx.zones) {
     const zf = zoneFactor(A, z);
     const p = purlinCheck(ctx, r.purl.sec, r.s, zf), rf = rafterCheck(ctx, r.purl.sec, r.raf.sec, r.s, zf);
-    const gc = r.gir ? girderCheck(ctx, frameForces(ctx, r.s, r.purl.sec, r.raf.sec, 0, zf, 0), r.gir.sec, r.s, r.k) : null;
-    let F = frameForces(ctx, r.s * r.k, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, r.fnd.pedH, r.gx);
+    const gc = r.gir ? girderCheck(ctx, frameForces(ctx, r.s * (r.fm ? r.fm.tR : 1), r.purl.sec, r.raf.sec, 0, zf, 0), r.gir.sec, r.s, r.k) : null;
+    let F = frameForces(ctx, r.s * (r.fm ? r.fm.kP : r.k), r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, r.fnd.pedH, r.gx);
     const fnd = foundationDesign(ctx, F, zf, z);
-    F = frameForces(ctx, r.s * r.k, r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, fnd.pedH, r.gx);
+    F = frameForces(ctx, r.s * (r.fm ? r.fm.kP : r.k), r.purl.sec, r.raf.sec, r.col.sec.kgm, zf, fnd.pedH, r.gx);
     const cc = columnCheck(ctx, F, r.col.sec, r.raf.sec), bc = braceCheck(ctx, F, r.br.sec, r.npf);
     zoneRes[z] = { zf, purl:p, raf:rf, gir:gc, F, fnd, col:cc, br:bc, util:{ purlin:p.util, rafter:rf.util, girder: gc ? gc.util : 0, column:cc.util, brace:bc.util, found:fnd.util } };
   }
@@ -2334,7 +2419,7 @@ function designFrame(ctx) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   return { system:'frame', portal:ctx.portal, ctx, objective: obj, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec, girder: r.gir ? r.gir.sec : null },
-    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
     maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs, cost:r.cost };
 }
 /** Check rows for purlins (span s) — shared by auto and custom frames. */
@@ -2346,6 +2431,8 @@ function frameRowsPurlin(ctx, P, span, p, ps) {
     `w_up = 1.5·W_u − 0.9·DL = 1.5×${p.Wu.toFixed(3)} − 0.9×${p.DLn.toFixed(3)} = ${p.wUp.toFixed(3)} kN/m\nM = ${p.Mup.toFixed(3)} kNm;  M_d,LT = χ_LT·M_d = ${A.chiLT}×${p.Md.toFixed(3)} = ${p.MdU.toFixed(3)} kNm`);
   if (p.Mwalk) P('Purlin / rail', `Bending — person on in-table walkway (${p.Pp} kN)`, ps, p.Mwalk, p.Md, 'kNm', p.uW,
     `M = 1.5·(DL·s²/8 + P·s/4) = 1.5×(${p.DLn.toFixed(3)}×${r.s.toFixed(2)}²/8 + ${p.Pp}×${r.s.toFixed(2)}/4) = ${p.Mwalk.toFixed(3)} kNm; M_d = ${p.Md.toFixed(3)} kNm`);
+  if (p.cant) P('Purlin / rail', `End cantilever ${p.cant.a.toFixed(2)} m past the end frames (panels pass the roof edge)`, ps, p.cant.util, 1, '—', p.cant.util,
+    `end frames moved in so the posts stay on the roof; checked as a span of 2a = ${(2 * p.cant.a).toFixed(2)} m (M = w·a²/2, deflection ≤ 2a/${A.deflPurlin}): bending down ${(p.cant.Mdn || 0).toFixed(3)} / ${(p.cant.Md || 0).toFixed(3)} kNm, uplift ${(p.cant.Mup || 0).toFixed(3)} / ${(p.cant.MdU || 0).toFixed(3)} kNm`);
   P('Purlin / rail', 'Shear', ps, p.V, p.Vd, 'kN', p.uV, `V = w·L/2 = ${p.V.toFixed(2)} kN;  V_d = A_v·f_y/(√3·γ_m0) = ${ps.Av}×${p.fy}/(1.732×${A.gm0})/1000 = ${p.Vd.toFixed(2)} kN`);
   P('Purlin / rail', `Deflection (L/${A.deflPurlin})`, ps, p.delta, p.dAll, 'mm', p.uD, `δ = 5·w·L⁴/(384·E·I) = 5×${p.wSvc.toFixed(3)}×${(r.s * 1000).toFixed(0)}⁴/(384×${p.E}×${ps.Ix}) = ${p.delta.toFixed(1)} mm ≤ ${p.dAll.toFixed(1)} mm (service DL+WL)`);
 }
@@ -2553,7 +2640,9 @@ function fr2Condense(k, f0s, rel) {
  */
 function fr2Solve(model) {
   const { nodes, els, cases } = model, nn = nodes.length, nd = nn * 3;
-  const K = Array.from({ length: nd }, () => new Float64Array(nd));
+  // plain double arrays, not typed arrays: a browser allocates each typed array's own buffer, which made the many
+  // small solves of a custom-frame design 3× slower than the arithmetic itself
+  const K = Array.from({ length: nd }, () => new Array(nd).fill(0));
   const P = Object.fromEntries(cases.map(c => [c, new Float64Array(nd)]));
   els.forEach((e, n) => { e.idx = n; });
   for (const e of els) {
@@ -2573,49 +2662,65 @@ function fr2Solve(model) {
     fr2Condense(k, f0s, rel);
     e.k = k; e.f0 = Object.fromEntries(cases.map((cs, n) => [cs, f0s[n]]));
     // global stiffness kg = Tᵀ k T, T = blockdiag(R, R), R = [[c, s, 0], [−s, c, 0], [0, 0, 1]]
-    const T = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
+    // block by block (T is block-diagonal): kg_IJ = Rᵀ·k_IJ·R, P −= Rᵀ·f0_I
+    const R = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
     const dof = [e.i * 3, e.i * 3 + 1, e.i * 3 + 2, e.j * 3, e.j * 3 + 1, e.j * 3 + 2];
-    const Tf = (r, col) => (Math.floor(r / 3) === Math.floor(col / 3) ? T[r % 3][col % 3] : 0);
-    const kT = k.map(row => [0, 1, 2, 3, 4, 5].map(j => row.reduce((acc, v, m) => acc + v * Tf(m, j), 0)));
-    for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) {
-      let v = 0; for (let m = 0; m < 6; m++) v += Tf(m, a) * kT[m][b];
-      K[dof[a]][dof[b]] += v;
+    for (let I = 0; I < 2; I++) for (let J = 0; J < 2; J++) {
+      const kR = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (let m = 0; m < 3; m++) for (let b = 0; b < 3; b++) { let v = 0; for (let n = 0; n < 3; n++) v += k[I * 3 + m][J * 3 + n] * R[n][b]; kR[m][b] = v; }
+      for (let a = 0; a < 3; a++) { const Ka = K[dof[I * 3 + a]]; for (let b = 0; b < 3; b++) { let v = 0; for (let m = 0; m < 3; m++) v += R[m][a] * kR[m][b]; Ka[dof[J * 3 + b]] += v; } }
     }
-    for (const cs of cases) { const f0 = e.f0[cs]; for (let a = 0; a < 6; a++) { let v = 0; for (let m = 0; m < 6; m++) v += Tf(m, a) * f0[m]; P[cs][dof[a]] -= v; } }
+    for (const cs of cases) { const f0 = e.f0[cs], Pc = P[cs]; for (let I = 0; I < 2; I++) for (let a = 0; a < 3; a++) { let v = 0; for (let m = 0; m < 3; m++) v += R[m][a] * f0[I * 3 + m]; Pc[dof[I * 3 + a]] -= v; } }
   }
   for (const cs of cases) for (const [n, fx, fy, m] of (model.nodal && model.nodal[cs]) || []) { P[cs][n * 3] += fx; P[cs][n * 3 + 1] += fy; P[cs][n * 3 + 2] += m || 0; }
   // free DOFs; a rotation no member is attached to (all ends released) is simply held
   const fixed = new Uint8Array(nd);
   nodes.forEach((n, i) => (n.fix || []).forEach((f, j) => { if (f) fixed[i * 3 + j] = 1; }));
   for (let i = 0; i < nd; i++) if (i % 3 === 2 && !fixed[i] && Math.abs(K[i][i]) < FR2_TINY) fixed[i] = 1;
-  const free = []; for (let i = 0; i < nd; i++) if (!fixed[i]) free.push(i);
-  const nf = free.length, M = free.map(i => Float64Array.from(free.map(j => K[i][j])));
-  const B = cases.map(cs => Float64Array.from(free.map(i => P[cs][i])));
-  // Gaussian elimination with partial pivoting; a vanishing pivot means a mechanism
+  // unknowns in reverse Cuthill–McKee node order: neighbours get nearby numbers, so the band below stays narrow
+  const adj = nodes.map(() => []); for (const e of els) { adj[e.i].push(e.j); adj[e.j].push(e.i); }
+  const seen = new Uint8Array(nn), ord = [];
+  for (;;) {
+    let st = -1; for (let i = 0; i < nn; i++) if (!seen[i] && (st < 0 || adj[i].length < adj[st].length)) st = i;
+    if (st < 0) break;
+    seen[st] = 1; ord.push(st);
+    for (let h = ord.length - 1; h < ord.length; h++) for (const v of adj[ord[h]].filter(v => !seen[v]).sort((p, q) => adj[p].length - adj[q].length)) { seen[v] = 1; ord.push(v); }
+  }
+  ord.reverse();
+  const free = []; for (const nI of ord) for (let j = 0; j < 3; j++) if (!fixed[nI * 3 + j]) free.push(nI * 3 + j);
+  const nf = free.length, M = free.map(i => { const Ki = K[i]; return free.map(j => Ki[j]); });
+  const B = cases.map(cs => free.map(i => P[cs][i]));
+  // Gaussian elimination with partial pivoting; a vanishing pivot means a mechanism. The matrix is banded (members
+  // join nearby nodes): below the diagonal nothing lies further than bw, and pivoting widens the upper band to 2·bw,
+  // so the work is n·bw² instead of n³ (a 16-post frame along the row: ~20× faster, same result).
+  let bw = 0; for (let r = 0; r < nf; r++) { const Mr = M[r]; for (let j = 0; j < r; j++) if (Mr[j] !== 0) { bw = Math.max(bw, r - j); break; } }
+  const ub = Math.min(nf - 1, 2 * bw);
   const scale = Math.max(1e-12, ...free.map((_, r) => Math.abs(M[r][r])));
   for (let col = 0; col < nf; col++) {
-    let piv = col; for (let r = col + 1; r < nf; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+    const rEnd = Math.min(nf - 1, col + bw), jEnd = Math.min(nf - 1, col + ub);
+    let piv = col; for (let r = col + 1; r <= rEnd; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
     if (Math.abs(M[piv][col]) < 1e-9 * scale) return { ok: false, mech: { node: Math.floor(free[col] / 3), dof: free[col] % 3 } };
     if (piv !== col) { [M[piv], M[col]] = [M[col], M[piv]]; for (const b of B) [b[piv], b[col]] = [b[col], b[piv]]; }
     const inv = 1 / M[col][col];
-    for (let r = col + 1; r < nf; r++) {
+    for (let r = col + 1; r <= rEnd; r++) {
       const f = M[r][col] * inv; if (!f) continue;
       const Mr = M[r], Mc = M[col];
-      for (let j = col; j < nf; j++) Mr[j] -= f * Mc[j];
+      for (let j = col; j <= jEnd; j++) Mr[j] -= f * Mc[j];
       for (const b of B) b[r] -= f * b[col];
     }
   }
   const d = {}, ef = {}, react = {};
   cases.forEach((cs, ci) => {
     const b = B[ci], x = new Float64Array(nf);
-    for (let r = nf - 1; r >= 0; r--) { let v = b[r]; for (let j = r + 1; j < nf; j++) v -= M[r][j] * x[j]; x[r] = v / M[r][r]; }
+    for (let r = nf - 1; r >= 0; r--) { let v = b[r]; const je = Math.min(nf - 1, r + ub); for (let j = r + 1; j <= je; j++) v -= M[r][j] * x[j]; x[r] = v / M[r][r]; }
     const D = new Float64Array(nd); free.forEach((g, n) => { D[g] = x[n]; });
     d[cs] = D;
     // element end forces (local) f = k·u_local + f0
     ef[cs] = els.map(e => {
-      const dof = [e.i * 3, e.i * 3 + 1, e.i * 3 + 2, e.j * 3, e.j * 3 + 1, e.j * 3 + 2], ug = dof.map(g => D[g]);
-      const ul = [e.c * ug[0] + e.s * ug[1], -e.s * ug[0] + e.c * ug[1], ug[2], e.c * ug[3] + e.s * ug[4], -e.s * ug[3] + e.c * ug[4], ug[5]];
-      return e.k.map((row, a) => row.reduce((acc, v, m) => acc + v * ul[m], 0) + e.f0[cs][a]);
+      const i3 = e.i * 3, j3 = e.j * 3, f0 = e.f0[cs], out = new Array(6);
+      const ul = [e.c * D[i3] + e.s * D[i3 + 1], -e.s * D[i3] + e.c * D[i3 + 1], D[i3 + 2], e.c * D[j3] + e.s * D[j3 + 1], -e.s * D[j3] + e.c * D[j3 + 1], D[j3 + 2]];
+      for (let a = 0; a < 6; a++) { const row = e.k[a]; let v = f0[a]; for (let m = 0; m < 6; m++) v += row[m] * ul[m]; out[a] = v; }
+      return out;
     });
     // reactions at supported DOFs = K·D − P (P includes the equivalent member loads)
     react[cs] = nodes.map((n, i) => [0, 1, 2].map(j => { const g = i * 3 + j; if (!fixed[g] || !(n.fix && n.fix[j])) return 0; let v = -P[cs][g]; const Kg = K[g]; for (let m = 0; m < nd; m++) v += Kg[m] * D[m]; return v; }));
@@ -2745,6 +2850,8 @@ function fr2Combos(ctx) {
 const FR2_SERVICE = [{ DL: 1, WDp: 1 }, { DL: 1, WDm: 1 }, { DL: 1, WUp: 1 }, { DL: 1, WUm: 1 }, { DL: 1, LL: 1 }];
 /** Analyse one post frame and collect force envelopes per member group. */
 function fr2Analyse(ctx, tpl, secs, purl, pedH, s, k, zf) {
+  // a table's own frame edits (frameMask): the rafter carries the largest load width, the post frame its share of table length
+  if (ctx.fmCur) { const f = ctx.fmCur; k = f.kG > 1 ? Math.max(1, f.kP / f.tR) : 1; s *= f.tR; }
   const combos = fr2Combos(ctx);
   const mk = fr2BuildFrame(ctx, tpl, secs, purl, pedH, s, zf, []);
   if (mk.err) return { err: mk.err };
@@ -2768,9 +2875,18 @@ function fr2Analyse(ctx, tpl, secs, purl, pedH, s, k, zf) {
   const m = pts.length ? fr2BuildFrame(ctx, tpl, secs, purl, pedH, s, zf, pts) : mk;
   const res = fr2Solve({ nodes: m.nodes, els: m.els, cases: FR2_CASES, nodal: m.nodal });
   if (!res.ok) return { mech: res.mech, m };
-  const env = els => combos.map(c => {
+  // force envelope per combination at 5 points along each member (same points as fr2Internal(…, 5), without allocations)
+  const cf = combos.map(c => Object.entries(c.f).filter(([, g]) => g));
+  const env = els => combos.map((c, ci) => {
     let Nc = 0, Nt = 0, M = 0, V = 0;
-    for (const ei of els) for (const p of fr2Internal(m.els[ei], res, c.f, 5)) { Nc = Math.max(Nc, -p.N); Nt = Math.max(Nt, p.N); M = Math.max(M, Math.abs(p.M)); V = Math.max(V, Math.abs(p.V)); }
+    for (const ei of els) {
+      const e = m.els[ei]; let f0 = 0, f1 = 0, f2 = 0, qa = 0, qp = 0;
+      for (const [cs, g] of cf[ci]) { const ef = res.ef[cs][e.idx]; f0 += g * ef[0]; f1 += g * ef[1]; f2 += g * ef[2]; qa += g * e.qa[cs]; qp += g * e.qp[cs]; }
+      for (let n = 0; n < 5; n++) {
+        const x = e.L * n / 4, N = -f0 - qa * x, Vx = -f1 - qp * x, Mx = -f2 + x * f1 + qp * x * x / 2;
+        if (-N > Nc) Nc = -N; if (N > Nt) Nt = N; if (Math.abs(Mx) > M) M = Math.abs(Mx); if (Math.abs(Vx) > V) V = Math.abs(Vx);
+      }
+    }
     return { combo: c.combo, wind: c.wind, up: c.up, Nc, Nt, M, V };
   });
   const raf = env(m.groups.rafter), legs = m.groups.legs.map(env), braces = m.braceGeo.map(bg => ({ ...bg, env: env([bg.el]) }));
@@ -2878,7 +2994,22 @@ function secZy(sec) { return sec.Zy || (sec.rmin * sec.rmin * sec.A) / (0.7 * (s
 function secIw(sec) { return sec.Iw || sec.rmin * sec.rmin * sec.A; }
 function fr2AlongFlong(ctx, F) { const A = ctx.A, Gt = F.G * ctx.Wt / F.s; return 1.5 * Math.max(A.cfFriction * ctx.pdT * ctx.zfGov * ctx.Ls * ctx.Wt, ctx.Ah * Gt); }
 function fr2Along(ctx, an, secs, s, pf) {
-  const A = ctx.A, g = an.m.legGeo, npf = pf.length, xs = pf.map(i => i * s), Flong = fr2AlongFlong(ctx, an.F);
+  // the unit-load analysis depends only on sections, leg heights/ends and post positions: re-used across the sizing loop
+  const key = [secs.column.name, secs.girder.name, secs.brace.name, s.toFixed(4), pf.join(','), ...an.m.legGeo.map(L => `${L.h.toFixed(3)}${L.base}${L.top}`)].join('|');
+  const memo = ctx.alongMemo || (ctx.alongMemo = new Map()), hit = memo.get(key), Flong = fr2AlongFlong(ctx, an.F);
+  const out = hit || fr2AlongUnit(ctx, an, secs, s, pf);
+  if (!hit) memo.set(key, out);
+  if (out.mech) return out;
+  const lines = out.lines.map(L => ({ ...L })), kSum = lines.reduce((t, L) => t + L.k, 0);
+  for (const L of lines) {
+    const f = Flong * L.k / kSum; L.share = L.k / kSum; L.F = f;
+    L.Mpost = L.post.M * f; L.Npost = L.post.N * f; L.Nknee = L.knee.N * f; L.Mbeam = L.beam.M * f; L.Nbeam = L.beam.N * f;
+    L.Mbase = L.Mb * f; L.Hbase = L.Hb * f; L.sway = L.dTop * f / 1.5 * 1000;      // mm, characteristic
+  }
+  return { Flong, npf: out.npf, bay: out.bay, lines, secs: out.secs };
+}
+function fr2AlongUnit(ctx, an, secs, s, pf) {
+  const A = ctx.A, g = an.m.legGeo, npf = pf.length, xs = pf.map(i => i * s);
   const col = secs.column, gir = secs.girder, br = secs.brace, Ec = matOf(ctx, col).E, Eg = matOf(ctx, gir).E, Eb = matOf(ctx, br).E;
   const bay = npf > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : 9;
   const lines = [];
@@ -2909,13 +3040,7 @@ function fr2Along(ctx, an, secs, s, pf) {
     lines.push({ li, name: g[li].name, h, a, base, dTop, k: 1 / Math.max(dTop, 1e-12), post: envOf(post), knee: envOf(knee), beam: envOf(beam),
       Mb: Math.max(...rb.map(r => Math.abs(r[2]))), Hb: Math.max(...rb.map(r => Math.abs(r[0]))) });
   }
-  const kSum = lines.reduce((t, L) => t + L.k, 0);
-  for (const L of lines) {
-    const f = Flong * L.k / kSum; L.share = L.k / kSum; L.F = f;
-    L.Mpost = L.post.M * f; L.Npost = L.post.N * f; L.Nknee = L.knee.N * f; L.Mbeam = L.beam.M * f; L.Nbeam = L.beam.N * f;
-    L.Mbase = L.Mb * f; L.Hbase = L.Hb * f; L.sway = L.dTop * f / 1.5 * 1000;      // mm, characteristic
-  }
-  return { Flong, npf, bay, lines, secs: { column: col, girder: gir, brace: br } };
+  return { npf, bay, lines, secs: { column: col, girder: gir, brace: br } };
 }
 /** Fold the along-the-row base forces into the foundation adapter (a different wind direction: the larger governs). */
 function fr2AlongFound(an) {
@@ -2938,8 +3063,8 @@ function fr2CheckEave(ctx, an, sec, s, k) {
 }
 /** Size and check a custom frame at one rafter spacing (sections re-picked until the forces settle). */
 function customDesignForSpacing(ctx, tpl, nf, s, ov, k, braced, warm) {
-  const zf = ctx.zfGov, pf = postFrames(nf, k), npf = pf.length; ctx.nfCur = npf;
-  const kMax = Math.max(1, ...pf.slice(1).map((x, i) => x - pf[i])); ctx.kPost = kMax;
+  const fm = frameMask(ctx, nf, k, s, ov), zf = ctx.zfGov, pf = fm ? fm.pf : postFrames(nf, k), npf = pf.length; ctx.nfCur = npf;
+  const kMax = fm ? fm.kG : Math.max(1, ...pf.slice(1).map((x, i) => x - pf[i])); ctx.kPost = kMax;
   const purl = pickLightest(sectionList(ctx, 'purlin'), sec => purlinCheck(ctx, sec, s, zf));
   if (!purl.sec) return null;
   const lists = { rafter: sectionList(ctx, 'rafter'), column: sectionList(ctx, 'column'), brace: sectionList(ctx, 'brace'), girder: sectionList(ctx, 'girder') };
@@ -2969,12 +3094,12 @@ function customDesignForSpacing(ctx, tpl, nf, s, ov, k, braced, warm) {
   const legLen = g.reduce((a, L) => a + L.len, 0), braceLen = an.braces.reduce((a, b) => a + b.L, 0);
   const nb = npf >= 3 ? 2 : 1, hmax = Math.max(...g.map(L => L.h)), Lx = Math.hypot(kMax * s, hmax), xLines = braced ? 1 : 2;
   const longLen = ak ? an.along.lines.reduce((t, L) => t + 2 * (npf - 1) * L.a * Math.SQRT2, 0) : xLines * nb * 2 * Lx;
-  const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: nf * (Ls + 0.1) * secs.rafter.kgm, column: npf * legLen * secs.column.kgm, brace: (npf * braceLen + longLen) * secs.brace.kgm };
+  const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: (fm ? fm.nRaf : nf) * (Ls + 0.1) * secs.rafter.kgm, column: npf * legLen * secs.column.kgm, brace: (npf * braceLen + longLen) * secs.brace.kgm };
   if (gir) kg.girder = n * ((nf - 1) * s + 0.1) * secs.girder.kgm;
   const steel = (kg.purlin + kg.rafter + kg.column + kg.brace + (kg.girder || 0)) * (1 + ctx.A.miscPct / 100);
   const legsN = n * npf, cost = steel * ctx.S.cost.structKg + legsN * pedCostEstimate(ctx) + (fnd.ballast ? fnd.ballast.kg * 6 : 0);
   const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util, gir ? gir.util : 0);
-  return { nf, ns: n, s, ov, k: kMax, kReq: k, npf, pf, purl, raf, col, br, gir, an, fnd, kg, steel, legs: legsN, cost, util, pedH, secs, along: ak };
+  return { nf, ns: n, s, ov, k: kMax, kReq: k, npf, pf, fm, purl, raf, col, br, gir, an, fnd, kg, steel, legs: legsN, cost, util, pedH, secs, along: ak };
 }
 /** Custom frame: try rafter spacings (or the fixed one) and keep the cheapest that passes. */
 function designCustomFrame(ctx) {
@@ -2982,7 +3107,7 @@ function designCustomFrame(ctx) {
   ctx.trib = ctx.td.along / 2;     // two purlins per module row (as designFrame)
   ctx.ewRidge = false;
   const obj = OBJECTIVES[sys.objective] ? sys.objective : 'cost';
-  const ov = Math.min(A.purlinOverhang, Wt / 6), span0 = Wt - 2 * ov, fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
+  const ov = endOverhang(ctx, Wt), span0 = Wt - 2 * ov, fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
   let nfList = [];
   if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
   else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= sMax) nfList.push(nf); }
@@ -3019,7 +3144,7 @@ function designCustomFrame(ctx) {
     return null;
   }
   if (!best) return null;
-  const r = best.r; ctx.nfCur = r.npf; ctx.kPost = r.k; ctx.portal = !braced;
+  const r = best.r; ctx.nfCur = r.npf; ctx.kPost = r.k; ctx.portal = !braced; ctx.fmCur = r.fm ? { gP: r.fm.gP, tR: r.fm.tR, kP: r.fm.kP, kG: r.fm.kG, gMax: r.fm.gMax } : null;
   const zoneRes = {};
   for (const z of ctx.zones) {
     const zf = zoneFactor(A, z), an = fr2Analyse(ctx, tpl, r.secs, r.purl.sec, r.pedH, r.s, r.k, zf);
@@ -3036,7 +3161,7 @@ function designCustomFrame(ctx) {
   const geo = g.an.m.legGeo, us = geo.map(L => L.xb).sort((a, b) => a - b), gap = us.length > 1 ? Math.max(...us.slice(1).map((u, i) => u - us[i])) : 0;
   return { system: 'frame', custom: true, braced, portal: false, fixedBase: tpl.legs.some(L => L.base === 'fix'), ctx, objective: obj,
     sections: { purlin: r.purl.sec, rafter: r.secs.rafter, column: r.secs.column, brace: r.secs.brace, girder: r.k > 1 || r.along ? r.secs.girder : null }, alongKnee: !!r.along,
-    nf: r.nf, ns: r.ns, k: r.k, npf: r.npf, postFrames: r.pf, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
+    nf: r.nf, ns: r.ns, k: r.k, npf: r.npf, postFrames: r.pf, fm: r.fm, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
     trials, zoneRes, zGov: ctx.zGov, found, checks, maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.pedH, legs: r.legs, cost: r.cost,
     frame2d: { legs: geo.map(L => ({ ti: L.ti, s: L.s, rake: L.rake, base: L.base || 'pin', top: L.top || 'pin', h: L.h, len: L.len, name: L.name })),
       util: { legs: g.col.legs.map(l => l.util), braces: Object.fromEntries(g.br.items.filter(i => i.bi != null).map(i => [i.bi, i.u])), rafter: g.raf.util, knees: (g.br.items.find(i => i.along) || {}).u, eave: g.gir ? g.gir.util : 0 },
@@ -3168,7 +3293,7 @@ function optimumTilt(S) {
 
 /* ---------- 3.11 Table member geometry (shared by BOM and 3D) ---------- */
 function tableMembers(R, t) {
-  const st = R.struct, td = R.layout.td, S = R.S, A = S.A, out = { members: [], supports: [], modules: [], walks: [] };
+  const st = (R.structT && R.structT[tableKey(t)] && !R.structT[tableKey(t)].err && R.structT[tableKey(t)]) || R.struct, td = R.layout.td, S = R.S, A = S.A, out = { members: [], supports: [], modules: [], walks: [] };
   if (!st) return out;
   const Wt = vlen(t.u), Ls = vlen(t.v), eu = mul(t.u, 1 / Wt), ev = mul(t.v, 1 / Ls), en = t.n;
   const P = (x, s, off) => add(add(add(t.O, mul(eu, x)), mul(ev, s)), mul(en, off));
@@ -3229,40 +3354,47 @@ function tableMembers(R, t) {
   if (S.module.cleanWalk) for (const [a, b] of rowGaps) for (const s of [a + 0.06, b - 0.06])
     M('purlin', sec.purlin, P(-0.03, s, -hp / 2), P(Wt + 0.03, s, -hp / 2), { up: en, bearer: true });   // walkway bearers
   // legs per rafter: n supports at slope positions c + i·a (same rule as the statics)
-  const cf = st.custom ? st.frame2d : null;
+  const cf = st.custom ? st.frame2d : null, cShape = (st.ctx && st.ctx.S.system.custom) || S.system.custom, own = st.frames || {};
   const n = cf ? cf.legs.length : st.ns || 2, c = n > 1 ? A.cantRatio * Ls / (n - 1) : Ls / 2, aSp = n > 1 ? (Ls - 2 * c) / (n - 1) : 0;
   const f = st.found[t.zone] || st.found[st.zGov], pedH = f ? f.pedH : 0;
   const shared = i => t.sharedRear && i === n - 1;             // E–W ridge leg belongs to the neighbouring table
   const tops = [], bases = [];
   // posts under every k-th rafter (+ the last); girders along each leg line carry the rafters in between
-  const alongK = !!(cf && st.alongKnee), pfs = postFrames(nf, st.k || 1), gird = (pfs.length < nf || alongK) && sec.girder, hg = gird ? sec.girder.h / 1000 : 0;
+  const tE = (S.system.tables || {})[tableKey(t)] || {}, dropAt = k => new Set(((tE.drop || {})[k]) || []);
+  // position rank of each leg (0 = front-most): single legs removed at one frame are named this way
+  const rank = (() => { const nL = cf ? cf.legs.length : st.ns || 2, s0 = cf ? cf.legs.map(L => L.s) : Array.from({ length: nL }, (_, i) => i), o = s0.map((s, i) => ({ s, i })).sort((a, b) => a.s - b.s), r = []; o.forEach((x, k) => { r[x.i] = k; }); return r; })();
+  const gone = new Set(st.fm ? st.fm.gone : []), alongK = !!(cf && st.alongKnee), pfs = st.postFrames && st.nf === nf ? st.postFrames : postFrames(nf, st.k || 1), gird = (pfs.length < nf || alongK) && sec.girder, hg = gird ? sec.girder.h / 1000 : 0;
   const xAt = k => ov + k * (Wt - 2 * ov) / (nf - 1);
   if (gird) for (let i = 0; i < n; i++) if (!shared(i))
     M('girder', sec.girder, P(xAt(0) - 0.05, c + i * aSp, -(hp + hr + hg / 2)), P(xAt(nf - 1) + 0.05, c + i * aSp, -(hp + hr + hg / 2)), { up: en });
   for (let k = 0; k < nf; k++) {
     const x = xAt(k);
-    M('rafter', sec.rafter, P(x, -0.05, -(hp + hr / 2)), P(x, Ls + 0.05, -(hp + hr / 2)), { up: en });
+    if (gone.has(k)) continue;              // frame left out: the purlins span its two bays
+    // a frame with its own sizes (checked for its own share of the load)
+    const ob = own[k], bad = ob && ob.err, fsec = ob && !bad ? ob.sections : sec, fu = bad ? { rafter: 9.99, column: 9.99, brace: 9.99 } : ob && ob.zoneRes[t.zone] ? ob.zoneRes[t.zone].util : ob ? ob.zoneRes[ob.zGov].util : null, U = r => fu ? { util: fu[r] ?? 0 } : {}, drp = dropAt(k);
+    M('rafter', fsec.rafter, P(x, -0.05, -(hp + hr / 2)), P(x, Ls + 0.05, -(hp + hr / 2)), { up: en, fi: k, ...U('rafter') });
     if (!pfs.includes(k)) continue;
     const tp = [], bp = [];
     if (cf) for (const L of cf.legs) { const top = P(x, L.s, -(hp + hr + hg)); tp.push(top); bp.push([top[0] + evh[0] * L.rake, y0 + pedH, top[2] + evh[2] * L.rake]); }
     else for (let i = 0; i < n; i++) { const top = P(x, c + i * aSp, -(hp + hr + hg)); tp.push(top); bp.push([top[0], y0 + pedH, top[2]]); }
+    for (let i = 0; i < n; i++) if (drp.has(rank[i])) { tp[i] = null; bp[i] = null; }   // a single leg removed at this frame
     tops.push(tp); bases.push(bp);
-    for (let i = 0; i < n; i++) if (!shared(i)) M('column', sec.column, bp[i], tp[i], { leg: i === 0 ? 'front' : i === n - 1 ? 'rear' : 'mid', li: i, up: ev, util: cf ? cf.util.legs[i] ?? zu.column : zu.column });
+    for (let i = 0; i < n; i++) if (!shared(i) && tp[i]) M('column', fsec.column, bp[i], tp[i], { leg: i === 0 ? 'front' : i === n - 1 ? 'rear' : 'mid', li: i, rank: rank[i], up: ev, fi: k, util: cf ? cf.util.legs[i] ?? zu.column : zu.column, ...U('column') });
     if (cf) {
       // braces of the custom frame: ends on a leg (fraction of its height) or on the rafter underside
-      const ord = cf.legs.map(L => L.ti), endPt = en => { if (en.raf != null) return P(x, Math.min(Ls, Math.max(0, +en.raf)), -(hp + hr + hg)); const i = ord.indexOf(en.leg); if (i < 0) return null; const t = Math.min(1, Math.max(0, +en.t || 0)); return add(bp[i], mul(sub(tp[i], bp[i]), t)); };
-      for (const br of S.system.custom.braces) { const a = endPt(br.a), b = endPt(br.b), bi = S.system.custom.braces.indexOf(br); if (a && b) M('brace', sec.brace, a, b, { up: [0, 1, 0], bi, util: cf.util.braces[bi] ?? zu.brace }); }
+      const ord = cf.legs.map(L => L.ti), endPt = en => { if (en.raf != null) return P(x, Math.min(Ls, Math.max(0, +en.raf)), -(hp + hr + hg)); const i = ord.indexOf(en.leg); if (i < 0 || !tp[i]) return null; const t = Math.min(1, Math.max(0, +en.t || 0)); return add(bp[i], mul(sub(tp[i], bp[i]), t)); };
+      for (const br of cShape.braces) { const a = endPt(br.a), b = endPt(br.b), bi = cShape.braces.indexOf(br); if (a && b) M('brace', fsec.brace, a, b, { up: [0, 1, 0], bi, fi: k, util: cf.util.braces[bi] ?? zu.brace, ...U('brace') }); }
     } else if (st.portal) {
       // knee braces from each leg toward its neighbours
       const ak = A.knee;
       for (let i = 0; i < n; i++) for (const j of [i - 1, i + 1]) {
-        if (j < 0 || j >= n || shared(i)) continue;
+        if (j < 0 || j >= n || shared(i) || !tp[i] || !tp[j]) continue;
         const dir = norm(sub(tp[j], tp[i])), p1 = [tp[i][0], tp[i][1] - ak, tp[i][2]], p2 = add(tp[i], mul(dir, ak));
-        M('brace', sec.brace, p1, p2, { up: [0, 1, 0] });
+        M('brace', fsec.brace, p1, p2, { up: [0, 1, 0], fi: k, ...U('brace') });
       }
-    } else for (let i = 0; i + 1 < n; i++) M('brace', sec.brace, bp[i + 1], tp[i], { up: [0, 1, 0] });   // one diagonal per bay
+    } else for (let i = 0; i + 1 < n; i++) if (bp[i + 1] && tp[i]) M('brace', fsec.brace, bp[i + 1], tp[i], { up: [0, 1, 0], fi: k, ...U('brace') });   // one diagonal per bay
     for (let i = 0; i < n; i++) {
-      if (shared(i)) continue;
+      if (shared(i) || !bp[i]) continue;
       const leg = f && (f.legs[i] || f.legs[f.legs.length - 1]), b0 = bp[i];
       if (f && (f.type === 'pedestal_dw' || f.type === 'pedestal_anch')) out.supports.push({ kind: 'pedestal', pos: [b0[0], y0, b0[2]], size: [leg.ped.B, leg.ped.h, leg.ped.B], util: zu.found || 0, table: t.id, kg: leg.ped.kg });
       else if (f && f.type === 'ballast') out.supports.push({ kind: 'ballast', pos: [b0[0], y0, b0[2]], size: [0.5, 0.15, 0.4], blocks: f.ballast.perLeg, util: zu.found || 0, table: t.id });
@@ -3277,15 +3409,15 @@ function tableMembers(R, t) {
     // knee braces along the row: from every post to the eave beam on its leg line (pinned, 45°)
     const kn = cf.along || [], U = cf.util.knees;
     for (let bi = 0; bi < npf; bi++) for (let li = 0; li < tops[bi].length; li++) {
-      const t0 = tops[bi][li], b0 = bases[bi][li], a = (kn.find(q => q.li === li) || kn[0] || { a: A.knee }).a, len = Math.hypot(...sub(t0, b0)), p1 = add(t0, mul(sub(b0, t0), a / Math.max(len, a)));
-      for (const nb of [bi - 1, bi + 1]) { if (nb < 0 || nb >= npf) continue; const dir = norm(sub(tops[nb][li], t0)); M('brace', sec.brace, p1, add(t0, mul(dir, a)), { up: [0, 1, 0], xb: true, knee: true, util: U }); }
+      const t0 = tops[bi][li], b0 = bases[bi][li]; if (!t0) continue; const a = (kn.find(q => q.li === li) || kn[0] || { a: A.knee }).a, len = Math.hypot(...sub(t0, b0)), p1 = add(t0, mul(sub(b0, t0), a / Math.max(len, a)));
+      for (const nb of [bi - 1, bi + 1]) { if (nb < 0 || nb >= npf || !tops[nb][li]) continue; const dir = norm(sub(tops[nb][li], t0)); M('brace', sec.brace, p1, add(t0, mul(dir, a)), { up: [0, 1, 0], xb: true, knee: true, util: U }); }
     }
   } else if (npf >= 2) {
     const bays = npf >= 3 ? [0, npf - 2] : [0];
     const lines = st.custom ? (st.braced ? [n - 1] : [...new Set([0, n - 1])]) : st.portal ? [0, n - 1] : [n - 1];
     for (const bi of bays) for (const li of lines) {
       if (shared(li)) continue;
-      const b1 = bases[bi][li], b2 = bases[bi + 1][li], t1 = tops[bi][li], t2 = tops[bi + 1][li];
+      const b1 = bases[bi][li], b2 = bases[bi + 1][li], t1 = tops[bi][li], t2 = tops[bi + 1][li]; if (!b1 || !b2) continue;
       const lift = (p, d) => [p[0], p[1] - d, p[2]];
       M('brace', sec.brace, b1, lift(t2, 0.05), { up: [0, 1, 0], xb: true });
       M('brace', sec.brace, b2, lift(t1, 0.05), { up: [0, 1, 0], xb: true });
@@ -3447,7 +3579,19 @@ function costCalc(S, R) {
 }
 
 /* ---------- 3.14 Master compute: S → R ---------- */
+/** The calculation reads S.A (factors, section library…) millions of times. After edits, link loading and added
+ *  fields its objects end up with mixed shapes, which makes every read slow in the browser (a full redesign of a
+ *  custom frame took 2 s instead of 0.4 s). So the calculation always runs on a fresh copy, re-made only when the
+ *  assumptions change. */
+const fastAMemo = new WeakMap();
+function fastAssumptions(S) {
+  const A = S.A; if (!A || typeof A !== 'object') return;
+  const m = fastAMemo.get(A), js = JSON.stringify(A);
+  if (m && m === js) return;
+  const B = JSON.parse(js); fastAMemo.set(B, js); S.A = B;
+}
 function compute(S, opts = {}) {
+  fastAssumptions(S);
   const A = S.A, it = IT[S.install.type], I = S.install;
   const R = { S, it, warnings: [], lite: !!opts.lite };
   const sunW = winterSunSamples(S);
@@ -3464,6 +3608,7 @@ function compute(S, opts = {}) {
   R.cp = cpValues(S, L.tilt);
   R.nModules = L.nModules; R.kWp = L.nModules * S.module.Wp / 1000;
   R.struct = L.tables.length ? designStructure(S, R.P, L, R.wind) : null;
+  tableDesigns(S, R);
   R.catwalk = L.tables.length ? designCatwalk(S, R) : null;
   if (R.struct && R.catwalk && R.catwalk.checks.length) { R.struct.checks = R.struct.checks.concat(R.catwalk.checks); R.struct.maxUtil = Math.max(R.struct.maxUtil, R.catwalk.maxUtil); }
   R.shading = opts.lite ? (opts.shading || { monthly: new Array(12).fill(0), perTable: [] }) : annualShading(S, L);
@@ -3479,6 +3624,7 @@ function compute(S, opts = {}) {
   R.loads = { modKg, structKg, foundKg: found, walkKg: R.bom.walkKg || 0, totalKg: modKg + structKg + found + (R.bom.walkKg || 0), perM2: L.footprint > 0 ? (modKg + structKg + found) / L.footprint : 0, kgPerKWp: R.kWp ? structKg / R.kWp : 0 };
   R.maxUtil = R.struct ? R.struct.maxUtil : 0;
   R.clashes = structureClashes(S, R);
+  R.offRoof = offRoofSupports(S, R);
   if (!L.fresh) validate(S, R);
   // Overall status: checks > 100 % or blocking warnings → fail; other warnings → warn. Checks at 90–100 % are
   // expected for auto-sized (lightest passing) members and are shown as "Marginal" per check, not overall.
@@ -3486,6 +3632,85 @@ function compute(S, opts = {}) {
   if (!opts.lite) R.recs = buildRecs(S, R);
   return R;
 }
+/* ---------- Tables with their own frames ---------- */
+/** S.system.tables[key] — one table's own frame edits: gone (frames left out: purlins span two bays), noPost (frames
+ *  without posts: girders carry their rafters), secs {frame: {rafter, column, brace}} (one frame's own sizes) and
+ *  custom (its own frame shape, or the auto frame while the others are custom). */
+const tableKey = t => String(t.id);
+function tableOwn(S, t) {
+  const e = S.system.tables && S.system.tables[tableKey(t)];
+  return e && ((e.gone && e.gone.length) || (e.noPost && e.noPost.length) || e.custom || (e.secs && Object.keys(e.secs).length) || (e.drop && Object.keys(e.drop).length)) ? e : null;
+}
+/** A frame shape without some of its legs (ranks: 0 = front-most … by position up the rafter); braces on them go too. */
+function dropLegs(tpl, ranks) {
+  const ord = tpl.legs.map((L, i) => ({ s: +L.s, i })).sort((a, b) => a.s - b.s).map(x => x.i), rm = new Set(ranks.map(r => ord[r]).filter(i => i != null)), map = [];
+  let j = 0; tpl.legs.forEach((L, i) => { map[i] = rm.has(i) ? -1 : j++; });
+  const f = e => e && e.leg != null ? { ...e, leg: map[e.leg] } : e;
+  return { ...tpl, on: true, legs: tpl.legs.filter((L, i) => !rm.has(i)).map(L => ({ ...L })), braces: (tpl.braces || []).filter(b => ![b.a, b.b].some(e => e && e.leg != null && rm.has(e.leg))).map(b => ({ a: f(b.a), b: f(b.b) })) };
+}
+/** Design every edited table again — same frame spacing, posts rule and governing wind zone as the others, so only
+ *  the edits change it — and check frames with their own sizes for that frame's share of the load. A one-table
+ *  design (or one where every table is edited the same way) then reports that table as the structure. */
+function tableDesigns(S, R) {
+  const base = R.struct, L = R.layout; R.structT = {}; R.structF = {}; R.tfNotes = [];
+  if (!base || base.system !== 'frame' || !S.system.tables || !Object.keys(S.system.tables).length) return;
+  const ce = customErr, multi = L.tables.length > 1, rows = [], done = new Map();
+  let plain = 0;
+  for (const t of L.tables) {
+    const e = tableOwn(S, t), key = tableKey(t); if (!e) { plain++; continue; }
+    const sig = JSON.stringify(e), label = multi ? `Table ${t.id} · ` : '';
+    let st = done.get(sig);
+    if (!st) {
+      const sys = { ...S.system, frameSpacing: base.s, postEvery: base.k || 1 };
+      if (e.custom) { sys.custom = e.custom; if (!e.custom.on) sys.legs = S.system.legs; } else if (!base.custom) sys.legs = base.ns;
+      const S2 = { ...S, system: sys }, fm = { gone: e.gone, noPost: e.noPost };
+      st = designStructure(S2, R.P, L, R.wind, fm) || { err: customErr ? customErr.msg : 'This table’s frame can’t be designed.' };
+      st.S2 = S2; st.fmSpec = fm; st.frames = {};
+      // single frames: own sizes and/or legs removed — each checked on its own, for that frame's share of the load.
+      // A frame that can't stand is kept (the designer's call) and reported as failing.
+      const fis = new Set([...Object.keys(e.secs || {}), ...Object.keys(e.drop || {}).filter(f => (e.drop[f] || []).length)]);
+      if (!st.err) for (const fi of fis) {
+        const sc = (e.secs || {})[fi] || {}, dr = (e.drop || {})[fi] || [], secs = { ...(sys.sections || {}) };
+        for (const r of ['purlin', 'rafter', 'column', 'brace', 'girder']) if (st.sections[r]) secs[r] = st.sections[r].id;
+        for (const [r, id] of Object.entries(sc)) if (id && id !== 'auto') secs[r] = id;
+        const sys3 = { ...sys, sections: secs };
+        let sub = null;
+        if (dr.length) {
+          let shp = null; try { shp = customFromAuto({ S: st.ctx.S, struct: st }); } catch (x) { shp = null; }
+          shp = shp && dropLegs(shp, dr);
+          if (!shp || !shp.legs.length) sub = { err: 'No legs are left under this frame, so nothing holds it up.' };
+          else { sys3.custom = { ...shp, along: (sys.custom && sys.custom.on && sys.custom.along) || 'x' }; customErr = null; }
+        }
+        if (!sub) sub = designStructure({ ...S2, system: sys3 }, R.P, L, R.wind, { ...fm, one: +fi }) || { err: (customErr && customErr.msg) || 'This frame can’t be designed.' };
+        sub.dropped = dr; sub.ownSecs = Object.keys(sc).length > 0; st.frames[fi] = sub;
+      }
+      done.set(sig, st); st.tables = [];
+    }
+    st.tables.push(t.id); R.structT[key] = st;
+    if (st.err) { rows.push({ grp: label + 'Frame', item: st.err, sec: '', demand: 0, cap: 0, unit: '', util: 9.99, formula: st.err }); continue; }
+  }
+  customErr = ce;
+  // check rows: each distinct edited design once (named by its tables), and each frame with its own sizes
+  for (const st of done.values()) {
+    if (st.err) continue;
+    const label = multi ? `Table${st.tables.length > 1 ? 's' : ''} ${st.tables.join(', ')} · ` : '';
+    rows.push(...st.checks.map(c => ({ ...c, grp: label + c.grp })));
+    for (const [fi, sub] of Object.entries(st.frames)) {
+      const what = [sub.dropped && sub.dropped.length ? `${sub.dropped.length > 1 ? sub.dropped.length + ' legs' : 'a leg'} removed` : '', sub.ownSecs ? 'own sizes' : ''].filter(Boolean).join(', ');
+      if (sub.dropped && sub.dropped.length && st.sections.girder) R.tfNotes.push(`${label}frame ${+fi + 1}: the ${st.alongKnee ? 'eave beam and knee braces' : 'girder'} along the leg line of the removed leg lose a support there — that is not checked. Put the leg back, or have an engineer check that beam.`);
+      if (sub.dropped && sub.dropped.length && (+fi === 0 || +fi === st.nf - 1)) R.tfNotes.push(`${label}frame ${+fi + 1} is an end frame: the X-bracing along the row in the end bay may lose its post — not checked.`);
+      if (sub.err) { rows.push({ grp: `${label}Frame ${+fi + 1} (${what})`, item: 'Stability of the frame', sec: '', demand: 0, cap: 0, unit: '', util: 9.99, formula: sub.err }); continue; }
+      const posted = (sub.postFrames || []).includes(+fi);
+      rows.push(...sub.checks.filter(c => posted ? !/^(Purlin|Girder|Eave)/i.test(c.grp) && !/along the row|X-brac|longitudinal/i.test(c.item + c.grp) : /^Rafter/i.test(c.grp))
+        .map(c => ({ ...c, grp: `${label}Frame ${+fi + 1} (${what}) · ${c.grp}` })));
+    }
+  }
+  const one = !plain && done.size === 1 ? [...done.values()][0] : null;
+  if (one && !one.err) { one.base = base; one.checks = rows; one.maxUtil = Math.max(...rows.map(c => c.util)); R.struct = one; return; }
+  base.checks = (plain ? base.checks : []).concat(rows);
+  base.maxUtil = Math.max(0, ...base.checks.map(c => c.util));
+}
+
 /** How much of the floor under the array stays usable: posts on the roof, their footprint, the largest clear bay
  * between posts and the headroom under the lowest beam. */
 function spaceMetrics(S, R) {
@@ -3498,6 +3723,22 @@ function spaceMetrics(S, R) {
   const posts = R.bom.posts || 0, foot = R.bom.postFootprint || 0, area = L.footprint || 1;
   return { posts, perTable: st.legs, foot, freePct: Math.max(0, 1 - foot / area) * 100, per100: posts / area * 100,
     bayEW, bayNS, bayArea: bayEW * bayNS, headroom, diagonals: !st.portal, k: st.k || 1, ns: st.ns };
+}
+/** With panels passing the roof edge, every post base / pedestal must still stand on the roof (inside the parapet). */
+function offRoofSupports(S, R) {
+  const L = R.layout, I = S.install, out = [];
+  if (!(L.overhang > 0) || !R.struct || R.struct.system !== 'frame') return out;
+  const hx = I.roofL / 2, hz = I.roofW / 2;
+  for (const t of L.tables) {
+    const g = tableMembers(R, t);
+    for (const sp of g.supports) {
+      if (sp.kind === 'plate') continue;
+      const hw = (sp.size ? sp.size[0] : 0.3) / 2, e = Math.max(Math.abs(sp.pos[0]) + hw - hx, Math.abs(sp.pos[2]) + hw - hz);
+      if (e > 0.005) out.push({ table: t.id, kind: sp.kind, e });
+    }
+    for (const m of g.members) if (m.role === 'column') { const p = m.a[1] < m.b[1] ? m.a : m.b, e = Math.max(Math.abs(p[0]) + 0.05 - hx, Math.abs(p[2]) + 0.05 - hz); if (e > 0.005) out.push({ table: t.id, kind: 'post', e }); }
+  }
+  return out;
 }
 /** Posts, braces and pedestals of tables that pass over a low object must not run into it. */
 function structureClashes(S, R) {
@@ -3524,6 +3765,7 @@ function structureClashes(S, R) {
 function validate(S, R) {
   const W = R.warnings, I = S.install, it = R.it, L = R.layout;
   const w = (level, msg) => W.push({ level, msg });
+  for (const n of R.tfNotes || []) w('warn', n);
   if (it.system !== 'flush' && R.P.tilt > 40) w('warn', `Tilt ${R.P.tilt}° > 40°: very high wind load and row spacing; not recommended in India.`);
   if (it.system !== 'flush' && R.P.tilt < 5 && it.system !== 'ew') w('warn', `Tilt ${R.P.tilt}° < 5°: poor self-cleaning, dust and water will collect on modules.`);
   if (!L.tables.length) w('fail', 'No space for a single table with the current roof size, setbacks, obstructions and table configuration. Reduce table size (rows × columns), setback or walkway.');
@@ -3539,6 +3781,11 @@ function validate(S, R) {
   if (R.clashes && R.clashes.length) {
     const by = {}; for (const c of R.clashes) (by[c.obst] = by[c.obst] || new Set()).add(c.what);
     for (const [o, set] of Object.entries(by)) w('warn', `${o} clashes with the structure: ${[...set].join(', ')} pass(es) through it. Move it between rafters / legs, or change the bracing there (see Recommendations).`);
+  }
+  for (const n of L.notes || []) if (/roof edge/.test(n)) w('warn', n);
+  if (R.offRoof && R.offRoof.length) {
+    const e = Math.max(...R.offRoof.map(o => o.e)), n = R.offRoof.filter(o => o.kind === 'post').length || R.offRoof.length, ovOk = Math.max(0, (L.overhang || 0) - e - 0.02);
+    w('fail', `${n} post${n > 1 ? 's' : ''} or pedestal${n > 1 ? 's' : ''} would stand past the roof edge (up to ${(e * 100).toFixed(0)} cm). Panels may pass the edge, the posts may not: set “Panels may pass the roof edge by” to ${ovOk.toFixed(2)} m or less, or move the outer legs inward (custom frame shape).`);
   }
   if (L.tables.length && !R.struct && customErr) w('fail', 'Custom frame: ' + customErr.msg);
   else if (L.tables.length && !R.struct) w('fail', S.system.material === 'al' && S.system.postEvery > 1
@@ -3873,7 +4120,7 @@ async function runOptimizer(S0, opts, onProgress) {
  * SECTION 5 — 3D SCENE BUILDER (Three.js r160, loaded lazily so calculations work offline)
  * ===================================================================================== */
 let THREE = null, OrbitControls, CSS2DRenderer, CSS2DObject, Sky;
-const V = { ready: false, tg: { structure: true, dims: false, loads: false, heat: false }, first: true, mats: {}, tex: {}, pick: [] };
+const V = { ready: false, tg: { panels: true, structure: true, dims: false, loads: false, heat: false }, first: true, mats: {}, tex: {}, pick: [] };
 
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function canvasTex(w, h, draw, repeat) {
@@ -4274,7 +4521,7 @@ function buildArray(R, arr, struct) {
   const modGeo = new THREE.BoxGeometry(1, 1, 1);
   const im = new THREE.InstancedMesh(modGeo, [frame, frame, top, back, frame, frame], allMods.length);
   allMods.forEach((m, i) => { const z = mul(m.ev, -1); im.setMatrixAt(i, boxMatrix(m.c, m.eu, m.en, z, m.w - 0.002, m.t, m.l - 0.002)); });
-  im.castShadow = true; im.receiveShadow = true; arr.add(im);
+  im.castShadow = true; im.receiveShadow = true; arr.add(im); im.visible = V.tg.panels !== false; V.modMesh = im;
   V.pick.push({ mesh: im, info: allMods.map(m => ({ kind: 'module', table: m.table })) });
   // members (instanced by shape)
   const members = mods.flatMap(g => g.members), steelCol = new THREE.Color(S.system.material === 'al' ? 0xd5dadf : 0xaab2ba);
@@ -4380,6 +4627,7 @@ function buildLoads(R, g) {
 function applyToggles() {
   if (!V.ready || !V.struct) return;
   V.struct.visible = V.tg.structure; V.dims.visible = V.tg.dims; V.loads.visible = V.tg.loads;
+  if (V.modMesh) V.modMesh.visible = V.tg.panels !== false;     // 'frame only': the structure without the panels on it
   // CSS2DRenderer only looks at each label's own .visible flag, so propagate the toggle to every label
   const show = (grp, on) => grp.traverse(o => { if (o.isCSS2DObject) { o.visible = on; o.element.style.display = on ? '' : 'none'; } });
   show(V.dims, V.tg.dims); show(V.loads, V.tg.loads);
@@ -4551,7 +4799,8 @@ const FORM = [
     F('install.roofL',() => isGround() ? 'Plot length (along rows)' : 'Roof length (along rows)',{ u:'m', step:0.1 }),
     F('install.roofW',() => isGround() ? 'Plot width' : isFlush() ? 'Building width (eave–eave)' : 'Roof width',{ u:'m', step:0.1 }),
     F('install.parapetH','Parapet height',{ u:'m', step:0.05, show:isFlat }),
-    F('install.setback','Edge setback',{ u:'m', step:0.05 }),
+    F('install.setback','Edge setback',{ u:'m', step:0.05, hint:'kept free inside the roof edge (when panels don’t pass the edge)' }),
+    F('install.overhang','Panels may pass the roof edge by',{ u:'m', step:0.05, show:() => !isGround() && !isFlush(), hint:'0 = panels stay inside the roof. Only the panels pass the edge — posts and pedestals stay on the roof, and the panels must clear the parapet' }),
     F('install.tableGap','Gap between tables in a row',{ u:'m', step:0.05 }),
     F('install.roofCap','Roof capacity available for PV',{ u:'kg/m²', step:5, show:() => !isGround(), hint:'0 = not checked' }),
     F('install.sanctioned','Sanctioned load',{ u:'kW', step:0.5, hint:'0 = not checked (net-metering limit)' }) ] },
@@ -4960,6 +5209,19 @@ const TABS = [
   { id:'recs', name:'Recommendations' }, { id:'bom', name:'BOM' }, { id:'cost', name:'Cost & ROI' }, { id:'asm', name:'Assumptions' },
 ];
 let curTab = 'layout';
+/** Structural tab: tables with their own frames (see tableDesigns) — what changed and what each now weighs. */
+function tfTabRows(R) {
+  const T = R.structT || {}, seen = new Set(), out = [];
+  for (const v of Object.values(T)) { if (seen.has(v)) continue; seen.add(v);
+    const t = v.tables || [], e = (R.S.system.tables || {})[String(t[0])] || {}, bits = [];
+    if (e.gone && e.gone.length) bits.push(`frame${e.gone.length > 1 ? 's' : ''} ${e.gone.map(i => i + 1).join(', ')} left out`);
+    if (e.noPost && e.noPost.length) bits.push(`no posts under frame${e.noPost.length > 1 ? 's' : ''} ${e.noPost.map(i => i + 1).join(', ')}`);
+    if (e.secs) bits.push(`own sizes on frame${Object.keys(e.secs).length > 1 ? 's' : ''} ${Object.keys(e.secs).map(i => +i + 1).join(', ')}`);
+    if (e.drop) bits.push(Object.entries(e.drop).map(([f, rs]) => `${rs.length > 1 ? rs.length + ' legs' : 'a leg'} removed at frame ${+f + 1}`).join(', '));
+    if (e.custom) bits.push(e.custom.on ? 'its own frame shape' : 'the auto frame');
+    out.push(`<div>${R.layout.tables.length > 1 ? `Table${t.length > 1 ? 's' : ''} ${t.join(', ')}` : 'This table'}</div><div>${esc(bits.join(' · '))}${v.err ? ` — ${esc(v.err)}` : ` — ${v.legs} posts, ${nf(v.steelTable, 1)} kg steel`}</div>`); }
+  return out.join('');
+}
 function renderTabs() {
   const crit = R && R.recs ? R.recs.filter(r => r.pri === 'Critical').length : 0;
   const fails = R && R.struct ? R.struct.checks.filter(c => c.util > 1).length : 0;
@@ -5071,6 +5333,11 @@ function planSVG(R) {
     }
     if (t.ws && t.ws.avg > 0) s += `<rect x="${x0}" y="${y0}" width="${q.w}" height="${q.h}" fill="url(#hatch)" opacity=".55"/>`;
     s += `<text x="${(x0 + x1) / 2}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-weight="700" fill="#1d2127">T${t.id}${t.ncOver ? '*' : ''}</text></g>`;
+  }
+  if (!flush && L.overhang > 0) {
+    // panels may pass the roof edge: draw the roof edge on top so the overhang is visible
+    s += `<rect x="${X(-Lr / 2)}" y="${Z(-Wr / 2)}" width="${Lr * sc}" height="${Wr * sc}" fill="none" stroke="#1d2127" stroke-width="2" stroke-dasharray="7 4" pointer-events="none"/>`;
+    s += `<text x="${X(Lr / 2) - 0.1 * sc}" y="${Z(-Wr / 2) + 0.5 * sc}" text-anchor="end" fill="#1d2127" font-weight="600" pointer-events="none">roof edge — panels may pass it by ${nf(L.overhang, 2)} m</text>`;
   }
   if (!flush) {
     s += `<text x="${X(Lr / 2) + 0.2 * sc}" y="${Z(Wr / 2) + 0.9 * sc}" text-anchor="end" fill="#0f766e" font-weight="600">modules face ↓ (azimuth ${S.system.azimuth}°)</text>`;
@@ -5238,7 +5505,7 @@ function tabStruct(R) {
     ${roleRow('purlin', st.system === 'flush' ? 'Rail' : 'Purlin')}${roleRow('rafter', 'Rafter')}${roleRow('girder', 'Girder')}${roleRow('column', 'Column')}${roleRow('brace', st.portal ? 'Knee & X-bracing' : 'Bracing')}</table></div>
     <div class="kv" style="margin-top:10px">${st.system === 'frame' ? `<div>Design goal</div><div>${esc(OBJECTIVES[st.objective].name)}</div><div>Rafters per table</div><div>${st.nf} @ ${nf(st.s, 2)} m (purlin overhang ${nf(st.ov, 2)} m)${S.system.frameSpacing > 0 ? ' — user spacing' : ' — auto'}</div><div>Posts</div><div>${st.ns} legs per post frame${st.k > 1 ? `, posts under ${st.npf} of ${st.nf} rafters (every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'}); girders span ${nf(st.k * st.s, 2)} m` : ', under every rafter'} → ${st.legs} per full table</div><div>Frame type</div><div>${st.portal ? 'Portal (sway) with knee braces — space between legs kept free; longitudinal X-bracing front & rear' : `Braced frame with one diagonal per bay; longitudinal X-bracing on rear legs`}</div>${R.space ? `<div>Floor under the array</div><div>${R.space.posts} posts, footprint ${nf(R.space.foot, 2)} m² (${nf(100 - R.space.freePct, 1)} % of the array area) · clear bay ${lenTxt(R.space.bayEW, 2)} × ${lenTxt(R.space.bayNS, 2)} · headroom ${lenTxt(R.space.headroom, 2)}</div>` : ''}` : `<div>Rails</div><div>${st.rails} per table, fixings every ${nf(st.span, 2)} m (${st.fixPerRail} per rail)</div>`}
     <div>Max. ${st.system === 'flush' ? 'fixing' : 'purlin support / clamp-rail'} spacing</div><div>${nf(st.maxSpan, 2)} m for ${esc(secs.purlin.name)} (${ZONE_NAMES[st.zGov].toLowerCase()} zone)</div>
-    <div>Steel per full table</div><div>${nf(st.steelTable, 1)} kg</div><div>Checks</div><div>${st.checks.length} total · <span style="color:var(--fail)">${nF} fail</span> · <span style="color:var(--warn)">${nW} marginal</span></div></div></div>
+    <div>Steel per full table</div><div>${nf(st.steelTable, 1)} kg</div>${tfTabRows(R)}<div>Checks</div><div>${st.checks.length} total · <span style="color:var(--fail)">${nF} fail</span> · <span style="color:var(--warn)">${nW} marginal</span></div></div></div>
     <div class="card"><h3>Utilisation by wind zone</h3><table class="t"><tr><th>Member</th>${Object.keys(st.zoneRes).map(z => `<th class="n">${ZONE_NAMES[z]}</th>`).join('')}</tr>
     ${(st.system === 'frame' ? ['purlin', 'rafter', ...(st.k > 1 ? ['girder'] : []), 'column', 'brace', 'found'] : ['purlin', 'found']).map(r => `<tr><td>${{ purlin: st.system === 'flush' ? 'Rail' : 'Purlin', rafter: 'Rafter', girder: 'Girder', column: 'Column', brace: 'Bracing', found: st.system === 'flush' ? 'Fixings' : 'Foundation / anchorage' }[r]}</td>${Object.values(st.zoneRes).map(z => `<td class="n">${ubar(z.util[r] || 0)}</td>`).join('')}</tr>`).join('')}</table>
     <p class="note">Sections are selected for the governing (${ZONE_NAMES[st.zGov].toLowerCase()}) zone and used for all tables; foundations are sized per zone. Toggle “Utilization” in the 3D view to see this as a heat-map.</p></div></div>`;
@@ -6063,9 +6330,16 @@ function chatParse(text) {
     if (has(/\bsingle[- ]post(?: frame)?\b|\bt[- ]frame\b/)) cfp('preset', 'post');
     if (has(/\bportal frame(?: with knee(?: brace)?s?)?\b/)) cfp('preset', 'portal');
     if (has(/\b2 legs? (?:and|with|\+) (?:a )?diagonal\b/)) cfp('preset', 'diag2');
+    // single frames: posts away, frame left out, put back ("on table 2" / "on every table"; see tfChat)
+    { const tb = c.match(/\b(?:on|for|in) (?:(every|all(?: the)?|each) tables?|table (\d+))\b/), tbl = tb ? (tb[1] ? 'all' : tb[2]) : null, tf = (k, n) => ops.push({ fn: () => notes.push(tfChat(k, +n, tbl)), why: 'one frame' }), tf2 = (k, n, w) => ops.push({ fn: () => notes.push(tfChat(k, +n, tbl, w)), why: 'one frame' });
+      if ((m = hit(/\b(?:remove|delete|take (?:away|out)|drop)(?: only)? (?:the )?(front|rear|back|middle|centre|center) leg (?:of|on|at|in|under) frame (\d+)\b/))) tf2('dropleg', m[2], /front/.test(m[1]) ? 'front' : /rear|back/.test(m[1]) ? 'rear' : 'middle');
+      else if ((m = hit(/\b(?:put|give)(?: the)? posts? back (?:under|below|on|to) frame (\d+)|\b(?:put|bring) frame (\d+) back\b|\brestore frame (\d+)\b/))) tf('back', m[1] || m[2] || m[3]);
+      else if ((m = hit(/\b(?:no|remove(?: the)?|take (?:away|out)(?: the)?|without|drop(?: the)?) posts? (?:under|below|from|on|of) frame (\d+)\b/))) tf('nopost', m[1]);
+      else if ((m = hit(/\b(?:remove|leave out|delete|drop|skip|take out) frame (\d+)\b|\bleave frame (\d+) out\b/))) tf('gone', m[1] || m[2]);
+      if (tb && ops.some(o => o.why === 'one frame')) has(/\b(?:on|for|in) (?:(?:every|all(?: the)?|each) tables?|table \d+)\b/); }
     const cfLive = () => cfOn() || ops.some(o => o.cf && o.cf !== 'off');
     if ((m = hit(rx('\\badd (?:a |one |another |an extra |a new |a middle |a centre |a center )?(?:middle |centre |center |extra )?leg(?: in the (?:middle|centre|center))?(?:\\s*(?:at|@)\\s*' + NUM + UNIT + ')?')))) { if (cfLive() || m[1]) cfp('addleg', m[1] ? toM(m[1], m[2]) : null); else set('system.legs', Math.min(6, ((R && R.struct && R.struct.ns) || 2) + 1)); }
-    if ((m = hit(/\bremove (?:the )?(middle|centre|center|front|rear|back) leg\b/))) { const w = /front/.test(m[1]) ? 'front' : /rear|back/.test(m[1]) ? 'rear' : 'middle'; if (cfLive()) cfp('rmleg', w); else if (w === 'middle') set('system.legs', Math.max(2, ((R && R.struct && R.struct.ns) || 3) - 1)); else notes.push('In the auto frame the legs are spread evenly — say “custom frame” first to remove the ' + w + ' leg.'); }
+    if (!ops.some(o => o.why === 'one frame') && (m = hit(/\bremove (?:the )?(middle|centre|center|front|rear|back) leg\b/))) { const w = /front/.test(m[1]) ? 'front' : /rear|back/.test(m[1]) ? 'rear' : 'middle'; if (cfLive()) cfp('rmleg', w); else if (w === 'middle') set('system.legs', Math.max(2, ((R && R.struct && R.struct.ns) || 3) - 1)); else notes.push('In the auto frame the legs are spread evenly — say “custom frame” first to remove the ' + w + ' leg.'); }
     if ((m = hit(rx('\\b(?:rake|splay|angle|tilt)\\s+(?:the\\s+)?(?:outer\\s+)?legs?(?:\\s+out(?:ward)?s?)?(?:\\s+(?:by\\s+)?' + NUM + UNIT + ')?|\\braked legs\\b')))) cfp('rake', m[1] ? toM(m[1], m[2]) : null);
     if (has(/\b(?:fixed|rigid|moment)\s+(?:leg\s+)?bases?\b|\bfix (?:the )?(?:leg )?bases\b/)) cfp('base', 'fix');
     else if (has(/\bpinned\s+(?:leg\s+)?bases?\b|\bpin (?:the )?(?:leg )?bases\b/)) cfp('base', 'pin');
@@ -6088,6 +6362,8 @@ function chatParse(text) {
     // installation type, foundation, material
     if (!/\bfloor\b/.test(c)) for (const [re, v] of TYPE_WORDS) if (has(re) && !/foundation/.test(c)) { hitAll(new RegExp(re.source, 'g')); if (v === 'rcc_elev') hitAll(/\b(?:make it|so|i|can|high|higher|under|below|my|bike|car|scooter)\b/g); set('install.type', v); break; }
     for (const [re, v] of FOUND_WORDS) if (has(re)) { if (IT[S.install.type].founds.includes(v) || ops.some(o => o.k === 'install.type' && IT[o.v].founds.includes(v))) set('install.foundation', v); else notes.push(`${FOUNDS[v]} is not offered for ${IT[S.install.type].name.toLowerCase()}.`); break; }
+    if (!has(/\b(?:keep|stay)\b[^.]{0,30}\b(?:inside|within)\b[^.]{0,15}\broof\b/) && (m = hit(rx('\\b(?:panels?|modules?|tables?|array|edges?)\\b[^.]{0,40}?\\b(?:beyond|past|over(?:hang(?:ing)?)?|outside|cross(?:ing)?)\\s+(?:the\\s+)?(?:roof\\s+)?(?:edges?|parapets?)(?:[^.0-9]{0,20}?' + NUM + UNIT + ')?')))) set('install.overhang', m[1] ? Math.min(3, toM(m[1], m[2])) : Math.max(+S.install.overhang || 0, 0.5));
+    else if (has(/\b(?:keep|stay)\b[^.]{0,30}\b(?:inside|within)\b[^.]{0,15}\broof(?: edges?)?\b/)) set('install.overhang', 0);
     if ((m = hit(rx(`(?:roof (?:slope|pitch|angle)|slope of the roof|(?:sheet|roof) is sloped?)\\s*(?:to|=|of|is|at|:)?\\s*${NUM}\\s*(?:°|deg(?:rees?)?)?`)))) {
       const ty = (ops.filter(o => o.k === 'install.type').pop() || {}).v || S.install.type;
       if (IT[ty].system === 'flush') set('install.roofPitch', +m[1]); else notes.push('The roof slope only matters for a sheet or tiled roof, so I left it.');
@@ -6530,7 +6806,7 @@ function agentGuide(topic) {
     inputs: `All inputs as path [unit] {options}. Use set_fields with these paths:\n${flds()}`,
     tables: `Tables are placed automatically to fill the roof (or reach system.target kW). get_details "tables" lists T1… (on the roof: row, col, modules, columns, centre position) and R1… (positions the user removed). edit_tables: remove T-ids, restore R-ids, set_columns (1 … module.nc) for single tables, reset_all. Ids are renumbered after every change — read the list again before a second edit. To change all tables use module.nr / module.nc / module.orient; to get fewer tables overall set system.target (kW). A new project starts with an empty roof until app_action place_panels (or any panel / structure change).`,
     objects: `Roof objects (install.obstacles): types tank, mumty (staircase room), lift (lift / access room with an optional hatch the walkway reaches), ac, other, zone (keep-out zone or opening, height 0). Position ex = metres from the west edge, sn = metres from the north edge (inside the parapet); size w (east–west), d (north–south), h (height). Panels keep a clearance around objects; an elevated structure can span over low objects. Custom walkways (layout.paths) use the same ex, sn, w, d. get_details "objects" lists both with their index; edit_objects add / update / remove.`,
-    structure: `Custom frame shape (optional, all panel groups): system.custom = {on, legs:[{s: m up the rafter from the low edge, rake: m the foot moves (+ toward the rear), base 'pin'|'fix', top 'pin'|'rigid'}], braces:[{a, b}] with each end {leg: index, t: 0 … 1 base→top} or {raf: m up the rafter}}. It is checked by a 2D frame analysis; system.legs and system.bracing are ignored while it is on; system.postEvery, frameSpacing, objective and sections still apply. A shape that can sway freely (mechanism) gives no structure and a warning. Prefer apply_commands for it (see commands). Frame structures: system.objective {cost = lowest cost, value = balanced: fewest posts within +25 % of the cheapest structure cost, space = fewest posts / most open floor}; system.legs = legs per rafter (0 = auto); system.postEvery = posts under every Nth rafter (0 = auto; >1 uses steel girders along the legs to carry the rafters between posts); system.bracing {auto, diagonal, knee}; system.frameSpacing (m, 0 = auto); system.sections.{purlin, rafter, column, brace, girder} = 'auto' or a section id (ISMB_250, ISMC_150, SHS_132x132x4p8 …, see find_fields); system.material {hdg, pg, al}. Sections are auto-sized to the lightest that passes. Higher wind (site.Vb, site.life 50 yr, terrain, building height) → heavier members. Fewer posts → more steel but open floor; check post loads (get_details posts).`,
+    structure: `Single frames: "no posts under frame 3", "leave frame 3 out", "remove the front leg of frame 3" (one leg at one frame only; "remove the front leg" without a frame changes the shape of every frame), "put frame 3 back" (frames counted from 1 along the table; end frames always stay), add "on table 2" or "on every table" when there are several tables. Custom frame shape (optional, all panel groups): system.custom = {on, legs:[{s: m up the rafter from the low edge, rake: m the foot moves (+ toward the rear), base 'pin'|'fix', top 'pin'|'rigid'}], braces:[{a, b}] with each end {leg: index, t: 0 … 1 base→top} or {raf: m up the rafter}}. It is checked by a 2D frame analysis; system.legs and system.bracing are ignored while it is on; system.postEvery, frameSpacing, objective and sections still apply. A shape that can sway freely (mechanism) gives no structure and a warning. Prefer apply_commands for it (see commands). Frame structures: system.objective {cost = lowest cost, value = balanced: fewest posts within +25 % of the cheapest structure cost, space = fewest posts / most open floor}; system.legs = legs per rafter (0 = auto); system.postEvery = posts under every Nth rafter (0 = auto; >1 uses steel girders along the legs to carry the rafters between posts); system.bracing {auto, diagonal, knee}; system.frameSpacing (m, 0 = auto); system.sections.{purlin, rafter, column, brace, girder} = 'auto' or a section id (ISMB_250, ISMC_150, SHS_132x132x4p8 …, see find_fields); system.material {hdg, pg, al}. Sections are auto-sized to the lightest that passes. Higher wind (site.Vb, site.life 50 yr, terrain, building height) → heavier members. Fewer posts → more steel but open floor; check post loads (get_details posts).`,
     limits: `The app checks the PV structure (purlins, rafters, girders, columns, bracing, bases, anchors, overturning, deflection) with simplified IS 875-3 / IS 800 methods, energy (synthetic climate), BOM and cost. It does NOT check: the existing roof slab, beams or building (concentrated post loads, punching), connections and welds in detail, soil (only presumed bearing values), electrical design. A licensed engineer must approve the final design.`,
   };
   return G[topic] || G.overview;
@@ -7180,6 +7456,7 @@ const CUSTOMER_MODE = typeof location !== 'undefined' && new URLSearchParams(loc
 
 /** Three sizes the customer can choose from, each fully computed (cost, saving, payback, posts). */
 function proposalOptions() {
+  if (CUSTOMER_MODE && Array.isArray(S.project.optSnap)) return S.project.optSnap;   // worked out when the link was made
   if (!R || R.layout.fresh) return [];
   const base = JSON.parse(histSnap()), step = S.module.Wp / 1000;
   const run = T => { const keep = S; try { S = normaliseState(JSON.parse(JSON.stringify(base))); S.layout.fresh = false; S.system.target = T; return compute(S, { lite: true, shading: R.shading }); } finally { S = keep; } };
@@ -7241,7 +7518,7 @@ function stampProposal() {
 }
 /* ---------- What the customer sees: sections the designer can switch off (saved in the design, so the link carries it) ---------- */
 const CP_SECTIONS = [['facts', 'Design facts'], ['plan', 'Roof plan with sizes'], ['energy', 'Power from the sun'], ['price', 'Price & subsidy'], ['savings', 'Savings & payback'],
-  ['options', 'Other sizes'], ['included', 'What’s included'], ['next', 'What happens next'], ['story', 'Play a day on the roof'], ['contact', 'Contact card']];
+  ['options', 'Other sizes'], ['frameonly', 'Button: the frame without panels'], ['included', 'What’s included'], ['next', 'What happens next'], ['story', 'Play a day on the roof'], ['contact', 'Contact card']];
 const cpOn = k => !(S.project.cpHide || []).includes(k);
 function cpPickHTML() {
   return `<div class="cp-pick"><div class="cp-pick-h"><b>What the customer sees</b><span class="muted">Tap to show or hide · the 3D design is always shown</span></div>
@@ -7271,7 +7548,30 @@ function custEditHref() { const u = new URL(location.href); ['m', 'c', 'debug', 
 /** The customer page link: stamps your company details and a quote number into the design first. */
 async function custLink() {
   stampProposal(); await writeURL();
-  const u = new URL(viewLink()); u.searchParams.set('c', '1'); ['debug', 'v', 'new'].forEach(k => u.searchParams.delete(k)); return u.href;
+  const u = new URL(viewLink()); u.searchParams.set('c', '1'); ['debug', 'v', 'new'].forEach(k => u.searchParams.delete(k));
+  try { u.searchParams.set('d', await custCode()); } catch (e) { console.warn('customer link: full design kept', e); }
+  return u.href;
+}
+/** Customer links are opened on phones. The design search (frame spacing, posts, legs, member sizes: ~50 designs
+ *  tried) is already done here, so the link carries its answers and the customer's phone checks one design instead
+ *  of searching again — used only when that gives exactly the same design (checked here). The size options travel
+ *  as finished numbers. Opened in the editor, everything goes back to Auto (project.frozen). */
+const CF_ROLES = ['purlin', 'rafter', 'column', 'brace', 'girder'];
+const custPrint = r => r && r.struct ? JSON.stringify([r.kWp, r.nModules, r.status, r.struct.legs, Math.round(r.struct.steelTable * 1000), r.struct.maxUtil.toFixed(9), r.struct.s, CF_ROLES.map(k => r.struct.sections[k] && r.struct.sections[k].id), r.cost && Math.round(r.cost.net), r.cost && Math.round(r.cost.y1)]) : '';
+async function custCode() {
+  const Sc = JSON.parse(histSnap()), st = R && R.struct;
+  if (st && st.s > 0 && !R.layout.fresh) {
+    const F = JSON.parse(JSON.stringify(Sc)), sy = F.system, keep = { frameSpacing: sy.frameSpacing, postEvery: sy.postEvery, legs: sy.legs, sections: { ...(sy.sections || {}) } };
+    sy.frameSpacing = st.s; sy.postEvery = st.kReq || st.k || 1; if (!(sy.custom && sy.custom.on)) sy.legs = st.ns;
+    sy.sections = { ...(sy.sections || {}) }; for (const k of CF_ROLES) if (st.sections[k] && st.sections[k].id) sy.sections[k] = st.sections[k].id;
+    F.project.frozen = keep;
+    if (custPrint(compute(F)) === custPrint(R)) Object.assign(Sc, { system: F.system, project: F.project });
+  }
+  if (cpOn('options')) {
+    const pick = c => c && { net: c.net, net25: c.net25, payback: c.payback, y1: c.y1 };
+    Sc.project.optSnap = proposalOptions().map(o => ({ name: o.name, why: o.why, T: o.T, kWp: o.kWp, n: o.n, posts: o.posts, status: o.status, units: o.units, rec: o.rec, cost: pick(o.cost) }));
+  }
+  return encodeState(Sc);
 }
 /** Copy to the clipboard; the button turns green with a tick for a moment. Falls back to selecting the text. */
 function copyText(text, btn, field) {
@@ -7345,13 +7645,14 @@ function renderProposalPanel() {
     pg = document.createElement('div'); pg.id = 'cpage';
     pg.innerHTML = `<header class="cp-bar" id="cpBar"></header><main class="cp-main"><section class="cp-hero" id="cpHero"></section>
       <section class="cp-view"><div id="cpViewSlot"></div><div class="cp-vtools" role="toolbar" aria-label="3D view">
-        <button type="button" class="chip on" data-ccam="iso">3D</button><button type="button" class="chip" data-ccam="top">From above</button><button type="button" class="chip" data-ccam="front">Front</button><button type="button" class="chip" data-ccam="show">⟳ Spin</button>
+        <button type="button" class="chip on" data-ccam="iso">3D</button><button type="button" class="chip" data-ccam="top">From above</button><button type="button" class="chip" data-ccam="front">Front</button><button type="button" class="chip" data-ccam="show">⟳ Spin</button><button type="button" class="chip" id="cpFrameOnly" aria-pressed="false">Frame only</button>
         <span class="cp-vhint muted">Drag to turn · pinch or scroll to zoom</span><button type="button" class="btn accent sm cp-play" id="cpStory">▶ Play a day on your roof</button></div></section>
       <div id="cpBody"></div></main><footer class="cp-foot" id="cpFoot"></footer><div class="cp-sticky" id="cpSticky"></div>`;
     document.body.prepend(pg);
     $('#cpViewSlot').replaceWith($('#viewWrap'));   // the live 3D view moves into the page (ResizeObserver resizes it)
     pg.addEventListener('click', e => {
       const b = e.target.closest('[data-ccam]'); if (b) { setCam(b.dataset.ccam); $$('#cpage [data-ccam]').forEach(x => x.classList.toggle('on', x === b)); return; }
+      const fo = e.target.closest('#cpFrameOnly'); if (fo) { V.tg.panels = !V.tg.panels; fo.classList.toggle('on', !V.tg.panels); fo.setAttribute('aria-pressed', String(!V.tg.panels)); applyToggles(); return; }
       if (e.target.closest('#cpStory, [data-cstory]')) startStory();
     });
     setTimeout(() => setCam('iso', true), 50);
@@ -7362,7 +7663,7 @@ function renderProposalPanel() {
   const cta = cls => ph ? `<a class="btn accent ${cls}" href="${waHref}" target="_blank" rel="noopener">🟢 WhatsApp</a><a class="btn ${cls}" href="tel:${esc(ph)}">📞 Call</a>` : '';
   const dt = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const co2 = E.annual * 0.71 / 1000, on = cpOn, opts = on('options') ? proposalOptions() : [];
-  $('#cpStory').hidden = !on('story');
+  $('#cpStory').hidden = !on('story'); $('#cpFrameOnly').hidden = !on('frameonly') || IT[S.install.type].system === 'flush';
   $('#cpBar').innerHTML = `<div class="cp-co"><span class="cp-logo">${esc((P.company || 'S').trim()[0].toUpperCase())}</span><div><b>${esc(P.company || 'Your solar proposal')}</b>${P.quote ? `<small>Proposal ${esc(P.quote)}</small>` : ''}</div></div><div class="cp-bar-cta">${cta('sm')}</div>`;
   $('#cpHero').innerHTML = `<div class="cp-hello"><div class="cp-kicker">${P.client ? `Namaste ${esc(P.client)}` : 'Your solar plan'}</div><h1>Your ${nf(R.kWp, 2)} kW ${IT[S.install.type].roof === 'ground' ? 'solar plant' : 'rooftop solar'} design</h1>
       <p class="muted">${esc(P.site || S.site.city)}${valid ? ` · valid till ${dt(valid)}` : ''}</p></div>
@@ -7524,12 +7825,60 @@ const TE_ICON = { tank: '🛢️', mumty: '🚪', lift: '🛗', ac: '❄️', ot
 
 function teOpen(kind, ref, tab) {
   if (viewOnly) return;
+  if (kind !== 'frame') TE.cfTab = null;
   Object.assign(TE, { open: true, kind, key: kind === 'table' ? ref : null, i: kind === 'obst' || kind === 'path' ? ref : -1, mem: kind === 'member' ? ref : null, walk: kind === 'walk' ? ref : null, tab: tab || (kind === 'table' && ref ? 'one' : 'all') });
   if (kind === 'table' && ref) planSel = ref;
   $('#memberPop').hidden = true; $('#tapHint') && ($('#tapHint').hidden = true); lsSet('pvsd.tapHint', '1');
   teRender(); teDrawSel(); tePlanRedraw();
 }
-function teClose() { if (!TE.open) return; TE.open = false; $('#tapEd').hidden = true; teDrawSel(); }
+function teClose() { if (!TE.open) return; TE.open = false; TE.cfTab = null; $('#tapEd').hidden = true; teFocusMode(false); teDrawSel(); }
+/* --- Phones: editing gets the whole screen — the 3D view on top, the panel below, nothing else, no page scroll.
+ *     The split can be dragged (handle on the panel); in landscape the two sit side by side. --- */
+const TE_SPLIT_KEY = 'pvsd.teSplit';
+function teFocusMode(on) {
+  const b = document.body, was = b.classList.contains('te-focus');
+  on = !!on && !isDesktop() && !viewOnly;
+  if (on === was) return;
+  if (on) { const v = +lsGet(TE_SPLIT_KEY); b.style.setProperty('--te-split', `${v >= 22 && v <= 75 ? v : 42}svh`); }
+  b.classList.toggle('te-focus', on);
+  if (!on) TE.camView = null;
+  if (V.ready) requestAnimationFrame(resize3D);
+}
+/** Turn the camera to the part being edited (keeps the viewing direction, comes close enough to see it). */
+function teFocusCam() {
+  if (!V.ready || !V.selBox) return;
+  const box = new THREE.Box3().setFromObject(V.selBox); if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(0.8, box.getSize(new THREE.Vector3()).length() / 2);
+  const dir = V.camera.position.clone().sub(V.controls.target); if (dir.lengthSq() < 1e-6) dir.set(1, 0.8, 1);
+  dir.normalize(); if (dir.y < 0.3) { dir.y = 0.4; dir.normalize(); }
+  const fov = V.camera.fov * Math.PI / 180, dist = Math.min(90, Math.max(6, r / Math.sin(fov / 2) * 1.7));      // close, but with the frame around it in view
+  V.controls.autoRotate = false;
+  V.tween = { t0: performance.now(), from: V.camera.position.clone(), to: c.clone().add(dir.multiplyScalar(dist)), tf: V.controls.target.clone(), tt: c.clone() };
+}
+/** Drag the handle (or tap it) to give the 3D view or the panel more room. */
+function teGrabInit(box) {
+  if (box.dataset.grab) return; box.dataset.grab = '1';
+  let drag = null;
+  box.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.te-grab'); if (!g || !document.body.classList.contains('te-focus')) return;
+    e.preventDefault(); drag = { y: e.clientY, moved: false }; g.setPointerCapture(e.pointerId);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const land = matchMedia('(orientation: landscape) and (max-height: 520px)').matches; if (land) return;
+    if (Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+    const v = Math.min(75, Math.max(22, e.clientY / innerHeight * 100));
+    document.body.style.setProperty('--te-split', `${v.toFixed(1)}svh`); drag.v = v;
+  });
+  const end = () => {
+    if (!drag) return;
+    let v = drag.v;
+    if (!drag.moved) { const cur = parseFloat(getComputedStyle(document.body).getPropertyValue('--te-split')) || 42; v = cur < 50 ? 62 : 34; document.body.style.setProperty('--te-split', `${v}svh`); }
+    if (v) lsSet(TE_SPLIT_KEY, String(Math.round(v)));
+    drag = null; if (V.ready) requestAnimationFrame(resize3D);
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+}
 function tePlanRedraw() { const pb = $('#planBox'); if (pb && R) pb.innerHTML = planSVG(R); }
 /** Called after every compute: keep the panel and the 3D highlight in step with the new design. */
 /** The object or drawn walkway the panel is editing (both have ex, sn, w, d). */
@@ -7574,11 +7923,15 @@ function teRender() {
   const view = [TE.kind, TE.tab, TE.key, TE.i, TE.mem && TE.mem.role, TE.walk && TE.walk.type, TE.kind === 'frame' && TE.fs ? TE.fs.t + (TE.fs.i ?? '') : ''].join('|'), ob = box.querySelector('.te-body');
   const keepScroll = !box.hidden && ob && box.dataset.view === view ? ob.scrollTop : 0;
   const ae = document.activeElement, focusSel = ae && box.contains(ae) ? ['tk', 'tstep', 'tset', 'tmove', 'tstepm', 'tsnap', 'ttab'].map(a => ae.dataset[a] !== undefined ? `[data-${a}="${CSS.escape(ae.dataset[a])}"]${a === 'tstep' ? `[data-d="${ae.dataset.d}"]` : a === 'tset' ? `[data-tv="${CSS.escape(ae.dataset.tv)}"]` : ''}` : '').find(Boolean) : '';
-  box.innerHTML = `<div class="te-head"><b>${title}</b><button type="button" class="btn sm" data-tact="close">Done</button></div>${tabs}<div class="te-body">${warn}${body}</div>
+  box.innerHTML = `<button type="button" class="te-grab" aria-label="Drag to give the 3D view or the options more room"><i></i></button><div class="te-head"><b>${title}</b><button type="button" class="btn sm" data-tact="close">Done</button></div>${tabs}<div class="te-body">${warn}${body}</div>
     <div class="te-foot"><span><b>${R.nModules}</b> panels · <b>${nf(R.kWp, 2)}</b> kW · ${R.space ? `${R.space.posts} posts · ` : ''}${st}</span><button type="button" class="btn sm ghost" data-tact="undo" title="Undo the last change">${ico('undo')}Undo</button></div>`;
   box.hidden = false; box.dataset.view = view;
   const nb = box.querySelector('.te-body'); if (nb && keepScroll) nb.scrollTop = keepScroll;
   if (focusSel && box.dataset.view === view) { const f = box.querySelector(focusSel); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+  teGrabInit(box); teFocusMode(true);
+  // phones: bring the tapped part into view once per selection (not on every redraw after a change)
+  const camKey = [TE.kind, TE.key, TE.i, TE.mem && TE.mem.role, TE.mem && TE.mem.i, TE.walk && TE.walk.type].join('|');
+  if (document.body.classList.contains('te-focus') && TE.camView !== camKey) { TE.camView = camKey; setTimeout(() => { teDrawSel(); teFocusCam(); }, 60); }
 }
 function teOneHTML(u, ts) {
   if (!u) return '';
@@ -7586,7 +7939,7 @@ function teOneHTML(u, ts) {
   const why = { spare: 'Free spot — not needed for the size you asked for.', removed: 'You removed the panels here.', blocked: esc(u.reason || 'Blocked'), shaded: 'Too much shade here in winter.' }[u.status];
   let h = `<p class="te-info">Row ${row + 1}, position ${col + 1}${n ? ` · ${n} panels · ${nf(n * S.module.Wp / 1000, 2)} kW` : ''}${ts[0] ? ` · ${ZONE_NAMES[ts[0].zone].toLowerCase()} wind zone${ts[0].ws && ts[0].ws.avg > 0.005 ? ` · ${nf(ts[0].ws.avg * 100, 0)} % winter shade` : ''}` : ''}</p>`;
   if (u.added && u.status === 'chosen') h += `<p class="te-info">＋ Added by you — kept on top of the size you asked for. “Remove table” takes it away again.</p>`;
-  if (u.status === 'chosen' || u.status === 'removed') h += tableEditorHTML(u.key);
+  if (u.status === 'chosen' || u.status === 'removed') h += tableEditorHTML(u.key) + (ts[0] ? tfSummaryHTML(ts[0].id) : '');
   else h += `<p class="te-info">${why}</p>${u.status === 'spare' ? `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm accent" data-act="addhere" data-key="${u.key}">${ico('plus')}Put a table here</button><button type="button" class="btn sm" data-tact="maxfit">Fill all free spots</button></div>` : ''}`;
   return h + `<p class="te-tip">Same change for every table? Use <a href="#" data-ttab="all">All tables</a>.</p>`;
 }
@@ -7880,14 +8233,15 @@ function teMemberHTML(M) {
   const m = M.m, util = m ? m.util : M.s ? M.s.util : null;
   let h = m ? `<p class="te-info">${esc(m.sec.name)} · ${nf(m.len, 2)} m · ${nf(m.len * m.sec.kgm, 1)} kg${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its strength</span>` : ''}</p>`
     : M.s ? `<p class="te-info">${M.s.kind === 'pedestal' ? `RCC pedestal ${nf(M.s.size[0], 2)} × ${nf(M.s.size[2], 2)} × ${nf(M.s.size[1], 2)} m · ${nf(M.s.kg)} kg` : M.s.kind === 'ballast' ? `Ballast ${M.s.blocks} × ${S.A.ballastBlock} kg` : `Pile Ø ${nf(M.s.size[0] * 1000)} mm × ${nf(M.s.size[1], 1)} m`}${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its capacity</span>` : ''}</p>` : '';
-  h += `<p class="te-tip">Every ${M.role === 'found' ? 'foundation' : M.role === 'column' ? 'leg' : 'part of this kind'} is designed together, so a change here applies to all of them in every table.</p>`;
+  h += `<p class="te-tip">Every ${M.role === 'found' ? 'foundation' : M.role === 'column' ? 'leg' : 'part of this kind'} is designed together, so the size here applies to all of them in every table${m && m.fi != null && ['column', 'brace', 'rafter'].includes(M.role) && !M.xb ? ' — for this frame alone, use “Sizes of this frame” below' : ''}.</p>`;
   const sizeRole = M.role === 'found' ? null : M.role;
   if (sizeRole) h += teSelect(`${M.role === 'column' ? 'Leg' : M.role === 'purlin' && flush ? 'Rail' : M.role[0].toUpperCase() + M.role.slice(1)} size`, `system.sections.${sizeRole}`, (sys.sections || {})[sizeRole] || 'auto', sectionOpts(sizeRole), (sys.sections || {})[sizeRole] && sys.sections[sizeRole] !== 'auto' ? 'fixed by you' : `auto picks the lightest that passes — now ${esc((st.sections[sizeRole] || {}).name || '—')}`);
-  const legs = !flush && !ew, frames = !flush, cust = legs && cfOn();
+  const legs = !flush && !ew, frames = !flush, ownT = m && m.table != null && S.system.tables && S.system.tables[String(m.table)] && S.system.tables[String(m.table)].custom, cust = legs && (ownT ? ownT.on : cfOn()), ctab = ownT ? ` data-ctab="${m.table}"` : '';
+  if (legs && m && m.fi != null && !M.xb && ['column', 'brace', 'rafter'].includes(M.role)) h += tfHTML(M);
   if (legs && ['column', 'brace', 'rafter', 'found'].includes(M.role) && !M.xb) {
     const sel = cust && m && M.role === 'column' && m.li != null && st.frame2d ? ` data-ft="leg" data-fi="${st.frame2d.legs[m.li] ? st.frame2d.legs[m.li].ti : 0}"` : cust && m && M.role === 'brace' && m.bi != null ? ` data-ft="brace" data-fi="${m.bi}"` : '';
-    h += cust ? `<p class="te-dep">${ico('link', 'i-sm')}<span>Custom frame shape: legs and braces follow the shape you set, for every table.</span><button type="button" class="btn sm primary" data-cf="edit"${sel}>${ico('pencil')}Edit the frame shape</button></p>`
-      : `<div class="te-acts"><button type="button" class="btn sm" data-cf="edit">${ico('pencil')}Customise the frame shape</button></div><p class="te-tip">Move, add or tilt legs and choose the braces — starting from this frame.</p>`;
+    h += cust ? `<p class="te-dep">${ico('link', 'i-sm')}<span>${ownT ? `Table ${m.table} has its own frame shape: its legs and braces follow it.` : `Custom frame shape: legs and braces follow the shape you set, for every table${S.system.tables && Object.values(S.system.tables).some(e => e.custom) ? ' without its own shape' : ''}.`}</span><button type="button" class="btn sm primary" data-cf="edit"${sel}${ctab}${m && m.fi != null ? ` data-ffi="${m.fi}" data-ftt="${m.table}"` : ''}>${ico('pencil')}Edit the frame shape</button></p>`
+      : `<div class="te-acts"><button type="button" class="btn sm" data-cf="edit"${ctab}>${ico('pencil')}Customise the frame shape</button></div><p class="te-tip">Move, add or tilt legs and choose the braces — starting from this frame.</p>`;
   }
   if (legs && (M.xb || (M.role === 'girder' && st.alongKnee))) {
     const kn = cust && S.system.custom.along === 'knee';
@@ -7921,12 +8275,162 @@ function teMemberHTML(M) {
   return h + `<p class="te-tip">${st.legs != null ? `${st.legs} posts per full table · ` : ''}<a href="#" data-tgo="all">Change all tables ›</a></p>`;
 }
 
+/* --- one frame / one table: its posts, leaving it out, its own sizes, the table's own shape ---
+ * Stored in S.system.tables[table id] (see tableDesigns): that table is designed again with the same spacing and
+ * wind zone as the others, so only these edits change it. */
+const tfOwnSt = tid => { const v = R && R.structT && R.structT[String(tid)]; return v && !v.err ? v : R && R.struct; };
+function tfInfo(m) {
+  if (!m || m.fi == null || m.table == null || !R || !R.struct) return null;
+  const st = tfOwnSt(m.table), t = R.layout.tables.find(x => x.id === m.table); if (!st || !t) return null;
+  const Wt = vlen(t.u), ov = Math.min(st.ov, Wt / 6), nfr = Math.max(2, Math.round((Wt - 2 * ov) / st.s) + 1);
+  const e = (S.system.tables || {})[String(m.table)] || {}, has = (a, i) => (a || []).includes(i);
+  return { st, t, nf: nfr, fi: m.fi, end: m.fi === 0 || m.fi === nfr - 1, e, posted: (st.postFrames || []).includes(m.fi), noPost: has(e.noPost, m.fi), gone: has(e.gone, m.fi), own: !!(e.secs && e.secs[m.fi]) };
+}
+const tfLegName = (r, n) => n === 1 ? 'post' : r === 0 ? 'front leg' : r === n - 1 ? 'rear leg' : n === 3 ? 'middle leg' : `${['', '2nd', '3rd', '4th', '5th', '6th'][r] || r + 1 + 'th'} leg from the front`;
+const tfMulti = () => R && R.layout && R.layout.tables.length > 1;
+/** Tables a frame change goes to: the one tapped, or all of them. */
+const tfKeys = tid => TE.tfAll && tfMulti() ? R.layout.tables.map(t => String(t.id)) : [String(tid)];
+function tfEntry(k) { S.system.tables = S.system.tables || {}; return S.system.tables[k] = S.system.tables[k] || {}; }
+function tfTidy() {
+  const T = S.system.tables || {};
+  for (const [k, e] of Object.entries(T)) {
+    for (const a of ['gone', 'noPost']) if (e[a] && !e[a].length) delete e[a];
+    if (e.secs) { for (const [f, v] of Object.entries(e.secs)) if (!v || !Object.keys(v).length) delete e.secs[f]; if (!Object.keys(e.secs).length) delete e.secs; }
+    if (e.drop) { for (const [f, v] of Object.entries(e.drop)) if (!v || !v.length) delete e.drop[f]; if (!Object.keys(e.drop).length) delete e.drop; }
+    if (!Object.keys(e).length) delete T[k];
+  }
+}
+/** A short line on how this table now stands (posts, steel, strength) — with the reason when a check fails. */
+function tfResultHTML(tid, fi) {
+  const v = R.structT && R.structT[String(tid)];
+  if (v && v.err) return `<p class="te-dep">${ico('link', 'i-sm')}<span>${esc(v.err)}</span><button type="button" class="btn sm" data-tf="reset" data-tt="${tid}">Undo this table’s frame changes</button></p>`;
+  const st = tfOwnSt(tid); if (!st) return '';
+  const rows = st.checks.filter(c => c.util > 1 && (!tfMulti() || !/^Tables? /.test(c.grp) || new RegExp(`^Tables? (.*, )?${tid}(,| ·)`).test(c.grp)));
+  const worst = rows.sort((a, b) => b.util - a.util)[0], e = (S.system.tables || {})[String(tid)];
+  let why = '';
+  if (worst && e) {
+    if (/^.*Purlin/i.test(worst.grp) && e.gone && e.gone.length) why = ` With a frame left out the purlins span ${nf(st.s * (st.fm ? st.fm.gP : 2), 2)} m — too far for any purlin size. Put the frame back, or keep its rafter and only take its posts away.`;
+    else if (/Girder|Eave/i.test(worst.grp) && e.noPost && e.noPost.length) why = ` The girder now spans ${nf(st.s * (st.fm ? st.fm.kG : st.k), 2)} m between posts — longer than the heaviest girder can carry. Put posts back under one of these frames.`;
+    else if (/own sizes/.test(worst.grp)) why = ' That size is too small for this frame — choose a bigger one or “Same as the others”.';
+  }
+  const t = R.layout.tables.find(x => String(x.id) === String(tid)), g = t ? tableMembers(R, t) : null;
+  const posts = g ? g.supports.filter(x => x.kind === 'plate').length : st.legs, kg = g ? g.members.reduce((a, m) => a + m.len * m.sec.kgm, 0) * (1 + S.A.miscPct / 100) : st.steelTable;
+  return `<p class="te-tip">${tfMulti() ? `Table ${tid}: ` : 'This table: '}${posts} posts · ${nf(kg, 0)} kg steel · ${worst ? `<span class="st fail">${esc(worst.grp.replace(/^Tables? [\d, ]+ · /, ''))} — ${esc(worst.item)} at ${nf(worst.util * 100, 0)} %</span>${why}` : `<span class="st ok">all checks pass (highest ${nf(st.maxUtil * 100, 0)} %)</span>${(R.warnings || []).some(w => w.level === 'fail') ? ` — but a warning needs a fix: ${esc((R.warnings.find(w => w.level === 'fail').msg || '').split('. ')[0])}.` : ''}`}</p>`;
+}
+/** Frames this table leaves out / has no posts under / sizes it — each with a way back (left-out frames can't be tapped). */
+function tfSummaryHTML(tid) {
+  const e = (S.system.tables || {})[String(tid)]; if (!e) return '';
+  const L = (a, act, t) => (a || []).map(i => `<button type="button" class="chip" data-tf="${act}" data-tt="${tid}" data-fi="${i}" title="${t}">${i + 1} ✕</button>`).join('');
+  let h = '';
+  if (e.gone && e.gone.length) h += `<div class="te-row col"><span class="te-l">Frames left out <small>tap to put one back</small></span><span class="te-chips">${L(e.gone, 'gone', 'Put this frame back')}</span></div>`;
+  if (e.noPost && e.noPost.length) h += `<div class="te-row col"><span class="te-l">Frames without posts <small>tap to give one its posts back</small></span><span class="te-chips">${L(e.noPost, 'nopost', 'Put the posts back')}</span></div>`;
+  if (e.drop) { const nL = (tfOwnSt(tid) || {}).ns || 2; h += `<div class="te-row col"><span class="te-l">Single legs removed <small>tap to put one back</small></span><span class="te-chips">${Object.entries(e.drop).flatMap(([f, rs]) => rs.map(r => `<button type="button" class="chip" data-tf="dropleg" data-tt="${tid}" data-fi="${f}" data-r="${r}" title="Put this leg back">frame ${+f + 1} · ${tfLegName(r, nL)} ✕</button>`)).join('')}</span></div>`; }
+  if (e.secs) h += `<div class="te-row col"><span class="te-l">Frames with their own sizes <small>tap for the usual sizes again</small></span><span class="te-chips">${L(Object.keys(e.secs).map(Number), 'unsize', 'Same sizes as the other frames')}</span></div>`;
+  if (e.custom) h += `<p class="te-info">This table has its own frame shape${e.custom.on ? '' : ' (the auto frame)'}.</p>`;
+  return h ? teH(tfMulti() ? `Table ${tid}’s own frames` : 'Frame changes on this table') + h + `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm" data-tf="reset" data-tt="${tid}">Undo all of them</button></div>` + tfResultHTML(tid) : '';
+}
+function tfHTML(M) {
+  const m = M.m, i = tfInfo(m); if (!i) return '';
+  const tid = m.table, multi = tfMulti(), al = S.system.material === 'al', g = i.st.sections.girder;
+  let h = teH(`This frame <small>frame ${i.fi + 1} of ${i.nf}${multi ? ` · table ${tid}` : ''}, counted from the ${(S.install.az || 0) > 90 ? 'east' : 'west'} end</small>`);
+  if (multi) h += teChips('Change', 'tf:scope', TE.tfAll ? 'all' : 'one', [['one', `Table ${tid} only`], ['all', 'Every table']]);
+  const at = `data-tt="${tid}" data-fi="${i.fi}"`;
+  if (M.role === 'column' && m.rank != null) {
+    const nL = i.st.ns || 2, nm = tfLegName(m.rank, nL);
+    h += `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm danger" data-tf="dropleg" ${at} data-r="${m.rank}">${ico('trash')}Remove only this leg</button></div>
+      <p class="te-tip">Only this ${nm} at frame ${i.fi + 1} goes; the other frames keep theirs. This frame is then checked on its own — if it can’t stand, the design shows it failing and the change stays for you to fix. (“Edit the frame shape” changes every frame.)</p>`;
+  }
+  if (i.end) h += `<p class="te-dep">${ico('link', 'i-sm')}<span>This is an end frame: it holds the ends of the purlins${g ? ' and girders' : ''}, so it keeps its rafter and posts. To take posts away or leave a frame out, tap a frame further in.</span></p>`;
+  else {
+    const offNo = al && !i.noPost ? ` aria-disabled="true" title="${AL_NO_GIRDER}"` : '';
+    h += `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm${i.noPost ? ' primary' : ''}" data-tf="nopost" ${at}${offNo}>${i.noPost ? 'Put the posts back' : 'No posts under this frame'}</button>
+      <button type="button" class="btn sm${i.gone ? ' primary' : ''}" data-tf="gone" ${at}>${ico('trash')}Leave this frame out</button></div>
+      <p class="te-tip"><b>No posts</b>: the rafter stays and girders along the leg lines carry it to the frames either side. <b>Leave out</b>: no rafter or posts — the purlins then span ${nf(2 * i.st.s, 2)} m, which usually needs bigger purlins.</p>`;
+    if (al && !i.noPost) h += `<p class="te-dep">${ico('link', 'i-sm')}<span>${AL_NO_GIRDER} To take the posts away under one frame, use steel.</span>${teSteelBtn()}</p>`;
+    if (!i.posted && !i.noPost) h += `<p class="te-info">This frame has no posts already — posts stand under every ${i.st.k > 1 ? `${i.st.k}${i.st.k === 2 ? 'nd' : i.st.k === 3 ? 'rd' : 'th'} ` : ''}frame (Legs & posts, below).</p>`;
+  }
+  // this frame's own sizes (checked for this frame's own share of the load: end frames carry less)
+  const cur = (i.e.secs && i.e.secs[i.fi]) || {}, roles = i.posted ? ['rafter', 'column', 'brace'] : ['rafter'];
+  h += teH('Sizes of this frame');
+  for (const r of roles) { const now = i.st.sections[r]; if (!now) continue;
+    h += teSelect(r === 'column' ? 'Legs' : r === 'brace' ? 'Braces' : 'Rafter', `tf:sec:${r}:${tid}:${i.fi}`, cur[r] || 'auto', [['auto', `Same as the other frames (${now.name})`], ...sectionOpts(r).slice(1)]); }
+  h += `<p class="te-tip">Checked for this frame’s own share of the load — ${i.end ? 'an end frame carries about half, so a lighter size may pass' : 'a frame next to one left out or without posts carries more'}. Material stays the same for the whole structure: mixing steel and aluminium corrodes where they touch.</p>`;
+  if (!(S.system.frameSpacing > 0) && S.system.tables && S.system.tables[String(tid)]) h += `<p class="te-dep">${ico('link', 'i-sm')}<span>Frames are numbered along the table. While the frame spacing is Auto, changing other settings can change the number of frames, and these changes then land on different frames.</span><button type="button" class="btn sm" data-tf="fixs" ${at}>Keep the spacing at ${nf(i.st.s, 2)} m</button></p>`;
+  if (multi) {
+    const own = !!i.e.custom;
+    h += teChips(`Frame shape of table ${tid}`, `tf:shape:${tid}`, own ? 'own' : 'same', [['same', 'Same as the other tables'], ['own', 'Its own shape']]);
+    if (own) h += `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm primary" data-cf="edit" data-ctab="${tid}">${ico('pencil')}Edit table ${tid}’s shape</button></div>`;
+  }
+  return h + (tfSummaryHTML(tid) || tfResultHTML(tid));
+}
+/** Chat: "no posts under frame 3", "leave frame 3 out", "put frame 3 back" (+ "on table 2" / "on every table").
+ *  Returns a plain note; with several tables and none named it asks which (never guesses). */
+function tfChat(kind, n, tbl, which) {
+  if (!R || !R.struct || R.struct.system !== 'frame') return 'There is no frame structure yet — place panels first.';
+  if (IT[S.install.type].system === 'ew') return 'East–west tents share their rear legs, so single frames can’t be changed there.';
+  const T = R.layout.tables, ids = tbl === 'all' ? T.map(t => t.id) : tbl ? [+tbl] : T.length === 1 ? [T[0].id] : null;
+  if (!ids) return `There are ${T.length} tables — say which: “… on table 2” or “… on every table”. Nothing changed.`;
+  const bad = ids.find(id => !T.some(t => t.id === id)); if (bad != null) return `There is no table ${bad} (tables 1–${T.length}). Nothing changed.`;
+  const i = tfInfo({ table: ids[0], fi: n - 1 }); if (!i) return 'Nothing changed.';
+  if (n < 1 || n > i.nf) return `Table ${ids[0]} has frames 1–${i.nf}. Nothing changed.`;
+  if (kind === 'dropleg') {
+    const nL = i.st.ns || 2, r = which === 'front' ? 0 : which === 'rear' ? nL - 1 : nL > 2 ? Math.floor(nL / 2) : -1;
+    if (r < 0) return `The frames have only ${nL} legs — there is no middle leg. Nothing changed.`;
+    for (const id of ids) { const e = tfEntry(String(id)); e.drop = e.drop || {}; const cur = e.drop[n - 1] || []; if (!cur.includes(r)) e.drop[n - 1] = [...cur, r].sort((a, b) => a - b); }
+    tfTidy(); return `Removed only the ${tfLegName(r, nL)} at frame ${n}${ids.length > 1 ? ' on every table' : T.length > 1 ? ` on table ${ids[0]}` : ''} — that frame is checked on its own.`;
+  }
+  if (i.end && kind !== 'back') return `Frame ${n} is an end frame — it holds the ends of the purlins, so it keeps its rafter and posts. Pick one of frames 2–${i.nf - 1}. Nothing changed.`;
+  if (kind === 'nopost' && S.system.material === 'al') return `${AL_NO_GIRDER} Nothing changed — switch to steel first.`;
+  const fi = n - 1; let did = false;
+  for (const id of ids) { const e = tfEntry(String(id)), has = f => (e[f] || []).includes(fi);
+    if (kind === 'nopost' && !has('noPost')) { e.noPost = [...(e.noPost || []), fi].sort((a, b) => a - b); e.gone = (e.gone || []).filter(x => x !== fi); did = true; }
+    if (kind === 'gone' && !has('gone')) { e.gone = [...(e.gone || []), fi].sort((a, b) => a - b); e.noPost = (e.noPost || []).filter(x => x !== fi); if (e.secs) delete e.secs[fi]; did = true; }
+    if (kind === 'back' && (has('gone') || has('noPost') || (e.drop && e.drop[fi]))) { e.gone = (e.gone || []).filter(x => x !== fi); e.noPost = (e.noPost || []).filter(x => x !== fi); if (e.drop) delete e.drop[fi]; did = true; } }
+  tfTidy();
+  const where = ids.length > 1 ? 'every table' : T.length > 1 ? `table ${ids[0]}` : 'the table';
+  if (!did) return kind === 'back' ? `Frame ${n} on ${where} is already complete.` : `Frame ${n} on ${where} already has that.`;
+  return kind === 'nopost' ? `No posts under frame ${n} on ${where} — girders carry its rafter.` : kind === 'gone' ? `Frame ${n} left out on ${where} — the purlins span its two bays.` : `Frame ${n} on ${where} is back to normal.`;
+}
+function tfAction(a, d) {
+  if (viewOnly) return;
+  const tid = d.tt, fi = d.fi != null ? +d.fi : null, keys = a === 'reset' ? [String(tid)] : tfKeys(tid);
+  const tog = (e, f, other) => { e[f] = e[f] || []; const has = e[f].includes(fi); e[f] = has ? e[f].filter(x => x !== fi) : [...e[f], fi].sort((x, y) => x - y); if (!has && other) e[other] = (e[other] || []).filter(x => x !== fi); return !has; };
+  let msg = '';
+  if (a === 'nopost') { let on; keys.forEach(k => { on = tog(tfEntry(k), 'noPost', 'gone'); }); msg = on ? `No posts under frame ${fi + 1} — girders carry its rafter` : `Posts back under frame ${fi + 1}`; }
+  else if (a === 'gone') { let on; keys.forEach(k => { const e = tfEntry(k); on = tog(e, 'gone', 'noPost'); if (on && e.secs) delete e.secs[fi]; }); msg = on ? `Frame ${fi + 1} left out — the purlins span its two bays` : `Frame ${fi + 1} is back`; }
+  else if (a === 'dropleg') { const r = +d.r, nL = (tfOwnSt(tid) || {}).ns || 2; let on; keys.forEach(k => { const e = tfEntry(k); e.drop = e.drop || {}; const cur = e.drop[fi] || []; on = !cur.includes(r); e.drop[fi] = on ? [...cur, r].sort((x, y) => x - y) : cur.filter(x => x !== r); });
+    msg = on ? `Removed the ${tfLegName(r, nL)} at frame ${fi + 1} only` : `The ${tfLegName(r, nL)} at frame ${fi + 1} is back`; }
+  else if (a === 'unsize') { keys.forEach(k => { const e = tfEntry(k); if (e.secs) delete e.secs[fi]; }); msg = `Frame ${fi + 1} has the usual sizes again`; }
+  else if (a === 'reset') { if (S.system.tables) delete S.system.tables[String(tid)]; msg = 'Frame changes on this table undone'; }
+  else if (a === 'fixs') { const st = tfOwnSt(tid); S.system.frameSpacing = +st.s.toFixed(3); msg = `Frame spacing kept at ${nf(st.s, 2)} m`; }
+  tfTidy(); if (S.layout.fresh) S.layout.fresh = false;
+  refreshForm(); scheduleCompute(40); if (msg) showToast(msg, true);
+}
+function tfSet(k, v) {
+  const [, what, role, tid, fi] = k.split(':');
+  if (what === 'scope') { TE.tfAll = v === 'all'; teRender(); return; }
+  if (what === 'shape') {
+    const key = role;   // tf:shape:<table>
+    if (v === 'own') { const st = tfOwnSt(key); let tpl = null; try { tpl = customFromAuto({ S: st.ctx ? st.ctx.S : S, struct: st }); } catch (e) { tpl = null; }
+      if (!tpl) { showToast('Place panels first — the frame follows the table.'); return; }
+      tfEntry(key).custom = { ...tpl, on: true, along: (S.system.custom && S.system.custom.along) || 'x' }; TE.cfTab = key; TE.fs = null;
+      refreshForm(); scheduleCompute(40); showToast(`Table ${key} has its own frame shape — it starts as a copy of today’s`, true); teOpen('frame'); TE.cfTab = key; return; }
+    if (S.system.tables && S.system.tables[key]) delete S.system.tables[key].custom;
+    tfTidy(); refreshForm(); scheduleCompute(40); showToast(`Table ${key} uses the shared frame shape again`, true); return;
+  }
+  if (what === 'sec') {
+    keys: for (const k2 of tfKeys(tid)) { const e = tfEntry(k2); e.secs = e.secs || {}; const f = e.secs[fi] = e.secs[fi] || {}; if (v === 'auto') delete f[role]; else f[role] = v; }
+    tfTidy(); refreshForm(); scheduleCompute(40); showToast(v === 'auto' ? `Frame ${+fi + 1}: ${role === 'column' ? 'legs' : role} the same as the other frames` : `Frame ${+fi + 1} has its own ${role === 'column' ? 'leg' : role} size — checked for its own load`, true);
+  }
+}
+
 /* --- applying changes --- */
 function obstLim(o) { const I = S.install, Wd = isFlush() ? (I.roofW / 2) / Math.cos(I.roofPitch * D2R) : I.roofW; return { L: I.roofL, Wd }; }
 function obstClamp(o) { const { L, Wd } = obstLim(o); o.w = Math.min(o.w, L); o.d = Math.min(o.d, Wd); o.ex = +Math.max(0, Math.min(L - o.w, o.ex)).toFixed(2); o.sn = +Math.max(0, Math.min(Wd - o.d, o.sn)).toFixed(2); }
 function teSet(k, v) {
   if (viewOnly) return;
   if (k.startsWith('cf:')) return cfSet(k, v);
+  if (k.startsWith('tf:')) return tfSet(k, v);
   if (k === 'te:free') { ['system.legs', 'system.postEvery', 'system.frameSpacing'].forEach(f => applyField(f, 0)); refreshForm(); scheduleCompute(40); return; }
   if (k.startsWith('o:')) {
     const o = teObj(), f = k.slice(2); if (!o) return;
@@ -8030,6 +8534,7 @@ function initTapEdit() {
     if (b.getAttribute('aria-disabled') === 'true') { showToast(b.title || 'Not possible with the current settings.'); return; }
     if (d.tfree) { teSet('te:free'); return; }
     if (d.cf) { cfAction(d.cf, d, e); return; }
+    if (d.tf) { tfAction(d.tf, d); return; }
     if (d.ttab) { TE.tab = d.ttab; teRender(); teDrawSel(); return; }
     if (d.tgo) { teOpen('table', null, d.tgo); return; }
     if (d.tstep) { const inp = b.parentElement.querySelector('input'), cur = inp && inp.value !== '' ? +inp.value : +teGet(d.tstep) || 0, st = +d.d; let v = Math.round((cur + st) / Math.abs(st)) * Math.abs(st); v = Math.max(+d.min, Math.min(+d.max, v)); teSet(d.tstep, +v.toFixed(3)); return; }
@@ -8077,16 +8582,21 @@ function initTapEdit() {
  * Starts as a copy of the auto frame, so nothing changes until you edit. Every change is checked by the 2D frame
  * analysis; a shape that can't work says why in plain words and offers a one-tap fix. */
 const CF_COL = { ok: '#1f9d6b', warn: '#d99a00', fail: '#d64545', none: '#7a8a99' };
-const cfT = () => S.system.custom;
-const cfOn = () => !!(S.system.custom && S.system.custom.on);
+/** Where the shape being edited lives: the shared shape (S.system) or one table's own (S.system.tables[TE.cfTab]). */
+const cfH = () => (TE.cfTab && S.system.tables && S.system.tables[TE.cfTab]) || S.system;
+/** The design result that goes with it (that table's own design, see tableDesigns). */
+const cfSt = () => { const v = TE.cfTab && R && R.structT && R.structT[TE.cfTab]; return v && !v.err ? v : R && R.struct; };
+const cfR = () => { const st = cfSt(); return TE.cfTab && st && st.ctx ? { S: st.ctx.S, struct: st } : R; };
+const cfT = () => cfH().custom;
+const cfOn = () => !!(cfH().custom && cfH().custom.on);
 /** Geometry of the current roof/tilt (also when the custom frame failed and there is no structure result). */
 function cfCtx() {
-  if (R && R.struct && R.struct.ctx) return R.struct.ctx;
+  if (cfSt() && cfSt().ctx) return cfSt().ctx;
   try { return R && R.P && R.layout && R.wind ? makeCtx(S, R.P, R.layout, R.wind) : null; } catch (e) { return null; }
 }
 function cfGeo() {
   const c = cfCtx(); if (!c) return null;
-  const pedH = R.struct ? R.struct.pedH : String(S.install.foundation).startsWith('pedestal') ? S.A.pedHmin : 0;
+  const pedH = cfSt() ? cfSt().pedH : String(S.install.foundation).startsWith('pedestal') ? S.A.pedHmin : 0;
   const cb = Math.cos(c.beta), sb = Math.sin(c.beta), yTop = s => c.h0 + s * sb - c.A.stack;
   return { c, Ls: c.Ls, cb, sb, yTop, pedH, h: s => yTop(s) - pedH, x: s => s * cb };
 }
@@ -8094,7 +8604,7 @@ const cfLegName = (ti) => { const o = cfT().legs.map((L, i) => ({ s: L.s, i })).
 const cfOrder = () => cfT().legs.map((L, i) => ({ s: L.s, i })).sort((a, b) => a.s - b.s).map(x => x.i);
 /** Utilisation per template leg / brace from the last analysis (null when unknown). */
 function cfUtil() {
-  const st = R && R.struct, f = st && st.custom && st.frame2d; if (!f) return { legs: {}, braces: {}, rafter: null };
+  const st = cfSt(), f = st && st.custom && st.frame2d; if (!f) return { legs: {}, braces: {}, rafter: null };
   const legs = {}; f.legs.forEach((L, k) => { legs[L.ti] = f.util.legs[k]; });
   return { legs, braces: f.util.braces || {}, rafter: f.util.rafter };
 }
@@ -8125,8 +8635,8 @@ function cfHTML() {
     return `<p class="te-info">The frame is designed automatically. Customise it to move, add or tilt legs and change the braces.</p>
     <div class="te-acts"><button type="button" class="btn sm primary" data-cf="start">${ico('pencil')}Start from today's auto frame</button>${k ? `<button type="button" class="btn sm" data-cf="kept">Use my last shape (${k.legs.length} leg${k.legs.length > 1 ? 's' : ''}, ${k.braces.length} brace${k.braces.length === 1 ? '' : 's'})</button>` : ''}</div>`; }
   const g = cfGeo(); if (!g) return '<p class="te-info">Place panels first — the frame follows the table.</p>';
-  const T = cfT(), st = R.struct, U = cfUtil(), sel = TE.fs || null;
-  let h = cfStatusHTML(st);
+  const T = cfT(), st = cfSt(), U = cfUtil(), sel = TE.fs || null;
+  let h = (TE.cfTab ? `<p class="te-dep">${ico('link', 'i-sm')}<span>Only <b>table ${esc(TE.cfTab)}</b> uses this shape — the other tables keep the shared one.</span><button type="button" class="btn sm" data-cf="shared">Edit the shared shape</button></p>` : '') + cfStatusHTML(st);
   const F0 = TE.cfFrom; if (F0 && st) { const kg = Math.round(st.steelTable), posts = R.space ? R.space.posts : st.legs;
     if (Math.abs(kg - F0.kg) > 0.02 * F0.kg || posts !== F0.posts) h += `<p class="te-dep">${ico('link', 'i-sm')}<span>Same shape as the auto frame, but steel ${nf(F0.kg)} → ${nf(kg)} kg per table${posts !== F0.posts ? `, posts ${F0.posts} → ${posts}` : ''}. The custom frame is checked by a full frame analysis${F0.fixed ? ', which also carries the bending moment at the fixed leg bases into the anchors — the auto frame leaves that out' : ''}; sizes, spacing and posts were re-picked for it.</span><button type="button" class="btn sm ghost" data-cf="auto">Keep the auto frame</button></p>`; }
   h += cfSVG(g, T, U, sel);
@@ -8260,7 +8770,7 @@ function cfLegHTML(g, T, i, U) {
   acts.push(['kneeF', 'Knee brace to the front'], ['kneeR', 'Knee brace to the rear'], ['strut', 'Strut from the foot to the rafter']);
   h += `<div class="te-row col"><span class="te-l">Add a brace</span><span class="te-chips">${acts.map(([k2, t]) => `<button type="button" class="chip" data-cf="brace" data-fv="${k2}">${t}</button>`).join('')}</span></div>`;
   const only = T.legs.length < 2;
-  h += `<div class="te-acts"><button type="button" class="btn sm danger" data-cf="dleg" ${only ? 'aria-disabled="true" title="A frame needs at least one leg."' : ''}>${ico('trash')}Remove this leg</button></div>`;
+  h += `<div class="te-acts"><button type="button" class="btn sm danger" data-cf="dleg" ${only ? 'aria-disabled="true" title="A frame needs at least one leg."' : ''}>${ico('trash')}Remove from every frame</button>${TE.cfPick ? (() => { const ord = cfOrder(), r = ord.indexOf(TE.fs.i); return r < 0 ? '' : `<button type="button" class="btn sm" data-tf="dropleg" data-tt="${TE.cfPick.tid}" data-fi="${TE.cfPick.fi}" data-r="${r}">Only at frame ${TE.cfPick.fi + 1}</button>`; })() : ''}</div><p class="te-tip">This shape is used by every frame${TE.cfTab ? ` of table ${esc(TE.cfTab)}` : ''}, so removing a leg here removes the whole line of legs.${TE.cfPick ? ` “Only at frame ${TE.cfPick.fi + 1}” takes away just the one you tapped.` : ''}</p>`;
   return h;
 }
 function cfBraceHTML(g, T, i, U) {
@@ -8286,13 +8796,13 @@ function cfRafHTML(g, T, s) {
 /* --- changes --- */
 const cfR3 = v => +(+v).toFixed(3);
 function cfDone(msg, keepFrom) { if (!keepFrom) TE.cfFrom = null; if (S.layout.fresh) S.layout.fresh = false; refreshForm(); scheduleCompute(40); if (msg) showToast(msg, true); }
-const cfKept = () => { const c = S.system.custom; return c && !c.on && Array.isArray(c.legs) && c.legs.length ? c : null; };
+const cfKept = () => { const c = cfH().custom; return c && !c.on && Array.isArray(c.legs) && c.legs.length ? c : null; };
 function cfStart() {
-  let tpl = null; try { tpl = customFromAuto(R); } catch (e) { tpl = null; }
+  let tpl = null; try { tpl = customFromAuto(cfR()); } catch (e) { tpl = null; }
   if (!tpl || !tpl.legs.length) { const p = cfPreset('diag2'); if (!p) { showToast('Place panels first — the frame follows the table.'); return false; } tpl = { on: true, ...p }; }
-  tpl.along = (S.system.custom && S.system.custom.along) || 'x'; S.system.custom = tpl; TE.fs = null;
-  TE.cfFrom = R && R.struct && !R.struct.custom ? { kg: Math.round(R.struct.steelTable), posts: R.space ? R.space.posts : R.struct.legs, fixed: !!R.struct.portal } : null;
-  ['system.legs', 'system.bracing'].forEach(f => applyField(f, f === 'system.legs' ? 0 : 'auto'));
+  tpl.along = (cfH().custom && cfH().custom.along) || 'x'; cfH().custom = tpl; TE.fs = null;
+  TE.cfFrom = cfSt() && !cfSt().custom ? { kg: Math.round(cfSt().steelTable), posts: R.space ? R.space.posts : cfSt().legs, fixed: !!cfSt().portal } : null;
+  if (!TE.cfTab) ['system.legs', 'system.bracing'].forEach(f => applyField(f, f === 'system.legs' ? 0 : 'auto'));
   cfDone('Custom frame — it starts as the auto frame. Tap a leg, a brace or the rafter to change it.', true);
   return true;
 }
@@ -8355,7 +8865,7 @@ function cfFix(kind) {
   const T = cfT(), g = cfGeo(); if (!T || !g) return;
   const ord = cfOrder();
   if (kind === 'diag') { const has = new Set(T.braces.filter(b => b.a.leg != null && b.b.leg != null).map(b => [b.a.leg, b.b.leg].sort().join())); for (let k = 0; k + 1 < ord.length; k++) if (!has.has([ord[k], ord[k + 1]].sort().join())) { T.braces.push({ a: { leg: ord[k + 1], t: 0 }, b: { leg: ord[k], t: 1 } }); return cfDone('Diagonal added between ' + cfLegName(ord[k]).toLowerCase() + ' and ' + cfLegName(ord[k + 1]).toLowerCase()); } return cfDone(); }
-  if (kind === 'two') { const p = cfPreset('diag2'); if (!p) return; S.system.custom = { on: true, ...p, along: T.along || 'x' }; TE.fs = null; return cfDone('Two legs with a diagonal'); }
+  if (kind === 'two') { const p = cfPreset('diag2'); if (!p) return; cfH().custom = { on: true, ...p, along: T.along || 'x' }; TE.fs = null; return cfDone('Two legs with a diagonal'); }
   if (kind === 'fixbase') { if (T.legs.every(L => L.base === 'fix')) return; T.legs.forEach(L => { L.base = 'fix'; }); return cfDone('All leg bases are fixed now'); }
   if (kind === 'pinall') { if (T.legs.every(L => (L.base || 'pin') === 'pin')) return; T.legs.forEach(L => { L.base = 'pin'; }); return cfDone('All leg bases are pinned now'); }
   if (kind === 'alongx') { T.along = 'x'; return cfDone('X-crosses along the row'); }
@@ -8375,17 +8885,20 @@ function cfFix(kind) {
 }
 function cfAction(a, d, ev) {
   if (viewOnly) return;
+  if (a === 'edit' || a === 'start') TE.cfTab = d.ctab || (a === 'start' ? TE.cfTab : null) || null;
+  if (a === 'edit') TE.cfPick = d.ffi != null ? { fi: +d.ffi, tid: d.ftt } : null;
+  if (a === 'shared') { TE.cfTab = null; teRender(); return; }
   if (a === 'start') { if (cfStart()) teRender(); return; }
-  if (a === 'kept') { if (!cfKept()) return; S.system.custom.on = true; TE.fs = null; TE.cfFrom = null; cfDone('Your last frame shape is back'); return; }
-  if (a === 'alongstart') { if (!cfOn() && !(cfKept() ? (S.system.custom.on = true) : cfStart())) return; S.system.custom.along = 'knee'; TE.fs = null; cfDone('Custom frame with knee braces along the row — the end bays are open now', true); teOpen('frame'); return; }
+  if (a === 'kept') { if (!cfKept()) return; cfH().custom.on = true; TE.fs = null; TE.cfFrom = null; cfDone('Your last frame shape is back'); return; }
+  if (a === 'alongstart') { if (!cfOn() && !(cfKept() ? (cfH().custom.on = true) : cfStart())) return; cfH().custom.along = 'knee'; TE.fs = null; cfDone('Custom frame with knee braces along the row — the end bays are open now', true); teOpen('frame'); return; }
   if (a === 'gauto') { applyField('system.sections.girder', 'auto'); cfDone('Girder / eave beam size: auto'); return; }
   if (a === 'edit') { if (!cfOn() && cfKept()) { TE.fs = null; teOpen('frame'); return; } if (!cfOn() && !cfStart()) return; TE.fs = d.ft ? { t: d.ft, i: +d.fi } : null; teOpen('frame'); return; }
   if (!cfOn()) return;
   const T = cfT();
   if (a === 'sel') { TE.fs = { t: d.ft, i: +d.fi }; teRender(); return; }
-  if (a === 'preset') { const p = cfPreset(d.fv); if (!p) return; S.system.custom = { on: true, ...p, along: T.along || 'x' }; TE.fs = null; return cfDone(`Shape: ${(CF_PRESETS.find(x => x[0] === d.fv) || [, d.fv])[1]} — sizes are picked automatically`); }
+  if (a === 'preset') { const p = cfPreset(d.fv); if (!p) return; cfH().custom = { on: true, ...p, along: T.along || 'x' }; TE.fs = null; return cfDone(`Shape: ${(CF_PRESETS.find(x => x[0] === d.fv) || [, d.fv])[1]} — sizes are picked automatically`); }
   if (a === 'along') { if ((T.along || 'x') === d.fv) return; T.along = d.fv; return cfDone(d.fv === 'knee' ? 'Knee braces along the row — the end bays are open now' : 'X-crosses along the row'); }
-  if (a === 'auto') { S.system.custom = { ...T, on: false }; TE.fs = null; cfDone('Back to the auto frame — your shape is kept if you customise again'); return; }
+  if (a === 'auto') { cfH().custom = { ...T, on: false }; TE.fs = null; cfDone('Back to the auto frame — your shape is kept if you customise again'); return; }
   if (a === 'brace' && TE.fs && TE.fs.t === 'leg') return cfAddBrace(d.fv, TE.fs.i);
   if (a === 'dleg' && TE.fs && TE.fs.t === 'leg') return cfRemoveLeg(TE.fs.i);
   if (a === 'dbr' && TE.fs && TE.fs.t === 'brace') { T.braces.splice(TE.fs.i, 1); TE.fs = null; return cfDone('Brace removed'); }
@@ -8399,13 +8912,13 @@ function cfAction(a, d, ev) {
  * at today's frame spacing and post spacing; then one normal design of the winner. Runs in small steps (Stop any time). */
 async function cfOptimise() {
   if (TE.cfOpt) { TE.cfOpt.stop = true; return; }
-  const st = R && R.struct, g = cfGeo();
+  const st = cfSt(), g = cfGeo();
   if (!cfOn() || !g) return;
   if (!st) { showToast('Fix the shape first — it can’t be designed yet (see the red note).'); return; }
-  const T0 = JSON.parse(JSON.stringify(cfT())), Ls = g.Ls, S1 = clone(S), fixS = st.s, fixK = st.k;
+  const T0 = JSON.parse(JSON.stringify(cfT())), Ls = g.Ls, S1 = clone(TE.cfTab && cfSt().S2 ? cfSt().S2 : S), fixS = st.s, fixK = st.k;
   const before = { cost: st.cost, kg: Math.round(st.steelTable), u: st.maxUtil, posts: R.space ? R.space.posts : st.legs };
   S1.system.frameSpacing = fixS; S1.system.postEvery = fixK;
-  const score = tpl => { S1.system.custom = { ...tpl, on: true }; let r = null; try { r = designStructure(S1, R.P, R.layout, R.wind); } catch (e) { r = null; } return !r ? Infinity : r.maxUtil <= 1 ? r.cost : 1e12 * r.maxUtil; };
+  const score = tpl => { S1.system.custom = { ...tpl, on: true }; let r = null; try { r = designStructure(S1, R.P, R.layout, R.wind, TE.cfTab ? cfSt().fmSpec : null); } catch (e) { r = null; } return !r ? Infinity : r.maxUtil <= 1 ? r.cost : 1e12 * r.maxUtil; };
   const P = [];
   T0.legs.forEach((L, i) => { P.push({ get: t => t.legs[i].s, set: (t, v) => { t.legs[i].s = v; }, steps: [0.4, 0.2, 0.1], lo: 0.05, hi: Ls - 0.05 }); if (Math.abs(+L.rake || 0) > 1e-6) P.push({ get: t => t.legs[i].rake, set: (t, v) => { t.legs[i].rake = v; }, steps: [0.2, 0.1], lo: -2, hi: 2 }); });
   T0.braces.forEach((b, i) => ['a', 'b'].forEach(w => { const e = b[w];
@@ -8440,15 +8953,15 @@ async function cfOptimise() {
   const moves = [];
   best.legs.forEach((L, i) => { const o = T0.legs[i]; if (Math.abs(L.s - o.s) > 1e-3) moves.push(`${cfLegName(i).toLowerCase()} ${nf(o.s, 2)} → ${nf(L.s, 2)} m`); if (Math.abs((L.rake || 0) - (o.rake || 0)) > 1e-3) moves.push(`${cfLegName(i).toLowerCase()} tilt ${nf(o.rake, 1)} → ${nf(L.rake, 1)} m`); });
   best.braces.forEach((b, i) => ['a', 'b'].forEach(w => { const e = b[w], o = T0.braces[i][w]; if (e.raf != null && Math.abs(e.raf - o.raf) > 1e-3) moves.push(`brace ${i + 1} on the rafter ${nf(o.raf, 2)} → ${nf(e.raf, 2)} m`); else if (e.t != null && Math.abs(e.t - o.t) > 1e-3) moves.push(`brace ${i + 1} on the leg ${nf(o.t * 100, 0)} → ${nf(e.t * 100, 0)} % up`); }));
-  S.system.custom = { ...best, on: true }; TE.fs = null;
+  cfH().custom = { ...best, on: true }; TE.fs = null;
   TE.cfOptDone = { before, moves, n, T0 };
   cfDone(null);
 }
 /** After the optimised shape is designed normally: report the result, or put the old shape back if it isn't better. */
 function cfOptReport() {
   const o = TE.cfOptDone; TE.cfOptDone = null; if (!o || !R) return;
-  const st = R.struct;
-  if (!st || st.cost > o.before.cost + 1 || (st.maxUtil > 1 && o.before.u <= 1)) { S.system.custom = { ...o.T0, on: true }; scheduleCompute(20); showToast('The optimised shape wasn’t better once fully designed — your shape is back.', true); return; }
+  const st = cfSt();
+  if (!st || st.cost > o.before.cost + 1 || (st.maxUtil > 1 && o.before.u <= 1)) { cfH().custom = { ...o.T0, on: true }; scheduleCompute(20); showToast('The optimised shape wasn’t better once fully designed — your shape is back.', true); return; }
   const kg = Math.round(st.steelTable), posts = R.space ? R.space.posts : st.legs;
   showToast(`Optimised (${o.n} shapes tried): ${o.moves.slice(0, 4).join(', ')}${o.moves.length > 4 ? '…' : ''}. Steel ${nf(o.before.kg)} → ${nf(kg)} kg per table${posts !== o.before.posts ? `, posts ${o.before.posts} → ${posts}` : ''}.`, true);
 }
@@ -8466,13 +8979,13 @@ function cfInit(box) {
 }
 
 /* --- the chat assistant's frame-shape commands (exactly what was asked; the shape starts as the auto frame) --- */
-/** Apply one frame-shape command to S.system.custom; returns a plain note, or '' when it could not be done (with why). */
+/** Apply one frame-shape command to cfH().custom; returns a plain note, or '' when it could not be done (with why). */
 function cfChat(kind, arg) {
   const g = cfGeo(); if (!g) return 'Place panels first — the frame follows the panel group.';
-  const startNote = () => { if (cfOn()) return ''; if (cfKept()) { S.system.custom.on = true; return 'Custom frame shape on (your last shape). '; } let t = null; try { t = customFromAuto(R); } catch (e) { t = null; } S.system.custom = t && t.legs.length ? t : { on: true, ...cfPreset('diag2') }; return 'Custom frame shape on — it starts as the auto frame. '; };
-  if (kind === 'off') { if (!cfOn()) return 'The frame is already the auto frame.'; S.system.custom = { ...S.system.custom, on: false }; return 'Back to the auto frame (your custom shape is kept for later).'; }
+  const startNote = () => { if (cfOn()) return ''; if (cfKept()) { cfH().custom.on = true; return 'Custom frame shape on (your last shape). '; } let t = null; try { t = customFromAuto(R); } catch (e) { t = null; } cfH().custom = t && t.legs.length ? t : { on: true, ...cfPreset('diag2') }; return 'Custom frame shape on — it starts as the auto frame. '; };
+  if (kind === 'off') { if (!cfOn()) return 'The frame is already the auto frame.'; cfH().custom = { ...cfH().custom, on: false }; return 'Back to the auto frame (your custom shape is kept for later).'; }
   if (kind === 'on') { const n = startNote(); return n ? n + 'Say for example “add a middle leg”, “rake the legs out 0.3 m”, “fixed bases”, “add a diagonal” — or tap a leg in the 3D view.' : 'The custom frame shape is already on.'; }
-  if (kind === 'preset') { const p = cfPreset(arg); if (!p) return ''; S.system.custom = { on: true, ...p, along: S.system.custom.along || 'x' }; return `Frame shape: ${(CF_PRESETS.find(x => x[0] === arg) || [, arg])[1]} (for every panel group); sizes are picked automatically.`; }
+  if (kind === 'preset') { const p = cfPreset(arg); if (!p) return ''; cfH().custom = { on: true, ...p, along: cfH().custom.along || 'x' }; return `Frame shape: ${(CF_PRESETS.find(x => x[0] === arg) || [, arg])[1]} (for every panel group); sizes are picked automatically.`; }
   let pre = startNote();
   const T = cfT(), ord = cfOrder(), Ls = g.Ls, r3 = cfR3;
   if (kind === 'addleg') {
@@ -8598,19 +9111,26 @@ function renderPres() {
 
 /* ---------- Main loop & wiring ---------- */
 let compTimer = null, skipAsmRender = false;
-function scheduleCompute(delay = 250, fromAsm = false) { clearTimeout(compTimer); skipAsmRender = fromAsm; compTimer = setTimeout(runCompute, delay); }
+function scheduleCompute(delay = 250, fromAsm = false) { clearTimeout(compTimer); skipAsmRender = fromAsm; document.body.classList.add('computing'); compTimer = setTimeout(runCompute, delay); }
 function runCompute() {
   try { R = compute(S); }
   catch (e) { console.error(e); $('#tabBody').innerHTML = `<div class="warnbox fail"><b>Calculation error:</b> ${esc(e.message)}<br><span class="muted">Check the inputs; you can also reset assumptions or reload the demo from the Design menu.</span></div>`; return; }
-  renderKPIs(); renderFixBar(); renderTabs();
-  if (!(skipAsmRender && curTab === 'asm')) renderCurrentTab();
+  // the customer page hides the editor (tabs, inputs, numbers): don't draw it — on a phone its charts alone cost >1 s
+  if (!CUSTOMER_MODE) {
+    renderKPIs(); renderFixBar(); renderTabs();
+    if (!(skipAsmRender && curTab === 'asm')) renderCurrentTab();
+    refreshForm(); renderPres();
+  }
   skipAsmRender = false;
-  refreshForm(); renderPres(); renderProposalPanel();
+  renderProposalPanel();
   try { buildScene(R); } catch (e) { console.error('3D build failed', e); }
   teRefresh();
   saveSoon();
   histRecord();
+  document.body.classList.remove('computing');
 }
+// a phone turned to landscape (or a window made wide) while editing: switch the layout to match
+addEventListener('resize', () => { if (typeof TE !== 'undefined' && TE.open) teFocusMode(true); if (isDesktop()) teFocusMode(false); });
 const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 const safeName = suffix => (S.project.name || 'pv-design').replace(/[^\w-]+/g, '_') + suffix;
 /** Replace the whole design (import, link, demo, new) and redraw everything. */
@@ -8699,7 +9219,7 @@ function openMore() {
 
 function setupUI() {
   document.body.classList.toggle('viewmode', viewOnly);
-  renderForm(); bindInputs($('#inputs')); renderSecNav();
+  if (!CUSTOMER_MODE) { renderForm(); bindInputs($('#inputs')); renderSecNav(); }
   setupChat();
   $('#btnUndo').onclick = () => histGo(-1);
   $('#btnRedo').onclick = () => histGo(1);
@@ -8803,7 +9323,7 @@ initExtras(); initTapEdit();
   [['#btnTE', () => teOpen('table', null, 'all')], ['#btnTERoof', () => teOpen('roof')]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop.open').forEach(m => m.classList.remove('open')); f(); }); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-teopen]'); if (b) teOpen('table', b.dataset.teopen, 'one'); });
 // test hook (only with ?debug in the URL): exposes internals to the console
-if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall, teOpen, compute, customFromAuto, get customErr() { return customErr; }, fr2Solve, fr2CheckEave, fr2Along, girderCheck, get V() { return V; } };
+if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, custLink, proposalOptions, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall, teOpen, compute, customFromAuto, get customErr() { return customErr; }, fr2Solve, fr2CheckEave, fr2Along, girderCheck, get V() { return V; } };
 if (urlLoadError) messageBox('Design link could not be read', 'The design in this link is damaged or incomplete, so the last design saved in this browser (or the demo) was opened instead.');
 init3D().then(ok => { if (ok && R) { buildScene(R); updateSun(); } });
 </script>
