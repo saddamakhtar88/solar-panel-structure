@@ -1307,20 +1307,29 @@ async function loadFromURL() {
   catch (e) { console.warn('Design in the link could not be read:', e); urlLoadError = e.message || String(e); }
   return null;
 }
-let urlLoadError = null, lastCode = '';
+let urlLoadError = null, lastCode = '', shareCode = '';
 /** Read-only (customer) view: opened with &m=view; never writes the browser's saved design. */
 let viewOnly = typeof location !== 'undefined' && new URLSearchParams(location.search).get('m') === 'view';
-/** Write the current design into the address bar (replaceState: no history spam, reload keeps the design). */
+/** Put a changed address in the bar without a new history entry. Always passes the full same-origin address: a
+ *  path alone that starts with "//" (e.g. …github.io//solar-panel-structure/) would be read as another website and
+ *  refused. Repeated slashes in the path are tidied. Returns false when the browser refuses (e.g. file://). */
+function setAddress(u) {
+  try { u.pathname = u.pathname.replace(/\/{2,}/g, '/'); history.replaceState(null, '', u.href); return true; }
+  catch (e) { try { history.replaceState(null, '', location.href.split(/[?#]/)[0].replace(/([^:])\/{2,}/g, '$1/') + u.search + u.hash); return true; } catch (e2) { return false; } }
+}
+/** Write the current design into the address bar (replaceState: no history spam, reload keeps the design).
+ *  Returns false when the link could not be updated (then the page must not claim it is saved in the link). */
 async function writeURL() {
   try {
-    const code = await encodeState(S);
-    if (code === lastCode) return;
-    lastCode = code;
+    const code = await encodeState(S); shareCode = code;
+    if (code === lastCode && new URLSearchParams(location.search).get('d') === code) return true;
     const u = new URL(location.href); u.searchParams.set('d', code); u.searchParams.delete('new');
-    history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString() + u.hash);
-  } catch (e) { /* e.g. file:// in some browsers — localStorage still keeps the design */ }
+    const ok = setAddress(u) && new URLSearchParams(location.search).get('d') === code;
+    if (ok) lastCode = code;
+    return ok;
+  } catch (e) { return false; }
 }
-function shareLink() { const u = new URL(location.href); if (lastCode) u.searchParams.set('d', lastCode); return u.href; }
+function shareLink() { const u = new URL(location.href); u.pathname = u.pathname.replace(/\/{2,}/g, '/'); if (shareCode || lastCode) u.searchParams.set('d', shareCode || lastCode); return u.href; }
 function loadSaved() {
   try { const raw = localStorage.getItem(STORE_KEY); if (raw) return normaliseState(JSON.parse(raw)); } catch (e) { /* storage blocked */ }
   return null;
@@ -1332,7 +1341,7 @@ function saveSoon() {
     let ok = true;
     if (viewOnly) { writeURL(); return; }
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { ok = false; }
-    writeURL().then(() => setSaveState((ok ? 'saved in link & browser ' : 'saved in link ') + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })));
+    writeURL().then(inLink => setSaveState((inLink ? (ok ? 'saved in link & browser ' : 'saved in link ') : ok ? '⚠️ saved in this browser only — the address could not be updated; use Share to copy a link · ' : '⚠️ not saved — ') + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })));
   }, 500);
 }
 function setSaveState(t) { const el = document.getElementById('saveState'); if (el) el.textContent = t; }
@@ -6095,7 +6104,7 @@ function setViewMode(on) {
   document.body.classList.toggle('viewmode', on);
   const u = new URL(location.href);
   if (on) u.searchParams.set('m', 'view'); else u.searchParams.delete('m');
-  try { history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString() + u.hash); } catch (e) { /* file:// */ }
+  setAddress(u);
   if (on) { openInputs(false); if (typeof closeChat === 'function') closeChat(); }
   else { histRecord(); setSaveState('editing — changes are saved in the link & browser'); }
   setTimeout(() => { resize3D(); renderCurrentTab(); }, 50);
@@ -9323,7 +9332,7 @@ initExtras(); initTapEdit();
   [['#btnTE', () => teOpen('table', null, 'all')], ['#btnTERoof', () => teOpen('roof')]].forEach(([id, f]) => { const b = $(id); if (b) b.addEventListener('click', () => { $$('.menu-pop.open').forEach(m => m.classList.remove('open')); f(); }); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-teopen]'); if (b) teOpen('table', b.dataset.teopen, 'one'); });
 // test hook (only with ?debug in the URL): exposes internals to the console
-if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, custLink, proposalOptions, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall, teOpen, compute, customFromAuto, get customErr() { return customErr; }, fr2Solve, fr2CheckEave, fr2Along, girderCheck, get V() { return V; } };
+if (new URLSearchParams(location.search).has('debug')) window.__pvsd = { get R() { return R; }, get S() { return S; }, custLink, decodeState, encodeState, teSet, get lastCode() { return lastCode; }, proposalOptions, HIST, CHAT, chatParse, runParsed, agentTool, agentDesign, chatSend, histGo, groqCall, teOpen, compute, customFromAuto, get customErr() { return customErr; }, fr2Solve, fr2CheckEave, fr2Along, girderCheck, get V() { return V; } };
 if (urlLoadError) messageBox('Design link could not be read', 'The design in this link is damaged or incomplete, so the last design saved in this browser (or the demo) was opened instead.');
 init3D().then(ok => { if (ok && R) { buildScene(R); updateSun(); } });
 </script>
