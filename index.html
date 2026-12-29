@@ -1159,6 +1159,9 @@ function defaultAssumptions() {
       pcc:   { name:'Precast concrete pavers, 50 mm', kg:120, rate:900 },
       catwalk: { name:'Raised catwalk on posts (grating deck, handrail, ladders)', kg:0, rate:0 },
     },
+    // In-table walkway of thin steel frames instead of grating (looks like a flat ladder): two rails + rungs every
+    // 0.3 m, HDG, clamped to the purlins. Look and material only — kg/m² and ₹/m² of walkway (editable)
+    walkFrames: { kg: 12, rate: 1800, pitch: 0.3 },
     // Raised catwalk (walkable platform between panels for cleaning) [SIMPLIFIED: braced post-and-stringer frame]
     catwalk: {
       LL: 1.5,          // kN/m², IS 875-2 access platforms / walkways for maintenance (light access)
@@ -1208,8 +1211,13 @@ function demoState() {
               paths:[ { name:'Access walkway from stair door', ex:3.1, sn:3.7, w:8.4, d:0.7, under:true } ],
               removed:[], added:[], ncOver:{} },
     module: { preset:'m550', Wp:550, L:2278, W:1134, T:35, mass:28, bifacial:false, tc:-0.35, orient:'P', nr:2, nc:5,
-              gap:20, cleanEvery:0, cleanAt:'', cleanRowsAt:'', cleanW:0.6, cleanWalk:false },   // module gap (mm); cleaning gaps every N modules, or (cleanEvery −1) after the modules listed in cleanAt
+              gap:20, cleanEvery:0, cleanAt:'', cleanRowsAt:'', cleanW:0.6, cleanWalk:false,
+              walkBuild:'grating' },   // in-table walkway: 'grating' (GI / FRP, layout.cat.deck) or 'frames' (thin steel frames, flat-ladder look)   // module gap (mm); cleaning gaps every N modules, or (cleanEvery −1) after the modules listed in cleanAt
     system: { target:5, tiltMode:'auto', tilt:20, azimuth:180, material:'hdg', coating:80, frameSpacing:0,
+              perPanel:0,           // frames under each panel (1 or 2, placed under the panels; 0 = off)
+              frames:0,             // frames per table (0 = from the spacing / auto); spacing and frames are never both set
+              endIn:0,              // m, end frames further in from the table ends (quick fix for supports past the roof edge)
+              pinned:[],            // layout choices the app had made and kept when the designer changed another one (pinLayout)
               sections:{ purlin:'auto', rafter:'auto', column:'auto', brace:'auto', girder:'auto' }, legs:0,   // legs per rafter (0 = auto)
               postEvery:0,          // posts under every k-th rafter, girders carry the rest (0 = auto by objective)
               objective:'cost',     // cost | value (girders allowed) | space (fewest posts)
@@ -2269,14 +2277,34 @@ function designStructure(S, P, L, W, fmSpec) {
  *  posts and pedestals stay on the roof (0.35 m margin: half a pedestal + a little). Along-row axis: x (E–W tents: z).
  *  L.insetAdd: extra inset found after the design when a pedestal came out bigger than that margin (computeAll). */
 function endFrameInset(S, L) {
-  if (!L || !(L.overhang > 0)) return 0;
+  if (!L || !(L.overhang > 0)) return Math.max(0, +S.system.endIn || 0);
   const I = S.install, ew = IT[I.type].system === 'ew', h = (ew ? I.roofW : I.roofL) / 2 - 0.35;
   let req = -Infinity;
   for (const t of L.tables || []) { const a0 = ew ? t.fp.z0 : t.fp.x0, a1 = ew ? t.fp.z1 : t.fp.x1; req = Math.max(req, a1 - h, -h - a0); }
-  return Math.max(0, req + (L.insetAdd || 0));
+  return Math.max(0, req + (L.insetAdd || 0)) + Math.max(0, +S.system.endIn || 0);
 }
 /** End frames: the usual purlin cantilever, or further in when the panels pass the roof edge (purlins then checked
  *  as cantilevers, ctx.purlCant). */
+/** Frames placed under the panels (system.perPanel = 1 or 2 per panel, at ½ — or ¼ and ¾ — of each panel's width).
+ *  The bays are then not all equal (wider at cleaning gaps): the checks use the longest bay for the purlin span, the
+ *  rafter load width and the girder span (conservative). */
+function panelFrames(ctx) {
+  const n = Math.round(+ctx.S.system.perPanel || 0), td = ctx.td; if (!(n >= 1) || ctx.ew) { ctx.frameXs = null; return null; }
+  const qs = n === 1 ? [0.5] : [0.25, 0.75], xs = [];
+  for (let j = 0; j < td.nc; j++) for (const q of qs) xs.push(+(colX(td, j) + q * td.across).toFixed(4));
+  if (xs.length < 2) { ctx.frameXs = null; return null; }
+  const s = Math.max(...xs.slice(1).map((x, i) => x - xs[i])), ovMax = Math.max(xs[0], ctx.Wt - xs[xs.length - 1]);
+  ctx.purlCant = ovMax > ctx.A.purlinOverhang + 1e-6 ? ovMax : 0; ctx.frameXs = xs;
+  return { xs, nf: xs.length, s, ov: xs[0] };
+}
+/** Spacing set by the designer: used exactly — the purlins overhang the end frames by what is left (checked as a
+ *  cantilever when longer than usual). Not with a frame count set (then the frames spread evenly). */
+function fixedFrames(ctx, ov0) {
+  const sys = ctx.S.system, s = +sys.frameSpacing, Wt = ctx.Wt; if (!(s > 0) || sys.frames > 0) return null;
+  let nb = Math.max(1, Math.round((Wt - 2 * ov0) / s)); if (nb > 1 && (Wt - nb * s) / 2 < 0.05) nb--;
+  const ov = (Wt - nb * s) / 2; ctx.purlCant = ov > ctx.A.purlinOverhang + 1e-6 ? ov : 0;
+  return { nf: nb + 1, s, ov };
+}
 function endOverhang(ctx, Wt) {
   const ov = Math.max(Math.min(ctx.A.purlinOverhang, Wt / 6), Math.min(ctx.ovReq || 0, Wt / 3));
   ctx.purlCant = ov > ctx.A.purlinOverhang + 1e-6 ? ov : 0;
@@ -2375,10 +2403,11 @@ function designFrame(ctx) {
   ctx.trib = ctx.td.along / 2;  // two purlins per module row
   ctx.ewRidge = ctx.ew;
   const obj = OBJECTIVES[sys.objective] ? sys.objective : 'cost';
-  const ov = endOverhang(ctx, Wt), span0 = Wt - 2 * ov;
-  const fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
+  const ov0 = endOverhang(ctx, Wt), FX = panelFrames(ctx) || fixedFrames(ctx, ov0), ov = FX ? FX.ov : ov0, span0 = Wt - 2 * ov;
+  const fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0, userNf = Math.round(+sys.frames || 0);
   let nfList = [];
-  if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
+  if (userNf >= 2) nfList = [userNf];
+  else if (FX) nfList = [FX.nf];
   else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= sMax) nfList.push(nf); }
   if (!nfList.length) nfList = [2];
   // legs per rafter: user value, else try 2 … enough legs to keep the rafter span near 1.8 m (E–W tents keep 2)
@@ -2394,7 +2423,7 @@ function designFrame(ctx) {
   for (const ns of nsList) {
     setLegs(ctx, ns);
     for (const nf of nfList) for (const k0 of kList) {
-      const s = span0 / (nf - 1), k = Math.min(k0, nf - 1);
+      const s = FX ? FX.s : span0 / (nf - 1), k = Math.min(k0, nf - 1);
       if (k0 > 1 && k0 > nf - 1 && userK < 1) continue;
       if (k > 1 && userK < 1 && k * s > (A.girderMaxSpan || 8)) continue;
       const r = designForSpacing(ctx, nf, s, ov, Math.max(1, k));
@@ -2432,7 +2461,7 @@ function designFrame(ctx) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   return { system:'frame', portal:ctx.portal, ctx, objective: obj, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec, girder: r.gir ? r.gir.sec : null },
-    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, legIn:ctx.legIn || 0, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, legIn:ctx.legIn || 0, xs:ctx.frameXs || null, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
     maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs, cost:r.cost };
 }
 /** Check rows for purlins (span s) — shared by auto and custom frames. */
@@ -2943,7 +2972,8 @@ function fr2CheckRafter(ctx, an, sec) {
   let w = { u: 0 };
   for (const c of an.raf) { const u = Math.max(c.Nc, c.Nt) / Nd + c.M / (Md * (c.up ? chi : 1)); if (u > w.u) w = { u, ...c }; }
   const V = Math.max(...an.raf.map(c => c.V)), uV = V / Vd, delta = an.defl * an.secs.rafter.Ix / sec.Ix, uD = delta / an.deflLim;
-  return { util: Math.max(w.u, uV, uD), uNM: w.u, worst: w, Nd, Md, chi, V, Vd, uV, delta, dAll: an.deflLim, uD, span: an.span };
+  const side = null;
+  return { util: Math.max(w.u, uV, uD, side ? side.u : 0), side, uNM: w.u, worst: w, Nd, Md, chi, V, Vd, uV, delta, dAll: an.deflLim, uD, span: an.span };
 }
 function fr2CheckLegs(ctx, an, sec, braced) {
   const A = ctx.A, m = matOf(ctx, sec), raf = an.secs.rafter;
@@ -2964,7 +2994,7 @@ function fr2CheckLegs(ctx, an, sec, braced) {
     if (AL) {
       // wind along the row: largest leg compression (conservative) + weak-axis bending from the knee frame
       const Ka = g.base === 'fix' ? A.Kportal : 2.0, capA = compCapacity(ctx, sec, m, g.len, Ka), MdW = secZy(sec) * m.fy / A.gm0 / 1e6;
-      const Nc = Math.max(0, ...an.legs[li].map(c => c.Nc)), sc = an.along.secs.column, swayA = AL.sway * secIw(sc) / secIw(sec), dAll = g.h * 1000 / A.swayLimit;
+      const Nc = Math.max(0, ...an.legs[li].map(c => c.Nc)) + (AL.type === 'x' ? AL.Npost : 0), sc = an.along.secs.column, swayA = AL.sway * secIw(sc) / secIw(sec), dAll = g.h * 1000 / A.swayLimit;
       const uN = Nc / capA.Nd + AL.Mpost / MdW;
       along = { K: Ka, cap: capA, MdW, Nc, M: AL.Mpost, u: uN, sway: swayA, dAll, uS: swayA / dAll, uLam: capA.lam / A.lamMaxCol };
     }
@@ -2972,7 +3002,7 @@ function fr2CheckLegs(ctx, an, sec, braced) {
   });
   return { legs, util: Math.max(...legs.map(l => l.util)) };
 }
-function fr2CheckBraces(ctx, an, sec, npf) {
+function fr2CheckBraces(ctx, an, sec, npf, forPick) {
   const A = ctx.A, m = matOf(ctx, sec), items = [];
   for (const bg of an.braces) {
     const cap = compCapacity(ctx, sec, m, bg.L, 1.0);
@@ -2980,6 +3010,19 @@ function fr2CheckBraces(ctx, an, sec, npf) {
     for (const c of bg.env) { const comp = c.Nc >= c.Nt, N = comp ? c.Nc : c.Nt, u = (comp ? N / cap.Nd : N / cap.Td) + c.M / cap.Md; if (u > w.u) w = { u, N, comp, combo: c.combo + ' · ' + c.wind }; }
     items.push({ name: `Brace ${bg.bi + 1}`, bi: bg.bi, N: w.N, L: bg.L, comp: w.comp, cap: w.comp ? cap.Nd : cap.Td, u: Math.max(w.u, cap.lam / A.lamMaxBrace), lam: cap.lam, lamMax: A.lamMaxBrace,
       formula: `frame analysis, ${w.combo}: N = ${w.N.toFixed(2)} kN ${w.comp ? 'compression' : 'tension'}` });
+  }
+  if (an.along && an.along.mixed) {   // per leg line, each with its own size (not the frame brace size being picked)
+    const inFrame = Math.max(0, ...items.map(i => i.u));
+    for (const L of an.along.lines) {
+      const sc = L.sec, ms = sc && matOf(ctx, sc), pc = (L.share * 100).toFixed(0);
+      if (L.type === 'x') { const cap = compCapacity(ctx, sc, ms, L.Lx, 1.0);
+        items.push({ name: `X-cross along the row, ${L.name.toLowerCase()} line`, along: true, li: L.li, sec: sc, N: L.Nx, L: L.Lx, comp: false, cap: cap.Td, u: Math.max(L.Nx / cap.Td, cap.lam / A.lamMaxTie), lam: cap.lam, lamMax: A.lamMaxTie,
+          formula: `${pc} % of F_long = ${an.along.Flong.toFixed(2)} kN by stiffness along the row (leg lines tied by the purlin–rafter grid): N = F/(n_bays·cosθ) = ${L.F.toFixed(2)}/(${an.along.nb}×${L.c.toFixed(2)}) = ${L.Nx.toFixed(2)} kN (tension only)` }); }
+      if (L.type === 'knee') { const cap = compCapacity(ctx, sc, ms, L.Lk, 1.0);
+        items.push({ name: `Knee braces along the row, ${L.name.toLowerCase()} line`, along: true, li: L.li, sec: sc, N: L.Nknee, L: L.Lk, comp: true, cap: cap.Nd, u: Math.max(L.Nknee / cap.Nd, L.Nknee / cap.Td, cap.lam / A.lamMaxBrace), lam: cap.lam, lamMax: A.lamMaxBrace,
+          formula: `${pc} % of F_long = ${an.along.Flong.toFixed(2)} kN by stiffness along the row: N = ${L.Nknee.toFixed(2)} kN, either sign (wind both ways)` }); }
+    }
+    return { items, util: forPick ? inFrame : Math.max(0, ...items.map(i => i.u)), alongU: Math.max(0, ...items.filter(i => i.along).map(i => i.u)) };
   }
   if (an.along && an.along.lines) {
     const L = an.along.lines.reduce((w, x) => x.Nknee > w.Nknee ? x : w, an.along.lines[0]), Lk = L.a * Math.SQRT2, capK = compCapacity(ctx, sec, m, Lk, 1.0);
@@ -3006,12 +3049,16 @@ function customAlongKnee(S) { return !!(S.system.custom && S.system.custom.on &&
 function secZy(sec) { return sec.Zy || (sec.rmin * sec.rmin * sec.A) / (0.7 * (sec.b || sec.h)); }
 function secIw(sec) { return sec.Iw || sec.rmin * sec.rmin * sec.A; }
 function fr2AlongFlong(ctx, F) { const A = ctx.A, Gt = F.G * ctx.Wt / F.s; return 1.5 * Math.max(A.cfFriction * ctx.pdT * ctx.zfGov * ctx.Ls * ctx.Wt, ctx.Ah * Gt); }
-function fr2Along(ctx, an, secs, s, pf) {
+function fr2AlongUnitM(ctx, an, secs, s, pf, only) {
   // the unit-load analysis depends only on sections, leg heights/ends and post positions: re-used across the sizing loop
-  const key = [secs.column.name, secs.girder.name, secs.brace.name, s.toFixed(4), pf.join(','), ...an.m.legGeo.map(L => `${L.h.toFixed(3)}${L.base}${L.top}`)].join('|');
-  const memo = ctx.alongMemo || (ctx.alongMemo = new Map()), hit = memo.get(key), Flong = fr2AlongFlong(ctx, an.F);
-  const out = hit || fr2AlongUnit(ctx, an, secs, s, pf);
+  const key = [secs.column.name, secs.girder.name, secs.brace.name, s.toFixed(4), pf.join(','), only ? [...only].join('.') : '*', ...an.m.legGeo.map(L => `${L.h.toFixed(3)}${L.base}${L.top}`)].join('|');
+  const memo = ctx.alongMemo || (ctx.alongMemo = new Map()), hit = memo.get(key);
+  const out = hit || fr2AlongUnit(ctx, an, secs, s, pf, only);
   if (!hit) memo.set(key, out);
+  return out;
+}
+function fr2Along(ctx, an, secs, s, pf) {
+  const out = fr2AlongUnitM(ctx, an, secs, s, pf), Flong = fr2AlongFlong(ctx, an.F);
   if (out.mech) return out;
   const lines = out.lines.map(L => ({ ...L })), kSum = lines.reduce((t, L) => t + L.k, 0);
   for (const L of lines) {
@@ -3021,12 +3068,13 @@ function fr2Along(ctx, an, secs, s, pf) {
   }
   return { Flong, npf: out.npf, bay: out.bay, lines, secs: out.secs };
 }
-function fr2AlongUnit(ctx, an, secs, s, pf) {
+function fr2AlongUnit(ctx, an, secs, s, pf, only) {
   const A = ctx.A, g = an.m.legGeo, npf = pf.length, xs = pf.map(i => i * s);
   const col = secs.column, gir = secs.girder, br = secs.brace, Ec = matOf(ctx, col).E, Eg = matOf(ctx, gir).E, Eb = matOf(ctx, br).E;
   const bay = npf > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : 9;
   const lines = [];
   for (let li = 0; li < g.length; li++) {
+    if (only && !only.has(li)) continue;
     const h = Math.max(g[li].h, 0.3), a = Math.min(A.knee, 0.45 * h, 0.45 * bay), base = g[li].base === 'fix';
     const nodes = [], els = [], post = [], knee = [], beam = [], tops = [], bases = [];
     const node = (x, y, fix) => { nodes.push({ x, y, fix: fix || [0, 0, 0] }); return nodes.length - 1; };
@@ -3055,6 +3103,59 @@ function fr2AlongUnit(ctx, an, secs, s, pf) {
   }
   return { npf, bay, lines, secs: { column: col, girder: gir, brace: br } };
 }
+/* ---------- Along the row, chosen per leg line (custom frames) ----------
+ * Each leg line gets an X-cross in the end bays ('x'), knee braces at every post with an eave beam ('knee'), or
+ * nothing ('none': the posts alone — cantilevers when their bases are fixed, free when pinned). F_long is shared by the
+ * lines in proportion to their stiffness along the row (rafters and purlins tie the lines together: all post tops move
+ * alike: the purlin–rafter grid with the frames, braced in their own plane, keeps the table from turning in plan — the
+ * same assumption as the usual rear-only X-bracing). Each line's braces are sized on their own, or fixed by the designer. Used only when the designer chose something per line (else the earlier, unchanged rules). */
+const ALONG_NAMES = { x: 'X-cross', knee: 'Knee braces', none: 'Nothing' };
+function alongMixed(tpl) { return !!(tpl && ((tpl.alongBy && Object.keys(tpl.alongBy).length) || (tpl.alongSec && Object.keys(tpl.alongSec).length))); }
+function alongDefault(tpl, li, n, braced) { return tpl.along === 'knee' ? 'knee' : (braced ? li === n - 1 : li === 0 || li === n - 1) ? 'x' : 'none'; }
+function alongTypeOf(tpl, geo, li, braced) { const v = tpl.alongBy && tpl.alongBy[geo[li].ti]; return ALONG_NAMES[v] ? v : alongDefault(tpl, li, geo.length, braced); }
+function fr2AlongMix(ctx, an, secs, s, pf, braced, tpl) {
+  const A = ctx.A, g = an.m.legGeo, npf = pf.length, Flong = fr2AlongFlong(ctx, an.F), xs = pf.map(i => i * s), Ls = ctx.Ls;
+  const bay = npf > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : 9, nb = npf >= 3 ? 2 : 1;
+  const types = g.map((_, li) => alongTypeOf(tpl, g, li, braced));
+  const list = sectionList({ ...ctx, S: { ...ctx.S, system: { ...ctx.S.system, sections: {} } } }, 'brace');
+  const own = li => { const id = tpl.alongSec && tpl.alongSec[g[li].ti]; return id ? A.sections.find(x => x.id === id) || null : null; };
+  const kneeSet = new Set(types.map((t, i) => t === 'knee' ? i : -1).filter(i => i >= 0));
+  if (types.some(t => t === 'x') && npf < 2) return { mech: true, msg: 'An X-cross along the row needs at least two post frames — use knee braces or posts under more frames.' };
+  const kn = kneeSet.size ? fr2AlongUnitM(ctx, an, secs, s, pf, kneeSet) : null;
+  if (kn && kn.mech) return kn;
+  const col = secs.column, Ec = matOf(ctx, col).E, EIw = Ec * secIw(col) * 1e-9;
+  const secX = g.map((_, li) => types[li] === 'x' ? own(li) || list[0] : null);
+  let lines = null, kSum = 0;
+  for (let it = 0; it < 5; it++) {
+    lines = g.map((G, li) => {
+      const t = types[li], h = Math.max(G.h, 0.3), base = G.base === 'fix', zero = { Mbeam: 0, Nbeam: 0, Nknee: 0, Mpost: 0, Npost: 0, Mbase: 0, Hbase: 0 };
+      if (t === 'knee') { const U = kn.lines.find(L => L.li === li); return { ...zero, ...U, type: t }; }
+      if (t === 'x') { const sc = secX[li], Lx = Math.hypot(bay, h), c = bay / Lx; return { ...zero, li, name: G.name, h, a: 0, base, type: t, Lx, c, sn: h / Lx, sec: sc, k: nb * matOf(ctx, sc).E * sc.A / 1000 * c * c / Lx }; }
+      return { ...zero, li, name: G.name, h, a: 0, base, type: t, k: base ? npf * 3 * EIw / (h * h * h) : 0 };
+    });
+    kSum = lines.reduce((t, L) => t + L.k, 0);
+    if (!(kSum > 1e-9)) return { mech: true, msg: 'Along the row nothing holds the table: no leg line has an X-cross or knee braces and the leg bases are pinned. Give at least one leg line an X-cross or knee braces, or fix the leg bases.' };
+    let moved = false;
+    for (const L of lines) if (L.type === 'x' && !own(L.li)) {
+      const f = Flong * L.k / kSum, N = f / (nb * L.c);
+      const pick = list.find(sc => { const cap = compCapacity(ctx, sc, matOf(ctx, sc), L.Lx, 1.0); return N <= cap.Td && cap.lam <= A.lamMaxTie; }) || list[list.length - 1];
+      if (pick !== secX[L.li]) { secX[L.li] = pick; moved = true; }
+    }
+    if (!moved) break;
+  }
+  const d = Flong / kSum;   // factored top displacement, m — the same for every line
+  for (const L of lines) {
+    const f = Flong * L.k / kSum; L.share = L.k / kSum; L.F = f;
+    if (L.type === 'knee') {
+      L.Mpost = L.post.M * f; L.Npost = L.post.N * f; L.Nknee = L.knee.N * f; L.Mbeam = L.beam.M * f; L.Nbeam = L.beam.N * f; L.Mbase = L.Mb * f; L.Hbase = L.Hb * f;
+      const Lk = L.a * Math.SQRT2; L.Lk = Lk;
+      L.sec = own(L.li) || list.find(sc => { const cap = compCapacity(ctx, sc, matOf(ctx, sc), Lk, 1.0); return L.Nknee <= Math.min(cap.Nd, cap.Td) && cap.lam <= A.lamMaxBrace; }) || list[list.length - 1];
+    } else if (L.type === 'x') { L.Nx = f / (nb * L.c); L.Npost = L.Nx * L.sn; L.Hbase = f / nb; }
+    else if (L.base) { const V = f / npf; L.Mpost = V * L.h; L.Mbase = V * L.h; L.Hbase = V; }
+    L.sway = d / 1.5 * 1000;
+  }
+  return { Flong, npf, bay, nb, lines, mixed: true, types, secs: { column: col, girder: secs.girder, brace: secs.brace } };
+}
 /** Fold the along-the-row base forces into the foundation adapter (a different wind direction: the larger governs). */
 function fr2AlongFound(an) {
   const al = an.along; if (!al || al.mech) return;
@@ -3081,7 +3182,9 @@ function customDesignForSpacing(ctx, tpl, nf, s, ov, k, braced, warm) {
   const purl = pickLightest(sectionList(ctx, 'purlin'), sec => purlinCheck(ctx, sec, s, zf));
   if (!purl.sec) return null;
   const lists = { rafter: sectionList(ctx, 'rafter'), column: sectionList(ctx, 'column'), brace: sectionList(ctx, 'brace'), girder: sectionList(ctx, 'girder') };
-  const ak = customAlongKnee(ctx.S), needG = kMax > 1 || ak;
+  const mixed = alongMixed(tpl), ord = customLegOrder(tpl), anyKnee = mixed ? ord.some((_, li) => alongTypeOf(tpl, ord, li, braced) === 'knee') : false;
+  const ak = mixed ? anyKnee : customAlongKnee(ctx.S), needG = kMax > 1 || ak;
+  const doAlong = a => { if (mixed) a.along = fr2AlongMix(ctx, a, secs, s, pf, braced, tpl); else if (ak) a.along = fr2Along(ctx, a, secs, s, pf); else return true; if (a.along.mech) return false; fr2AlongFound(a); return true; };
   if (!lists.rafter.length || !lists.column.length || !lists.brace.length || (needG && !lists.girder.length)) return null;
   const mid = l => l[Math.min(l.length - 1, Math.floor(l.length / 3))];
   // start from the sizes of the previous spacing tried (they rarely move far) — fewer re-analyses
@@ -3090,29 +3193,30 @@ function customDesignForSpacing(ctx, tpl, nf, s, ov, k, braced, warm) {
   for (let it = 0; it < 6; it++) {
     an = fr2Analyse(ctx, tpl, secs, purl.sec, pedH, s, kMax, zf);
     if (an.err || an.mech) return an;
-    if (ak) { an.along = fr2Along(ctx, an, secs, s, pf); if (an.along.mech) return { err: an.along.msg, alongMech: true }; fr2AlongFound(an); }
+    if (!doAlong(an)) return { err: an.along.msg, alongMech: true };
     const girdFn = sec => ak ? fr2CheckEave(ctx, an, sec, s, kMax) : girderCheck(ctx, an.Fs, sec, s, kMax);
     const next = { rafter: pickLightest(lists.rafter, sec => fr2CheckRafter(ctx, an, sec)).sec, column: pickLightest(lists.column, sec => fr2CheckLegs(ctx, an, sec, braced)).sec,
-      brace: pickLightest(lists.brace, sec => fr2CheckBraces(ctx, an, sec, npf)).sec, girder: needG ? pickLightest(lists.girder, girdFn).sec : null };
+      brace: pickLightest(lists.brace, sec => fr2CheckBraces(ctx, an, sec, npf, true)).sec, girder: needG ? pickLightest(lists.girder, girdFn).sec : null };
     const fnd = foundationDesign(ctx, an.F, zf, ctx.zGov);
     const same = ['rafter', 'column', 'brace', 'girder'].every(r => next[r] === secs[r]) && Math.abs(fnd.pedH - pedH) < 1e-6;
     secs = next; pedH = fnd.pedH;
     if (same) { conv = true; break; }   // the last analysis already used these sizes
   }
-  if (!conv) { an = fr2Analyse(ctx, tpl, secs, purl.sec, pedH, s, kMax, zf); if (an.err || an.mech) return an; if (ak) { an.along = fr2Along(ctx, an, secs, s, pf); if (an.along.mech) return { err: an.along.msg, alongMech: true }; fr2AlongFound(an); } }
+  if (!conv) { an = fr2Analyse(ctx, tpl, secs, purl.sec, pedH, s, kMax, zf); if (an.err || an.mech) return an; if (!doAlong(an)) return { err: an.along.msg, alongMech: true }; }
   const raf = fr2CheckRafter(ctx, an, secs.rafter), col = fr2CheckLegs(ctx, an, secs.column, braced), br = fr2CheckBraces(ctx, an, secs.brace, npf);
   const gir = ak ? fr2CheckEave(ctx, an, secs.girder, s, kMax) : kMax > 1 ? girderCheck(ctx, an.Fs, secs.girder, s, kMax) : null, fnd = foundationDesign(ctx, an.F, zf, ctx.zGov);
   // steel for a full table
   const nr = ctx.td.nr, Wt = ctx.Wt, Ls = ctx.Ls, g = an.m.legGeo, n = g.length;
   const legLen = g.reduce((a, L) => a + L.len, 0), braceLen = an.braces.reduce((a, b) => a + b.L, 0);
   const nb = npf >= 3 ? 2 : 1, hmax = Math.max(...g.map(L => L.h)), Lx = Math.hypot(kMax * s, hmax), xLines = braced ? 1 : 2;
-  const longLen = ak ? an.along.lines.reduce((t, L) => t + 2 * (npf - 1) * L.a * Math.SQRT2, 0) : xLines * nb * 2 * Lx;
+  const longLen = mixed ? 0 : ak ? an.along.lines.reduce((t, L) => t + 2 * (npf - 1) * L.a * Math.SQRT2, 0) : xLines * nb * 2 * Lx;
   const kg = { purlin: 2 * nr * (Wt + 0.06) * purl.sec.kgm, rafter: (fm ? fm.nRaf : nf) * (Ls + 0.1) * secs.rafter.kgm, column: npf * legLen * secs.column.kgm, brace: (npf * braceLen + longLen) * secs.brace.kgm };
-  if (gir) kg.girder = n * ((nf - 1) * s + 0.1) * secs.girder.kgm;
+  if (mixed) kg.brace += an.along.lines.reduce((t, L) => t + (L.type === 'x' ? nb * 2 * L.Lx : L.type === 'knee' ? 2 * (npf - 1) * L.Lk : 0) * (L.sec ? L.sec.kgm : 0), 0);
+  if (gir) kg.girder = (mixed && kMax <= 1 ? an.along.lines.filter(L => L.type === 'knee').length : n) * ((nf - 1) * s + 0.1) * secs.girder.kgm;
   const steel = (kg.purlin + kg.rafter + kg.column + kg.brace + (kg.girder || 0)) * (1 + ctx.A.miscPct / 100);
   const legsN = n * npf, cost = steel * ctx.S.cost.structKg + legsN * pedCostEstimate(ctx) + (fnd.ballast ? fnd.ballast.kg * 6 : 0);
   const util = Math.max(purl.util, raf.util, col.util, br.util, fnd.util, gir ? gir.util : 0);
-  return { nf, ns: n, s, ov, k: kMax, kReq: k, npf, pf, fm, purl, raf, col, br, gir, an, fnd, kg, steel, legs: legsN, cost, util, pedH, secs, along: ak };
+  return { nf, ns: n, s, ov, k: kMax, kReq: k, npf, pf, fm, purl, raf, col, br, gir, an, fnd, kg, steel, legs: legsN, cost, util, pedH, secs, along: ak, mixed };
 }
 /** Custom frame: try rafter spacings (or the fixed one) and keep the cheapest that passes. */
 function designCustomFrame(ctx) {
@@ -3120,9 +3224,10 @@ function designCustomFrame(ctx) {
   ctx.trib = ctx.td.along / 2;     // two purlins per module row (as designFrame)
   ctx.ewRidge = false;
   const obj = OBJECTIVES[sys.objective] ? sys.objective : 'cost';
-  const ov = endOverhang(ctx, Wt), span0 = Wt - 2 * ov, fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0;
+  const ov0 = endOverhang(ctx, Wt), FX = panelFrames(ctx) || fixedFrames(ctx, ov0), ov = FX ? FX.ov : ov0, span0 = Wt - 2 * ov, fixedS = sys.frameSpacing > 0 ? sys.frameSpacing : 0, sMax = obj === 'cost' ? 4.0 : 6.0, userNf = Math.round(+sys.frames || 0);
   let nfList = [];
-  if (fixedS) nfList = [Math.max(2, Math.ceil(span0 / fixedS - 1e-9) + 1)];
+  if (userNf >= 2) nfList = [userNf];
+  else if (FX) nfList = [FX.nf];
   else for (let nf = 2; nf <= 18; nf++) { const s = span0 / (nf - 1); if (s < 0.7) break; if (s <= sMax) nfList.push(nf); }
   if (!nfList.length) nfList = [2];
   // posts under every k-th rafter: the user's value, else searched by goal exactly as for auto frames
@@ -3134,7 +3239,7 @@ function designCustomFrame(ctx) {
   const braced = s0.rafter && s0.column && s0.brace && p0 ? fr2IsBraced(ctx, tpl, s0, p0) : false;
   const trials = [], cands = [], warmK = {}; let best = null, bad = null;
   search: for (const nf of nfList) for (const k0 of kList) {
-    const s = span0 / (nf - 1), k = Math.min(k0, nf - 1);
+    const s = FX ? FX.s : span0 / (nf - 1), k = Math.min(k0, nf - 1);
     if (k0 > 1 && k0 > nf - 1 && userK < 1) continue;
     if (k > 1 && userK < 1 && k * s > (A.girderMaxSpan || 8)) continue;
     const r = customDesignForSpacing(ctx, tpl, nf, s, ov, Math.max(1, k), braced, warmK[k]);
@@ -3162,7 +3267,8 @@ function designCustomFrame(ctx) {
   for (const z of ctx.zones) {
     const zf = zoneFactor(A, z), an = fr2Analyse(ctx, tpl, r.secs, r.purl.sec, r.pedH, r.s, r.k, zf);
     if (an.err || an.mech) { customErr = { msg: an.err || `The frame is unstable in the ${ZONE_NAMES[z].toLowerCase()} zone.` }; return null; }
-    if (r.along) { an.along = fr2Along(ctx, an, r.secs, r.s, r.pf); if (an.along.mech) { customErr = { msg: an.along.msg, along: true }; return null; } fr2AlongFound(an); }
+    if (r.mixed) { an.along = fr2AlongMix(ctx, an, r.secs, r.s, r.pf, braced, tpl); if (an.along.mech) { customErr = { msg: an.along.msg, along: true }; return null; } fr2AlongFound(an); }
+    else if (r.along) { an.along = fr2Along(ctx, an, r.secs, r.s, r.pf); if (an.along.mech) { customErr = { msg: an.along.msg, along: true }; return null; } fr2AlongFound(an); }
     const p = purlinCheck(ctx, r.purl.sec, r.s, zf), rf = fr2CheckRafter(ctx, an, r.secs.rafter), cc = fr2CheckLegs(ctx, an, r.secs.column, braced), bc = fr2CheckBraces(ctx, an, r.secs.brace, r.npf);
     const gc = r.along ? fr2CheckEave(ctx, an, r.secs.girder, r.s, r.k) : r.k > 1 ? girderCheck(ctx, an.Fs, r.secs.girder, r.s, r.k) : null, fnd = foundationDesign(ctx, an.F, zf, z);
     zoneRes[z] = { zf, purl: p, raf: rf, gir: gc, F: an.F, fnd, col: cc, br: bc, an, util: { purlin: p.util, rafter: rf.util, girder: gc ? gc.util : 0, column: cc.util, brace: bc.util, found: fnd.util } };
@@ -3173,12 +3279,12 @@ function designCustomFrame(ctx) {
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   const geo = g.an.m.legGeo, us = geo.map(L => L.xb).sort((a, b) => a - b), gap = us.length > 1 ? Math.max(...us.slice(1).map((u, i) => u - us[i])) : 0;
   return { system: 'frame', custom: true, braced, portal: false, fixedBase: tpl.legs.some(L => L.base === 'fix'), ctx, objective: obj,
-    sections: { purlin: r.purl.sec, rafter: r.secs.rafter, column: r.secs.column, brace: r.secs.brace, girder: r.k > 1 || r.along ? r.secs.girder : null }, alongKnee: !!r.along,
-    nf: r.nf, ns: r.ns, k: r.k, npf: r.npf, postFrames: r.pf, fm: r.fm, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
+    sections: { purlin: r.purl.sec, rafter: r.secs.rafter, column: r.secs.column, brace: r.secs.brace, girder: r.k > 1 || r.along ? r.secs.girder : null }, alongKnee: !!r.along, alongMix: !!r.mixed,
+    nf: r.nf, ns: r.ns, k: r.k, npf: r.npf, postFrames: r.pf, fm: r.fm, xs: ctx.frameXs || null, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
     trials, zoneRes, zGov: ctx.zGov, found, checks, maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.pedH, legs: r.legs, cost: r.cost,
     frame2d: { legs: geo.map(L => ({ ti: L.ti, s: L.s, rake: L.rake, base: L.base || 'pin', top: L.top || 'pin', h: L.h, len: L.len, name: L.name })),
       util: { legs: g.col.legs.map(l => l.util), braces: Object.fromEntries(g.br.items.filter(i => i.bi != null).map(i => [i.bi, i.u])), rafter: g.raf.util, knees: (g.br.items.find(i => i.along) || {}).u, eave: g.gir ? g.gir.util : 0 },
-      along: g.an.along ? g.an.along.lines.map(L => ({ li: L.li, a: L.a, share: L.share, sway: L.sway })) : null } };
+      along: g.an.along ? g.an.along.lines.map(L => ({ li: L.li, a: L.a, share: L.share, sway: L.sway, type: L.type || 'knee', sec: L.sec || null, u: (g.br.items.find(i => i.along && i.li === L.li) || {}).u })) : null } };
 }
 function buildCustomChecks(ctx, r, g, zoneRes, braced) {
   const A = ctx.A, C = [], rs = r.secs.rafter;
@@ -3188,6 +3294,8 @@ function buildCustomChecks(ctx, r, g, zoneRes, braced) {
   P('Rafter', 'Bending + axial (N/N_d + M/M_d)', rs, rf.uNM, 1, '—', rf.uNM,
     `2D frame analysis (direct stiffness), ${w.combo || '—'} · ${w.wind || ''}: N = ${Math.max(w.Nc || 0, w.Nt || 0).toFixed(2)} kN, M = ${(w.M || 0).toFixed(2)} kNm\nN_d = ${rf.Nd.toFixed(1)} kN; M_d = ${rf.Md.toFixed(2)} kNm${w.up ? ` × χ_LT ${rf.chi.toFixed(2)} (uplift — bottom flange unrestrained over ${rf.span.toFixed(2)} m)` : ''}`);
   P('Rafter', 'Shear', rs, rf.V, rf.Vd, 'kN', rf.uV, `V = ${rf.V.toFixed(2)} kN (frame analysis); V_d = ${rf.Vd.toFixed(2)} kN`);
+  if (rf.side) P('Rafter', 'Sideways bending: carries the along-row load to the braced leg lines', rs, rf.side.u, 1, '—', rf.side.u,
+    `rafter seen from above, F_long/n_post-frames spread along the slope, held at the leg tops by each line's share: M_side = ${rf.side.M.toFixed(2)} kNm\nM_side/M_d,weak + M_gravity/M_d = ${rf.side.M.toFixed(2)}/${rf.side.MdY.toFixed(2)} + ${rf.side.Mg.toFixed(2)}/${rf.side.Md.toFixed(2)} (linear sum, conservative)`);
   P('Rafter', `Deflection (span/${A.deflRafter}, cantilever 2c/${A.deflRafter})`, rs, rf.delta, rf.dAll, 'mm', rf.uD, `service DL + WL / DL + LL, relative to the chord between legs: δ = ${rf.delta.toFixed(1)} mm ≤ ${rf.dAll.toFixed(1)} mm`);
   if (g.gir && g.gir.uL != null) {
     const e = g.gir;
@@ -3203,10 +3311,10 @@ function buildCustomChecks(ctx, r, g, zoneRes, braced) {
     if (L.sway) P('Column', `${L.name} sway (h/${A.swayLimit}, service)`, r.secs.column, L.sway.dl, L.sway.dAll, 'mm', L.sway.u, `frame analysis, DL + WL/EL characteristic: Δ = ${L.sway.dl.toFixed(1)} mm ≤ ${L.sway.dAll.toFixed(1)} mm`);
     if (L.along) { const q = L.along;
       P('Column', `${L.name} — along the row: compression + weak-axis bending`, r.secs.column, q.u, 1, '—', q.u,
-        `knee frame along the row: N = ${q.Nc.toFixed(2)} kN (largest leg compression, conservative), M = ${q.M.toFixed(2)} kNm about the weak axis\nKL/r = ${q.K}×${(L.h * 1000).toFixed(0)}/${r.secs.column.rmin} = ${q.cap.lam.toFixed(0)}; N_d = ${q.cap.Nd.toFixed(1)} kN, M_d,weak = ${q.MdW.toFixed(2)} kNm → ${q.Nc.toFixed(2)}/${q.cap.Nd.toFixed(1)} + ${q.M.toFixed(2)}/${q.MdW.toFixed(2)} = ${q.u.toFixed(2)}`);
+        `${g.an.along && g.an.along.mixed ? `${ALONG_NAMES[(g.an.along.lines[L.i] || {}).type] || 'Knee braces'} on this line` : 'knee frame'} along the row: N = ${q.Nc.toFixed(2)} kN (largest leg compression, conservative), M = ${q.M.toFixed(2)} kNm about the weak axis\nKL/r = ${q.K}×${(L.h * 1000).toFixed(0)}/${r.secs.column.rmin} = ${q.cap.lam.toFixed(0)}; N_d = ${q.cap.Nd.toFixed(1)} kN, M_d,weak = ${q.MdW.toFixed(2)} kNm → ${q.Nc.toFixed(2)}/${q.cap.Nd.toFixed(1)} + ${q.M.toFixed(2)}/${q.MdW.toFixed(2)} = ${q.u.toFixed(2)}`);
       P('Column', `${L.name} sway along the row (h/${A.swayLimit}, service)`, r.secs.column, q.sway, q.dAll, 'mm', q.uS, `knee frame along the row, characteristic F_long: Δ = ${q.sway.toFixed(1)} mm ≤ ${q.dAll.toFixed(1)} mm`); }
   }
-  for (const it of g.br.items) P('Bracing', `${it.name} (L = ${it.L.toFixed(2)} m)`, r.secs.brace, it.N, it.cap, 'kN', it.u, `${it.formula}; capacity ${it.cap.toFixed(1)} kN; KL/r = ${it.lam.toFixed(0)} ≤ ${it.lamMax}`);
+  for (const it of g.br.items) P('Bracing', `${it.name} (L = ${it.L.toFixed(2)} m)`, it.sec || r.secs.brace, it.N, it.cap, 'kN', it.u, `${it.formula}; capacity ${it.cap.toFixed(1)} kN; KL/r = ${it.lam.toFixed(0)} ≤ ${it.lamMax}`);
   for (const z of Object.keys(zoneRes)) for (const fc of zoneRes[z].fnd.checks) C.push({ ...fc, sec: FOUNDS[ctx.found] });
   return C;
 }
@@ -3359,7 +3467,11 @@ function tableMembers(R, t) {
     }
     return out;
   }
-  const hr = sec.rafter.h / 1000, ov = Math.min(st.ov, Wt / 6), nf = Math.max(2, Math.round((Wt - 2 * ov) / st.s) + 1);
+  // frames exactly as designed on a full-length table (also a frame count / end inset set by the designer); a shorter
+  // table spreads frames at the design spacing
+  const full = st.nf >= 2 && R.layout.td && Math.abs(Wt - R.layout.td.Wt) < 0.01;
+  const xsF = full && st.xs && st.xs.length === st.nf ? st.xs : null;   // frames under the panels (uneven bays)
+  const hr = sec.rafter.h / 1000, ov = full ? (Wt - (st.nf - 1) * st.s) / 2 : Math.min(st.ov, Wt / 6), nf = full ? st.nf : Math.max(2, Math.round((Wt - 2 * ov) / st.s) + 1);
   for (let r = 0; r < t.nr; r++) for (const q of [0.25, 0.75]) {
     const s = rowY(td, r) + q * td.along;
     M('purlin', sec.purlin, P(-0.03, s, -hp / 2), P(Wt + 0.03, s, -hp / 2), { up: en });
@@ -3377,8 +3489,9 @@ function tableMembers(R, t) {
   // position rank of each leg (0 = front-most): single legs removed at one frame are named this way
   const rank = (() => { const nL = cf ? cf.legs.length : st.ns || 2, s0 = cf ? cf.legs.map(L => L.s) : Array.from({ length: nL }, (_, i) => i), o = s0.map((s, i) => ({ s, i })).sort((a, b) => a.s - b.s), r = []; o.forEach((x, k) => { r[x.i] = k; }); return r; })();
   const gone = new Set(st.fm ? st.fm.gone : []), alongK = !!(cf && st.alongKnee), pfs = st.postFrames && st.nf === nf ? st.postFrames : postFrames(nf, st.k || 1), gird = (pfs.length < nf || alongK) && sec.girder, hg = gird ? sec.girder.h / 1000 : 0;
-  const xAt = k => ov + k * (Wt - 2 * ov) / (nf - 1);
-  if (gird) for (let i = 0; i < n; i++) if (!shared(i))
+  const xAt = k => xsF ? xsF[k] : ov + k * (Wt - 2 * ov) / (nf - 1);
+  const eaveOnly = st.alongMix && cf && cf.along && pfs.length === nf;   // no girders needed: eave beams only on knee-braced lines
+  if (gird) for (let i = 0; i < n; i++) if (!shared(i) && !(eaveOnly && (cf.along[i] || {}).type !== 'knee'))
     M('girder', sec.girder, P(xAt(0) - 0.05, c + i * aSp, -(hp + hr + hg / 2)), P(xAt(nf - 1) + 0.05, c + i * aSp, -(hp + hr + hg / 2)), { up: en });
   for (let k = 0; k < nf; k++) {
     const x = xAt(k);
@@ -3418,23 +3531,29 @@ function tableMembers(R, t) {
   }
   // longitudinal X-bracing in the end bays between the rear legs (elevated: front and rear legs)
   const npf = tops.length;
-  if (alongK) {
-    // knee braces along the row: from every post to the eave beam on its leg line (pinned, 45°)
-    const kn = cf.along || [], U = cf.util.knees;
-    for (let bi = 0; bi < npf; bi++) for (let li = 0; li < tops[bi].length; li++) {
-      const t0 = tops[bi][li], b0 = bases[bi][li]; if (!t0) continue; const a = (kn.find(q => q.li === li) || kn[0] || { a: A.knee }).a, len = Math.hypot(...sub(t0, b0)), p1 = add(t0, mul(sub(b0, t0), a / Math.max(len, a)));
-      for (const nb of [bi - 1, bi + 1]) { if (nb < 0 || nb >= npf || !tops[nb][li]) continue; const dir = norm(sub(tops[nb][li], t0)); M('brace', sec.brace, p1, add(t0, mul(dir, a)), { up: [0, 1, 0], xb: true, knee: true, util: U }); }
+  // per leg line (custom frame, chosen per line): X-cross, knee braces or nothing, each line with its own size
+  const mixT = st.alongMix && cf && cf.along ? cf.along : null;
+  const kneeLine = (li, bsec, U) => {
+    const kn = cf.along || [];
+    for (let bi = 0; bi < npf; bi++) {
+      const t0 = tops[bi][li], b0 = bases[bi][li]; if (!t0) continue; const a = (kn.find(q => q.li === li) || kn[0] || { a: A.knee }).a || A.knee, len = Math.hypot(...sub(t0, b0)), p1 = add(t0, mul(sub(b0, t0), a / Math.max(len, a)));
+      for (const nb of [bi - 1, bi + 1]) { if (nb < 0 || nb >= npf || !tops[nb][li]) continue; const dir = norm(sub(tops[nb][li], t0)); M('brace', bsec, p1, add(t0, mul(dir, a)), { up: [0, 1, 0], xb: true, knee: true, util: U, li }); }
     }
-  } else if (npf >= 2) {
-    const bays = npf >= 3 ? [0, npf - 2] : [0];
-    const lines = st.custom ? (st.braced ? [n - 1] : [...new Set([0, n - 1])]) : st.portal ? [0, n - 1] : [n - 1];
-    for (const bi of bays) for (const li of lines) {
-      if (shared(li)) continue;
+  };
+  const xLine = (li, bsec, U) => {
+    if (npf < 2 || shared(li)) return;
+    for (const bi of npf >= 3 ? [0, npf - 2] : [0]) {
       const b1 = bases[bi][li], b2 = bases[bi + 1][li], t1 = tops[bi][li], t2 = tops[bi + 1][li]; if (!b1 || !b2) continue;
       const lift = (p, d) => [p[0], p[1] - d, p[2]];
-      M('brace', sec.brace, b1, lift(t2, 0.05), { up: [0, 1, 0], xb: true });
-      M('brace', sec.brace, b2, lift(t1, 0.05), { up: [0, 1, 0], xb: true });
+      M('brace', bsec, b1, lift(t2, 0.05), { up: [0, 1, 0], xb: true, li, ...(U != null ? { util: U } : {}) });
+      M('brace', bsec, b2, lift(t1, 0.05), { up: [0, 1, 0], xb: true, li, ...(U != null ? { util: U } : {}) });
     }
+  };
+  if (mixT) { for (const L of mixT) if (L.type === 'knee') kneeLine(L.li, L.sec || sec.brace, L.u); else if (L.type === 'x') xLine(L.li, L.sec || sec.brace, L.u); }
+  else if (alongK) { for (let li = 0; li < n; li++) kneeLine(li, sec.brace, cf.util.knees); }
+  else if (npf >= 2) {
+    const lines = st.custom ? (st.braced ? [n - 1] : [...new Set([0, n - 1])]) : st.portal ? [0, n - 1] : [n - 1];
+    for (const li of lines) xLine(li, sec.brace);
   }
   return out;
 }
@@ -3526,8 +3645,8 @@ function computeBOM(R) {
     walkKg = walkArea * WT.kg; walkCost = walkArea * WT.rate;
   }
   if (S.module.cleanWalk && (L.td.gapsAt.length || L.td.rowGapsAt.length)) {
-    const dk = (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', DK = A.walkTypes[dk] || A.walkTypes.gi, td = L.td, w = td.cw - 0.02;
-    const dkName = dk === 'frp' ? 'FRP grating 38 mm' : 'GI grating';
+    const fr = S.module.walkBuild === 'frames', dk = (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', DK = fr ? (A.walkFrames || { kg: 12, rate: 1800 }) : A.walkTypes[dk] || A.walkTypes.gi, td = L.td, w = td.cw - 0.02;
+    const dkName = fr ? `thin steel frames (2 rails + rungs every ${((A.walkFrames || {}).pitch || 0.3) * 100} cm, HDG)` : dk === 'frp' ? 'FRP grating 38 mm' : 'GI grating';
     const nUp = L.tables.reduce((a, t) => a + nCleanGaps(td, t.nc), 0), nAcross = L.tables.length * td.rowGapsAt.length;
     const upArea = nUp * w * td.Ls;
     // across-the-table strips, less the crossings already counted with the up-slope strips
@@ -3627,7 +3746,8 @@ function compute(S, opts = {}) {
   // frames move in (L.insetAdd); at the front / rear the auto frame's outer legs move in (L.legInset). A custom
   // shape is the designer's: it is not moved, the quick fixes offer it instead.
   for (let pass = 0; pass < 3 && R.struct && R.struct.system === 'frame'; pass++) {
-    const off = offRoofSupports(S, R, true), al = off.filter(o => o.along), ac = customOn(S) ? [] : off.filter(o => !o.along);
+    const keepEnds = S.system.frameSpacing > 0 || S.system.frames > 0 || S.system.perPanel > 0;   // frames set by the designer: not moved, offered as a fix
+    const off = offRoofSupports(S, R, true), al = keepEnds ? [] : off.filter(o => o.along), ac = customOn(S) ? [] : off.filter(o => !o.along);
     if (!al.length && !ac.length) break;
     if (al.length) L.insetAdd = (L.insetAdd || 0) + Math.max(...al.map(o => o.e)) + 0.02;
     if (ac.length) L.legInset = (L.legInset || 0) + Math.max(...ac.map(o => o.e)) + 0.02;
@@ -4536,7 +4656,21 @@ function buildArray(R, arr, struct) {
   for (const m of arr.children.slice(nOpen0)) if (m.isMesh) V.pick.push({ mesh: m, info: [{ kind: 'walk', type: 'in' }] });
   // in-table cleaning-gap walkways: grating strips on the purlins, in the plane of the modules
   const walks = mods.flatMap(g => g.walks || []);
-  if (walks.length) {
+  if (walks.length && S.module.walkBuild === 'frames') {
+    // thin steel frames, like a flat ladder: two rails along the strip, rungs across every ~0.3 m on top
+    const pitch = (S.A.walkFrames || {}).pitch || 0.3, bars = [];
+    for (const w of walks) {
+      const along = w.l >= w.w, L = along ? w.l : w.w, B = along ? w.w : w.l, dL = along ? mul(w.ev, -1) : mul(w.eu, -1), dB = along ? w.eu : mul(w.ev, -1);   // same handedness as the grating box
+      for (const sg of [-1, 1]) bars.push({ c: add(w.c, add(mul(dB, sg * (B / 2 - 0.02)), mul(w.en, -0.01))), u: dB, z: dL, sx: 0.04, sy: 0.04, sz: L });
+      const n = Math.max(2, Math.round(L / pitch));
+      for (let i = 0; i <= n; i++) bars.push({ c: add(w.c, add(mul(dL, -L / 2 + 0.03 + (L - 0.06) * i / n), mul(w.en, 0.012))), u: dB, z: dL, sx: B - 0.02, sy: 0.012, sz: 0.03 });
+    }
+    const fm = mat('walk-frames', () => stdMat({ color: 0x9ea6ae, roughness: 0.45, metalness: 0.55 }));
+    const iw = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), fm, bars.length);
+    bars.forEach((b, i) => iw.setMatrixAt(i, boxMatrix(b.c, b.u, walks[0].en, b.z, b.sx, b.sy, b.sz)));
+    iw.castShadow = true; iw.receiveShadow = true; arr.add(iw);
+    V.pick.push({ mesh: iw, info: bars.map(() => ({ kind: 'walk', type: 'in' })) });
+  } else if (walks.length) {
     const dk = (S.layout.cat && S.layout.cat.deck) || 'gi';
     const wm = mat('walk-' + dk, () => stdMat({ map: V.tex['walk_' + dk], roughness: 0.6, metalness: dk === 'gi' ? 0.45 : 0 }));
     const iw = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), wm, walks.length);
@@ -4866,7 +5000,9 @@ const FORM = [
       hint:() => R && R.struct && R.struct.k > 1 ? `Girders ${esc(R.struct.sections.girder.name)} along each leg line span ${lenTxt(R.struct.k * R.struct.s, 2)} between posts and carry ${R.struct.k - 1} rafter${R.struct.k > 2 ? 's' : ''}` : 'Girders along the leg lines let you leave out posts' }),
     F('system.bracing','Frame bracing',{ t:'seg', opts:[['auto','Auto'],['diagonal','Diagonal'],['knee','Knee only']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
       hint:() => R && R.struct ? (R.struct.portal ? 'Knee braces at the post tops — nothing crosses the space between legs (columns take bending)' : 'One diagonal per bay between legs — lightest, but it crosses the space under the table') : '' }),
-    F('system.frameSpacing','Frame (rafter) spacing',{ u:'m', step:0.1, show:() => !isFlush(), hint:'0 = auto (lowest steel + foundation cost)' }),
+    F('system.frameSpacing','Frame (rafter) spacing',{ u:'m', step:0.1, show:() => !isFlush(), hint:'0 = auto (lowest steel + foundation cost). Used exactly — the purlins overhang the end frames by what is left. Setting it clears the number of frames.' }),
+    F('system.perPanel','Frames under each panel',{ t:'select', num:true, opts:[[0,'Off — spacing or number of frames'],[1,'1 (under the middle of each panel)'],[2,'2 (at ¼ and ¾ of each panel)']], show:() => !isFlush() && IT[S.install.type].system !== 'ew' }),
+    F('system.frames','Frames per table',{ step:1, show:() => !isFlush(), hint:'0 = from the spacing / auto. Setting it clears the spacing: the frames are spread evenly.' }),
     F('system.sections.purlin',() => isFlush() ? 'Rail section' : 'Purlin section',{ t:'select', wide:true, opts:() => sectionOpts('purlin') }),
     F('system.sections.rafter','Rafter section',{ t:'select', wide:true, opts:() => sectionOpts('rafter'), show:() => !isFlush() }),
     F('system.sections.column','Column section',{ t:'select', wide:true, opts:() => sectionOpts('column'), show:() => !isFlush() }),
@@ -5064,6 +5200,14 @@ function applyField(k, raw) {
   if (f && f.t === 'check') v = !!raw;
   if ((k === 'module.nr' || k === 'module.nc')) v = Math.max(1, Math.min(20, Math.round(v)));
   const prev = getPath(S, k);
+  // the designer's own choice: other layout choices the app had made stay as they are (no silent re-design)
+  if (k === 'system.objective' && v !== prev) unpinLayout();
+  else if (LAYOUT_KEYS.includes(k) && v && v !== 'auto') pinLayout(k);
+  if (LAYOUT_KEYS.includes(k) && S.system.pinned) S.system.pinned = S.system.pinned.filter(p => 'system.' + p !== k);
+  if ((k === 'system.frameSpacing' || k === 'system.frames') && v > 0) S.system.perPanel = 0;
+  if (k === 'system.perPanel' && v > 0) { S.system.frames = 0; S.system.frameSpacing = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frames' && p !== 'frameSpacing'); }
+  if (k === 'system.frameSpacing' && v > 0) { S.system.frames = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frames'); }
+  if (k === 'system.frames') { v = Math.max(0, Math.min(40, Math.round(v))); if (v === 1) v = 2; if (v > 0) { S.system.frameSpacing = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frameSpacing'); } }
   setPath(S, k, v);
   if (k === 'site.city' && v !== 'Custom') {
     const c = CITIES.find(x => x.name === v);
@@ -5088,6 +5232,24 @@ function applyField(k, raw) {
     if (t !== 'ew' && t !== 'carport' && S.system.tiltMode === 'manual' && S.system.tilt <= 10) S.system.tiltMode = 'auto';
   }
   return true;
+}
+/* ---------- layout choices: a designer's change never re-designs the rest ----------
+ * When the designer sets spacing, frames, legs, posts or bracing (or edits the frame shape or single frames), the
+ * choices the app had made for the others are kept at their current values (pinned). If the result does not work it
+ * fails with suggestions instead of quietly changing something else. Choosing a design goal lets the app choose the
+ * pinned ones again. Steel sizes on Auto keep adapting; sizes the designer fixed stay. */
+const LAYOUT_KEYS = ['system.frameSpacing', 'system.frames', 'system.perPanel', 'system.legs', 'system.postEvery', 'system.bracing'];
+function pinLayout(except) {
+  const st = R && R.struct, sys = S.system; if (!st || st.system !== 'frame' || viewOnly || S.layout.fresh) return;
+  const it = IT[S.install.type], P = sys.pinned = sys.pinned || [];
+  const pin = (f, v) => { if ('system.' + f === except || v == null) return; if (sys[f] && sys[f] !== 'auto') return; sys[f] = v; if (!P.includes(f)) P.push(f); };
+  pin('postEvery', it.system === 'ew' ? null : st.k || 1);
+  if (!st.custom && it.system !== 'ew') pin('legs', st.ns);
+  if (!st.custom && it.system !== 'ew') pin('bracing', st.portal ? 'knee' : 'diagonal');
+  if (!['system.frameSpacing', 'system.frames', 'system.perPanel'].includes(except) && !(sys.frameSpacing > 0) && !(sys.frames > 0) && !(sys.perPanel > 0)) pin('frames', st.nf);
+}
+function unpinLayout() {
+  const sys = S.system; for (const f of sys.pinned || []) sys[f] = f === 'bracing' ? 'auto' : 0; sys.pinned = [];
 }
 function bindInputs(host) {
   let t = null;
@@ -5854,6 +6016,9 @@ function fixCandidates(mode) {
       add('legsin', `Move the rear leg ${cm} cm forward (same posts and panels)`, mv(false, true));
       add('legsin', `Move the front and rear legs ${cm} cm inward (same posts and panels)`, mv(true, true));
     }
+    const al = R.offRoof.filter(o => o.along);
+    if (al.length && (sys.frameSpacing > 0 || sys.frames > 0)) { const d = Math.ceil((Math.max(...al.map(o => o.e)) + 0.02) * 100) / 100;
+      add('endin', `Move the end frames ${Math.round(d * 100)} cm further in (same posts and panels)`, { 'system.endIn': +((+sys.endIn || 0) + d).toFixed(2) }); }
     if (R.layout.overhang > 0) { const ov = Math.max(0, Math.floor((R.layout.overhang - e - 0.02) * 20) / 20);
       add('overhang', ov > 0 ? `Panels pass the roof edge by ${nf(ov, 2)} m at most` : 'Keep the panels inside the roof', { 'install.overhang': ov }); }
   }
@@ -8079,8 +8244,8 @@ function teGapHTML(only) {
     h += teStep('Cleaning gap width', 'module.cleanW', M.cleanW, 0.05, 0.3, 1.5, 'm');
     if (!flush) {
       h += teChips('Walk on these gaps', 'module.cleanWalk', !!M.cleanWalk, [[true, 'Yes — grating on the purlins'], [false, 'No — open gap']]);
-      h += M.cleanWalk ? teChips('Grating made of', 'layout.cat.deck', (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', [['gi', `GI (${S.A.walkTypes.gi.kg} kg/m²)`], ['frp', `FRP (${S.A.walkTypes.frp.kg} kg/m²)`]])
-          + `<p class="te-tip">Real walkway: the grating is clamped to the purlins, the purlins are checked for a person standing on it, and it is in the material list.</p>`
+      h += M.cleanWalk ? teChips('Walkway made of', 'te:wb', M.walkBuild === 'frames' ? 'frames' : (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', [['gi', `GI grating (${S.A.walkTypes.gi.kg} kg/m²)`], ['frp', `FRP grating (${S.A.walkTypes.frp.kg} kg/m²)`], ['frames', `Thin steel frames (${(S.A.walkFrames || { kg: 12 }).kg} kg/m²)`]])
+          + `<p class="te-tip">${M.walkBuild === 'frames' ? 'Thin steel frames — two rails with rungs, like a flat ladder — clamped to the purlins. Only the look and the material change; the purlins are checked for a person standing on it, as with grating.' : 'Real walkway: the grating is clamped to the purlins, the purlins are checked for a person standing on it, and it is in the material list.'}</p>`
         : `<p class="te-tip">Open gap — nothing to stand on.${isPortal() ? ' On raised panels this is only for reaching in with a brush from below.' : ''}</p>`;
     }
   }
@@ -8180,6 +8345,7 @@ function walkSummary(W) {
   if (W.type === 'in') {
     const ws = teInWalks(), dk = (S.layout.cat && S.layout.cat.deck) === 'frp' ? 'frp' : 'gi', area = ws.reduce((a, w) => a + w.w * w.l, 0);
     if (!ws.length) return 'No walkway inside the tables now.';
+    if (S.module.walkBuild === 'frames') return `${ws.length} walkway strip${ws.length > 1 ? 's' : ''} of thin steel frames · ${nf(S.module.cleanW, 2)} m wide · ${nf(ws.reduce((a, w) => a + w.l, 0), 1)} m long in all · about ${nf(area * (S.A.walkFrames || { kg: 12 }).kg)} kg — clamped to the purlins`;
     return `${ws.length} grating strip${ws.length > 1 ? 's' : ''} · ${nf(S.module.cleanW, 2)} m wide · ${nf(ws.reduce((a, w) => a + w.l, 0), 1)} m long in all · ${dk === 'frp' ? 'FRP' : 'GI'} · about ${nf(area * WT[dk].kg)} kg — clamped to the purlins`;
   }
   if (W.type === 'catwalk') {
@@ -8237,10 +8403,44 @@ function teObjInfo(k) {
   const keys = Object.keys(OBJECTIVES), same = keys.slice(0, keys.indexOf(k)).find(k2 => { const o = TE_OBJ.res[k2]; return o && !o.fail && o.posts === v.posts && Math.abs(o.kg - v.kg) < 1; });
   return `${v.posts} posts · ${nf(v.kg)} kg steel${same ? ` — same as ${OBJECTIVES[same].short} here` : ''}`;
 }
+/* --- along the row, per leg line (custom frame): X-cross, knee braces or nothing, with its own size --- */
+function alongTpl(tid) { const e = tid != null && S.system.tables && S.system.tables[String(tid)]; return e && e.custom && e.custom.on ? e.custom : S.system.custom; }
+function alongLineHTML(M, cust, ownT) {
+  const st = (M.m && M.m.table != null && R.structT && R.structT[String(M.m.table)]) || R.struct, m = M.m;
+  if (!cust) return M.xb ? `<p class="te-dep">${ico('link', 'i-sm')}<span>To brace the front and rear leg lines differently (e.g. a light cross or none at the front, a bigger one at the back), customise the frame shape: then every leg line gets its own choice and size.</span><button type="button" class="btn sm" data-cf="edit"${ownT ? ` data-ctab="${m.table}"` : ''}>${ico('pencil')}Customise the frame shape</button></p>` : '';
+  const f2 = st && st.frame2d; if (!f2 || !m || m.li == null || !f2.legs[m.li]) return '';
+  const li = m.li, G = f2.legs[li], tid = ownT ? m.table : '', tpl = alongTpl(ownT ? m.table : null), A2 = (f2.along || [])[li] || {};
+  const ty = (tpl.alongBy && tpl.alongBy[G.ti]) || A2.type || (tpl.along === 'knee' ? 'knee' : (st.braced ? li === f2.legs.length - 1 : li === 0 || li === f2.legs.length - 1) ? 'x' : 'none');
+  const own = tpl.alongSec && tpl.alongSec[G.ti];
+  let h = teH(`Along the row — ${esc(G.name.toLowerCase())} line`);
+  h += teChips(`Bracing on this leg line${A2.share != null ? ` <small>takes ${nf(A2.share * 100, 0)} % of the push along the row</small>` : ''}`, `al:type:${G.ti}:${tid}`, ty, [['x', 'X-cross (end bays)'], ['knee', 'Knee braces'], ['none', 'Nothing']]);
+  if (ty !== 'none') h += teSelect('Size on this line', `al:sec:${G.ti}:${tid}`, own || 'auto', [['auto', `Auto${A2.sec ? ` (now ${A2.sec.name})` : ''}`], ...sectionOpts('brace').filter(([v]) => v !== 'auto')], A2.u != null ? `uses ${nf(A2.u * 100, 0)} % of its strength` : '');
+  h += `<p class="te-tip">${ty === 'none' ? (G.base === 'fix' ? 'The posts of this line hold their share alone, bending as cantilevers from their fixed bases.' : 'Pinned bases: this line takes nothing along the row; the braced lines hold it through the purlins and rafters.') : 'Each leg line is sized on its own. The lines share the push along the row by their stiffness — purlins and rafters tie them together, as with the usual rear-only cross.'}</p>`;
+  return h;
+}
+function alongSet(k, v) {
+  const [, what, ti, tid] = k.split(':'), tpl = alongTpl(tid || null); if (!tpl) return;
+  const ord = customLegOrder(tpl), li = ord.findIndex(L => String(L.ti) === ti), st = (tid && R.structT && R.structT[tid]) || R.struct;
+  pinLayout();
+  const def = i => alongDefault(tpl, i, ord.length, !!(st && st.braced)), fill = () => { tpl.alongBy = tpl.alongBy || {}; ord.forEach((L, i) => { if (tpl.alongBy[L.ti] == null) tpl.alongBy[L.ti] = def(i); }); };
+  if (what === 'type') { fill(); tpl.alongBy[ti] = v;
+    if (ord.every((L, i) => tpl.alongBy[L.ti] === def(i)) && !(tpl.alongSec && Object.keys(tpl.alongSec).length)) delete tpl.alongBy;   // all as the shape's usual rule: back to it
+    showToast(`${ord[li] ? ord[li].name : 'This leg line'}: ${ALONG_NAMES[v].toLowerCase()} along the row`, true); }
+  if (what === 'sec') { tpl.alongSec = tpl.alongSec || {}; if (v === 'auto') delete tpl.alongSec[ti]; else tpl.alongSec[ti] = v;
+    if (Object.keys(tpl.alongSec).length) fill(); }
+  if (tpl.alongBy && !Object.keys(tpl.alongBy).length) delete tpl.alongBy; if (tpl.alongSec && !Object.keys(tpl.alongSec).length) delete tpl.alongSec;
+  if (S.layout.fresh) S.layout.fresh = false; refreshForm(); scheduleCompute(40);
+}
+/** Which layout choices were kept when the designer changed another one (pinLayout), with a way back to the app's choice. */
+function pinNoteHTML() {
+  const sys = S.system, P = (sys.pinned || []).filter(f => sys[f] && sys[f] !== 'auto'); if (!P.length) return '';
+  const nm = { postEvery: `posts under ${sys.postEvery > 1 ? `every ${sys.postEvery}${sys.postEvery === 2 ? 'nd' : sys.postEvery === 3 ? 'rd' : 'th'} frame` : 'every frame'}`, legs: `${sys.legs} legs per frame`, frames: `${sys.frames} frames per table`, frameSpacing: `${nf(sys.frameSpacing, 2)} m spacing`, bracing: sys.bracing === 'knee' ? 'knee bracing' : 'diagonal bracing' };
+  return `<p class="te-dep">${ico('link', 'i-sm')}<span>Kept as they were when you changed the layout: ${P.map(f => nm[f]).join(', ')}. Nothing else changes by itself — if it doesn't work, the design shows why and what would fix it.</span><button type="button" class="btn sm" data-tset="te:unpin" data-tv="1">Let the app choose ${P.length > 1 ? 'them' : 'it'} again</button></p>`;
+}
 function teObjChips() {
   const snap = histSnap(), sys = S.system;
   if (TE_OBJ.snap !== snap) { TE_OBJ.snap = snap; TE_OBJ.res = {}; setTimeout(teObjCalc, 80); }
-  const fixed = [sys.legs > 0 && 'legs per frame', sys.postEvery > 0 && 'posts under', sys.frameSpacing > 0 && 'frame spacing'].filter(Boolean);
+  const fixed = [sys.legs > 0 && 'legs per frame', sys.postEvery > 0 && 'posts under', sys.frameSpacing > 0 && 'frame spacing', sys.frames > 0 && 'number of frames'].filter(Boolean);
   return `<div class="te-row col"><span class="te-l">Design for <small>what each choice gives on this ${isGround() ? 'site' : 'roof'}</small></span><span class="te-chips te-objs">${Object.entries(OBJECTIVES).map(([k, o]) =>
     `<button type="button" class="chip te-obj ${sys.objective === k ? 'on' : ''}" data-tset="system.objective" data-tv="${k}"><b>${o.short}</b><small data-objinfo="${k}">${teObjInfo(k)}</small></button>`).join('')}</span></div>`
     + (sys.material === 'al' ? `<p class="te-dep">${ico('link', 'i-sm')}<span>${AL_NO_GIRDER} So “Fewest posts” can only use fewer legs per frame — it can't leave frames without posts.</span>${teSteelBtn()}</p>` : '')
@@ -8278,8 +8478,9 @@ function teMemberHTML(M) {
   const m = M.m, util = m ? m.util : M.s ? M.s.util : null;
   let h = m ? `<p class="te-info">${esc(m.sec.name)} · ${nf(m.len, 2)} m · ${nf(m.len * m.sec.kgm, 1)} kg${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its strength</span>` : ''}</p>`
     : M.s ? `<p class="te-info">${M.s.kind === 'pedestal' ? `RCC pedestal ${nf(M.s.size[0], 2)} × ${nf(M.s.size[2], 2)} × ${nf(M.s.size[1], 2)} m · ${nf(M.s.kg)} kg` : M.s.kind === 'ballast' ? `Ballast ${M.s.blocks} × ${S.A.ballastBlock} kg` : `Pile Ø ${nf(M.s.size[0] * 1000)} mm × ${nf(M.s.size[1], 1)} m`}${util != null ? ` · <span class="st ${statusOf(util)}">uses ${nf(util * 100, 0)} % of its capacity</span>` : ''}</p>` : '';
-  h += `<p class="te-tip">Every ${M.role === 'found' ? 'foundation' : M.role === 'column' ? 'leg' : 'part of this kind'} is designed together, so the size here applies to all of them in every table${m && m.fi != null && ['column', 'brace', 'rafter'].includes(M.role) && !M.xb ? ' — for this frame alone, use “Sizes of this frame” below' : ''}.</p>`;
-  const sizeRole = M.role === 'found' ? null : M.role;
+  const perLine = M.xb && st.custom;   // along-row braces of a custom frame: sized per leg line below
+  if (!perLine) h += `<p class="te-tip">Every ${M.role === 'found' ? 'foundation' : M.role === 'column' ? 'leg' : 'part of this kind'} is designed together, so the size here applies to all of them in every table${m && m.fi != null && ['column', 'brace', 'rafter'].includes(M.role) && !M.xb ? ' — for this frame alone, use “Sizes of this frame” below' : ''}.</p>`;
+  const sizeRole = M.role === 'found' || perLine ? null : M.role;
   if (sizeRole) h += teSelect(`${M.role === 'column' ? 'Leg' : M.role === 'purlin' && flush ? 'Rail' : M.role[0].toUpperCase() + M.role.slice(1)} size`, `system.sections.${sizeRole}`, (sys.sections || {})[sizeRole] || 'auto', sectionOpts(sizeRole), (sys.sections || {})[sizeRole] && sys.sections[sizeRole] !== 'auto' ? 'fixed by you' : `auto picks the lightest that passes — now ${esc((st.sections[sizeRole] || {}).name || '—')}`);
   const legs = !flush && !ew, frames = !flush, ownT = m && m.table != null && S.system.tables && S.system.tables[String(m.table)] && S.system.tables[String(m.table)].custom, cust = legs && (ownT ? ownT.on : cfOn()), ctab = ownT ? ` data-ctab="${m.table}"` : '';
   if (legs && m && m.fi != null && !M.xb && ['column', 'brace', 'rafter'].includes(M.role)) h += tfHTML(M);
@@ -8288,7 +8489,9 @@ function teMemberHTML(M) {
     h += cust ? `<p class="te-dep">${ico('link', 'i-sm')}<span>${ownT ? `Table ${m.table} has its own frame shape: its legs and braces follow it.` : `Custom frame shape: legs and braces follow the shape you set, for every table${S.system.tables && Object.values(S.system.tables).some(e => e.custom) ? ' without its own shape' : ''}.`}</span><button type="button" class="btn sm primary" data-cf="edit"${sel}${ctab}${m && m.fi != null ? ` data-ffi="${m.fi}" data-ftt="${m.table}"` : ''}>${ico('pencil')}Edit the frame shape</button></p>`
       : `<div class="te-acts"><button type="button" class="btn sm" data-cf="edit"${ctab}>${ico('pencil')}Customise the frame shape</button></div><p class="te-tip">Move, add or tilt legs and choose the braces — starting from this frame.</p>`;
   }
-  if (legs && (M.xb || (M.role === 'girder' && st.alongKnee))) {
+  if (['column', 'found', 'girder'].includes(M.role) && legs) h += pinNoteHTML();
+  if (legs && (M.xb || M.role === 'column')) h += alongLineHTML(M, cust, ownT);
+  if (legs && (M.xb || (M.role === 'girder' && st.alongKnee)) && !(cust && st.alongMix)) {
     const kn = cust && S.system.custom.along === 'knee';
     h += `<p class="te-dep">${ico('link', 'i-sm')}<span>${kn ? 'Knee braces along the row keep the space under the table open; the eave beam on each leg line holds them.' : 'X-crosses in the end bays hold the table along the row. Knee braces at every post keep those bays open.'}</span><button type="button" class="btn sm${kn ? '' : ' primary'}" data-cf="${cust ? 'along' : 'alongstart'}" data-fv="${kn ? 'x' : 'knee'}">${kn ? 'Use X-crosses instead' : 'Use knee braces instead'}</button></p>`;
   }
@@ -8301,8 +8504,12 @@ function teMemberHTML(M) {
   }
   if (['rafter', 'purlin', 'girder'].includes(M.role) && frames) {
     h += teH('Frames');
-    h += teChips(`Frame spacing <small>now ${nf(st.s, 2)} m · ${st.nf} frames per table</small>`, 'te:fs', sys.frameSpacing > 0 ? 'set' : 'auto', [['auto', 'Auto (least cost)'], ['set', 'Set it']]);
-    if (sys.frameSpacing > 0) h += teStep('Frame spacing', 'system.frameSpacing', sys.frameSpacing, 0.1, 0.8, 6, 'm', M.role === 'purlin' ? 'this is the span of the purlins' : '');
+    h += teChips(`Frames <small>now ${st.nf} frames per table, ${nf(st.s, 2)} m apart</small>`, 'te:fs', sys.perPanel > 0 ? 'pp' : sys.frames > 0 ? 'nf' : sys.frameSpacing > 0 ? 'set' : 'auto', [['auto', 'Auto (least cost)'], ['set', 'Set the spacing'], ['nf', 'Set the number'], ...(ew ? [] : [['pp', 'Under each panel']])]);
+    if (sys.perPanel > 0) h += teChips('Frames under each panel', 'system.perPanel', sys.perPanel, [[1, '1 — in the middle'], [2, '2 — at ¼ and ¾']]) + `<p class="te-tip">Frames follow the panels, so the bays are wider at cleaning gaps (now up to ${nf(st.s, 2)} m) — the checks use the widest bay.</p>`;
+    if (sys.frameSpacing > 0) h += teStep('Frame spacing', 'system.frameSpacing', sys.frameSpacing, 0.1, 0.8, 6, 'm', M.role === 'purlin' ? 'this is the span of the purlins' : 'used exactly — the purlins overhang the end frames by what is left');
+    if (sys.frames > 0) h += teStep('Frames per table', 'system.frames', sys.frames, 1, 2, 40, '', `${nf(st.s, 2)} m apart, spread evenly over the table`);
+    if (sys.endIn > 0) h += teStep('End frames further in by', 'system.endIn', sys.endIn, 0.05, 0, 2, 'm', 'from where the app would put them');
+    h += pinNoteHTML();
   }
   if (['column', 'brace'].includes(M.role) && legs && !cust) {
     h += teH('Bracing');
@@ -8448,12 +8655,13 @@ function tfAction(a, d) {
   else if (a === 'unsize') { keys.forEach(k => { const e = tfEntry(k); if (e.secs) delete e.secs[fi]; }); msg = `Frame ${fi + 1} has the usual sizes again`; }
   else if (a === 'reset') { if (S.system.tables) delete S.system.tables[String(tid)]; msg = 'Frame changes on this table undone'; }
   else if (a === 'fixs') { const st = tfOwnSt(tid); S.system.frameSpacing = +st.s.toFixed(3); msg = `Frame spacing kept at ${nf(st.s, 2)} m`; }
-  tfTidy(); if (S.layout.fresh) S.layout.fresh = false;
+  if (a !== 'fixs') pinLayout(); tfTidy(); if (S.layout.fresh) S.layout.fresh = false;
   refreshForm(); scheduleCompute(40); if (msg) showToast(msg, true);
 }
 function tfSet(k, v) {
   const [, what, role, tid, fi] = k.split(':');
   if (what === 'scope') { TE.tfAll = v === 'all'; teRender(); return; }
+  pinLayout();
   if (what === 'shape') {
     const key = role;   // tf:shape:<table>
     if (v === 'own') { const st = tfOwnSt(key); let tpl = null; try { tpl = customFromAuto({ S: st.ctx ? st.ctx.S : S, struct: st }); } catch (e) { tpl = null; }
@@ -8476,7 +8684,9 @@ function teSet(k, v) {
   if (viewOnly) return;
   if (k.startsWith('cf:')) return cfSet(k, v);
   if (k.startsWith('tf:')) return tfSet(k, v);
-  if (k === 'te:free') { ['system.legs', 'system.postEvery', 'system.frameSpacing'].forEach(f => applyField(f, 0)); refreshForm(); scheduleCompute(40); return; }
+  if (k.startsWith('al:')) return alongSet(k, v);
+  if (k === 'te:free') { ['system.legs', 'system.postEvery', 'system.frameSpacing', 'system.frames', 'system.perPanel'].forEach(f => applyField(f, 0)); applyField('system.bracing', 'auto'); S.system.pinned = []; refreshForm(); scheduleCompute(40); return; }
+  if (k === 'te:unpin') { unpinLayout(); refreshForm(); scheduleCompute(40); showToast('The app chooses those again', true); return; }
   if (k.startsWith('o:')) {
     const o = teObj(), f = k.slice(2); if (!o) return;
     if (f === 'name') o.name = String(v).slice(0, 60) || o.name;
@@ -8490,7 +8700,13 @@ function teSet(k, v) {
     obstClamp(o); renderForm(); scheduleCompute(40); return;
   }
   if (k === 'te:size') { if (v === 'max') applyField('system.target', 0); else if (!(S.system.target > 0)) applyField('system.target', Math.max(0.5, Math.round(R.kWp * 2) / 2)); }
-  else if (k === 'te:fs') S.system.frameSpacing = v === 'auto' ? 0 : Math.round((R.struct ? R.struct.s : 2) * 10) / 10;
+  else if (k === 'te:wb') { if (v === 'frames') S.module.walkBuild = 'frames'; else { S.module.walkBuild = 'grating'; S.layout.cat = S.layout.cat || {}; S.layout.cat.deck = v; } }
+  else if (k === 'te:fs') {
+    if (v === 'auto') { applyField('system.frameSpacing', 0); applyField('system.frames', 0); applyField('system.perPanel', 0); }
+    else if (v === 'set') applyField('system.frameSpacing', Math.round((R.struct ? R.struct.s : 2) * 100) / 100);
+    else if (v === 'pp') applyField('system.perPanel', 2);
+    else applyField('system.frames', R.struct ? R.struct.nf : 4);
+  }
   else if (k === 'te:gap') S.layout.rowGap = v === 'auto' ? 0 : Math.ceil(Math.max(R.layout.gap, R.layout.gapShade) * 20) / 20 + 0.1;
   else if (k === 'layout.rowGap') { const m = isFlush() ? 0.05 : R.layout.gapShade; S.layout.rowGap = Math.max(+v || 0, m); if (+v < m - 1e-6) showToast(`Rows can't be closer than ${nf(m, 2)} m — they would shade each other in winter.`); }
   else if (!applyField(k, v)) return;
@@ -8840,7 +9056,7 @@ function cfRafHTML(g, T, s) {
 
 /* --- changes --- */
 const cfR3 = v => +(+v).toFixed(3);
-function cfDone(msg, keepFrom) { if (!keepFrom) TE.cfFrom = null; if (S.layout.fresh) S.layout.fresh = false; refreshForm(); scheduleCompute(40); if (msg) showToast(msg, true); }
+function cfDone(msg, keepFrom) { pinLayout(); if (!keepFrom) TE.cfFrom = null; if (S.layout.fresh) S.layout.fresh = false; refreshForm(); scheduleCompute(40); if (msg) showToast(msg, true); }
 const cfKept = () => { const c = cfH().custom; return c && !c.on && Array.isArray(c.legs) && c.legs.length ? c : null; };
 function cfStart() {
   let tpl = null; try { tpl = customFromAuto(cfR()); } catch (e) { tpl = null; }
