@@ -2260,17 +2260,20 @@ function designStructure(S, P, L, W, fmSpec) {
   const ctx = makeCtx(S, P, L, W); ctx.fmSpec = fmSpec || null;
   customErr = null;
   ctx.ovReq = endFrameInset(S, L);
+  ctx.legIn = customOn(S) ? 0 : Math.min((L.legInset || 0) / Math.cos(ctx.beta), 0.2 * ctx.Ls);
+  if (ctx.legIn) { ctx.c += ctx.legIn; ctx.a = ctx.Ls - 2 * ctx.c; }
   if (ctx.it.system === 'flush') return designFlush(ctx);
   return customOn(S) ? designCustomFrame(ctx) : designFrame(ctx);
 }
 /** Panels passing the roof edge (layout.overhang): how far the end frames must sit in from the table ends so their
- *  posts and pedestals stay on the roof (0.35 m margin: half a pedestal + a little). Along-row axis: x (E–W tents: z). */
+ *  posts and pedestals stay on the roof (0.35 m margin: half a pedestal + a little). Along-row axis: x (E–W tents: z).
+ *  L.insetAdd: extra inset found after the design when a pedestal came out bigger than that margin (computeAll). */
 function endFrameInset(S, L) {
   if (!L || !(L.overhang > 0)) return 0;
   const I = S.install, ew = IT[I.type].system === 'ew', h = (ew ? I.roofW : I.roofL) / 2 - 0.35;
-  let req = 0;
+  let req = -Infinity;
   for (const t of L.tables || []) { const a0 = ew ? t.fp.z0 : t.fp.x0, a1 = ew ? t.fp.z1 : t.fp.x1; req = Math.max(req, a1 - h, -h - a0); }
-  return Math.max(0, req);
+  return Math.max(0, req + (L.insetAdd || 0));
 }
 /** End frames: the usual purlin cantilever, or further in when the panels pass the roof edge (purlins then checked
  *  as cantilevers, ctx.purlCant). */
@@ -2279,8 +2282,9 @@ function endOverhang(ctx, Wt) {
   ctx.purlCant = ov > ctx.A.purlinOverhang + 1e-6 ? ov : 0;
   return ov;
 }
-/** Rafter supports: n legs at equal spans a, cantilever c = cantRatio·Ls/(n−1) at each end (n = 2 → 0.15·Ls). */
-function setLegs(ctx, n) { ctx.ns = n; ctx.c = ctx.A.cantRatio * ctx.Ls / (n - 1); ctx.a = (ctx.Ls - 2 * ctx.c) / (n - 1); }
+/** Rafter supports: n legs at equal spans a, cantilever c = cantRatio·Ls/(n−1) at each end (n = 2 → 0.15·Ls),
+ *  plus ctx.legIn when the outer pedestals would otherwise stand past the front / rear roof edge (L.legInset). */
+function setLegs(ctx, n) { ctx.ns = n; ctx.c = ctx.A.cantRatio * ctx.Ls / (n - 1) + (ctx.legIn || 0); ctx.a = (ctx.Ls - 2 * ctx.c) / (n - 1); }
 function pedCostEstimate(ctx) {
   const C = ctx.S.cost, A = ctx.A;
   if (ctx.found === 'pedestal_dw' || ctx.found === 'pedestal_anch') return A.pedB * A.pedB * A.pedHmin * C.civilM3 + 600;
@@ -2428,7 +2432,7 @@ function designFrame(ctx) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   return { system:'frame', portal:ctx.portal, ctx, objective: obj, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec, girder: r.gir ? r.gir.sec : null },
-    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, legIn:ctx.legIn || 0, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
     maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs, cost:r.cost };
 }
 /** Check rows for purlins (span s) — shared by auto and custom frames. */
@@ -3364,7 +3368,7 @@ function tableMembers(R, t) {
     M('purlin', sec.purlin, P(-0.03, s, -hp / 2), P(Wt + 0.03, s, -hp / 2), { up: en, bearer: true });   // walkway bearers
   // legs per rafter: n supports at slope positions c + i·a (same rule as the statics)
   const cf = st.custom ? st.frame2d : null, cShape = (st.ctx && st.ctx.S.system.custom) || S.system.custom, own = st.frames || {};
-  const n = cf ? cf.legs.length : st.ns || 2, c = n > 1 ? A.cantRatio * Ls / (n - 1) : Ls / 2, aSp = n > 1 ? (Ls - 2 * c) / (n - 1) : 0;
+  const n = cf ? cf.legs.length : st.ns || 2, c = n > 1 ? A.cantRatio * Ls / (n - 1) + (cf ? 0 : st.legIn || 0) : Ls / 2, aSp = n > 1 ? (Ls - 2 * c) / (n - 1) : 0;
   const f = st.found[t.zone] || st.found[st.zGov], pedH = f ? f.pedH : 0;
   const shared = i => t.sharedRear && i === n - 1;             // E–W ridge leg belongs to the neighbouring table
   const tops = [], bases = [];
@@ -3618,6 +3622,17 @@ function compute(S, opts = {}) {
   R.nModules = L.nModules; R.kWp = L.nModules * S.module.Wp / 1000;
   R.struct = L.tables.length ? designStructure(S, R.P, L, R.wind) : null;
   tableDesigns(S, R);
+  // Posts / pedestals past the roof edge (big pedestals, e.g. fewest posts → more load per post): move the supports
+  // in by what sticks out — same posts, same panels, longer cantilevers checked as usual. At a table end the end
+  // frames move in (L.insetAdd); at the front / rear the auto frame's outer legs move in (L.legInset). A custom
+  // shape is the designer's: it is not moved, the quick fixes offer it instead.
+  for (let pass = 0; pass < 3 && R.struct && R.struct.system === 'frame'; pass++) {
+    const off = offRoofSupports(S, R, true), al = off.filter(o => o.along), ac = customOn(S) ? [] : off.filter(o => !o.along);
+    if (!al.length && !ac.length) break;
+    if (al.length) L.insetAdd = (L.insetAdd || 0) + Math.max(...al.map(o => o.e)) + 0.02;
+    if (ac.length) L.legInset = (L.legInset || 0) + Math.max(...ac.map(o => o.e)) + 0.02;
+    R.struct = designStructure(S, R.P, L, R.wind); tableDesigns(S, R);
+  }
   R.catwalk = L.tables.length ? designCatwalk(S, R) : null;
   if (R.struct && R.catwalk && R.catwalk.checks.length) { R.struct.checks = R.struct.checks.concat(R.catwalk.checks); R.struct.maxUtil = Math.max(R.struct.maxUtil, R.catwalk.maxUtil); }
   R.shading = opts.lite ? (opts.shading || { monthly: new Array(12).fill(0), perTable: [] }) : annualShading(S, L);
@@ -3633,7 +3648,7 @@ function compute(S, opts = {}) {
   R.loads = { modKg, structKg, foundKg: found, walkKg: R.bom.walkKg || 0, totalKg: modKg + structKg + found + (R.bom.walkKg || 0), perM2: L.footprint > 0 ? (modKg + structKg + found) / L.footprint : 0, kgPerKWp: R.kWp ? structKg / R.kWp : 0 };
   R.maxUtil = R.struct ? R.struct.maxUtil : 0;
   R.clashes = structureClashes(S, R);
-  R.offRoof = offRoofSupports(S, R);
+  R.offRoof = offRoofSupports(S, R, true);
   if (!L.fresh) validate(S, R);
   // Overall status: checks > 100 % or blocking warnings → fail; other warnings → warn. Checks at 90–100 % are
   // expected for auto-sized (lightest passing) members and are shown as "Marginal" per check, not overall.
@@ -3734,18 +3749,18 @@ function spaceMetrics(S, R) {
     bayEW, bayNS, bayArea: bayEW * bayNS, headroom, diagonals: !st.portal, k: st.k || 1, ns: st.ns };
 }
 /** With panels passing the roof edge, every post base / pedestal must still stand on the roof (inside the parapet). */
-function offRoofSupports(S, R) {
+function offRoofSupports(S, R, any) {
   const L = R.layout, I = S.install, out = [];
-  if (!(L.overhang > 0) || !R.struct || R.struct.system !== 'frame') return out;
-  const hx = I.roofL / 2, hz = I.roofW / 2;
+  if (!(L.overhang > 0 || (any && IT[I.type].roof !== 'ground')) || !R.struct || R.struct.system !== 'frame') return out;
+  const hx = I.roofL / 2, hz = I.roofW / 2, ew = IT[I.type].system === 'ew', al = (ex, ez) => ew ? ez >= ex : ex >= ez;   // along: past the edge at a table end
   for (const t of L.tables) {
     const g = tableMembers(R, t);
     for (const sp of g.supports) {
       if (sp.kind === 'plate') continue;
-      const hw = (sp.size ? sp.size[0] : 0.3) / 2, e = Math.max(Math.abs(sp.pos[0]) + hw - hx, Math.abs(sp.pos[2]) + hw - hz);
-      if (e > 0.005) out.push({ table: t.id, kind: sp.kind, e });
+      const hw = (sp.size ? sp.size[0] : 0.3) / 2, ex = Math.abs(sp.pos[0]) + hw - hx, ez = Math.abs(sp.pos[2]) + hw - hz, e = Math.max(ex, ez);
+      if (e > 0.005) out.push({ table: t.id, kind: sp.kind, e, along: al(ex, ez) });
     }
-    for (const m of g.members) if (m.role === 'column') { const p = m.a[1] < m.b[1] ? m.a : m.b, e = Math.max(Math.abs(p[0]) + 0.05 - hx, Math.abs(p[2]) + 0.05 - hz); if (e > 0.005) out.push({ table: t.id, kind: 'post', e }); }
+    for (const m of g.members) if (m.role === 'column') { const p = m.a[1] < m.b[1] ? m.a : m.b, ex = Math.abs(p[0]) + 0.05 - hx, ez = Math.abs(p[2]) + 0.05 - hz, e = Math.max(ex, ez); if (e > 0.005) out.push({ table: t.id, kind: 'post', e, along: al(ex, ez) }); }
   }
   return out;
 }
@@ -3794,7 +3809,9 @@ function validate(S, R) {
   for (const n of L.notes || []) if (/roof edge/.test(n)) w('warn', n);
   if (R.offRoof && R.offRoof.length) {
     const e = Math.max(...R.offRoof.map(o => o.e)), n = R.offRoof.filter(o => o.kind === 'post').length || R.offRoof.length, ovOk = Math.max(0, (L.overhang || 0) - e - 0.02);
-    w('fail', `${n} post${n > 1 ? 's' : ''} or pedestal${n > 1 ? 's' : ''} would stand past the roof edge (up to ${(e * 100).toFixed(0)} cm). Panels may pass the edge, the posts may not: set “Panels may pass the roof edge by” to ${ovOk.toFixed(2)} m or less, or move the outer legs inward (custom frame shape).`);
+    w('fail', `${n} post${n > 1 ? 's' : ''} or pedestal${n > 1 ? 's' : ''} would stand past the roof edge (up to ${(e * 100).toFixed(0)} cm). ` + (L.overhang > 0
+      ? `Panels may pass the edge, the posts may not: set “Panels may pass the roof edge by” to ${ovOk.toFixed(2)} m or less, or move the outer legs inward (custom frame shape).`
+      : `Move the outer legs of the custom frame shape inward, or use a larger gap at the roof edge.`));
   }
   if (L.tables.length && !R.struct && customErr) w('fail', 'Custom frame: ' + customErr.msg);
   else if (L.tables.length && !R.struct) w('fail', S.system.material === 'al' && S.system.postEvery > 1
@@ -5827,6 +5844,19 @@ function fixCandidates(mode) {
     if (fixed.length) add('sections', 'Let the app choose the steel sizes', Object.fromEntries(fixed.map(([k]) => ['system.sections.' + k, 'auto'])));
     if (sys.objective === 'space') add('goal', 'Use more posts (cheapest structure)', { 'system.objective': 'cost' });
   }
+  if (R && R.offRoof && R.offRoof.length) {   // posts / pedestals past the roof edge
+    const e = Math.max(...R.offRoof.map(o => o.e)), ac = R.offRoof.filter(o => !o.along), cf = sys.custom;
+    if (ac.length && cf && cf.on && cf.legs && cf.legs.length > 1) {   // custom shape: move its front / rear legs in (same posts, same panels)
+      const d = Math.ceil((Math.max(...ac.map(o => o.e)) + 0.02) / Math.cos((R.layout.tilt || 0) * D2R) * 100) / 100;
+      const s = cf.legs.map(L => L.s), lo = Math.min(...s), hi = Math.max(...s), cm = Math.round(d * 100);
+      const mv = (f, b) => Object.fromEntries(cf.legs.flatMap((L, i) => (f && L.s === lo) ? [[`system.custom.legs.${i}.s`, +(L.s + d).toFixed(3)]] : (b && L.s === hi) ? [[`system.custom.legs.${i}.s`, +(L.s - d).toFixed(3)]] : []));
+      add('legsin', `Move the front leg ${cm} cm back (same posts and panels)`, mv(true, false));
+      add('legsin', `Move the rear leg ${cm} cm forward (same posts and panels)`, mv(false, true));
+      add('legsin', `Move the front and rear legs ${cm} cm inward (same posts and panels)`, mv(true, true));
+    }
+    if (R.layout.overhang > 0) { const ov = Math.max(0, Math.floor((R.layout.overhang - e - 0.02) * 20) / 20);
+      add('overhang', ov > 0 ? `Panels pass the roof edge by ${nf(ov, 2)} m at most` : 'Keep the panels inside the roof', { 'install.overhang': ov }); }
+  }
   if (S.module.nc > 2) add('nc', `Shorter tables (${S.module.nc - 2} panels per row)`, { 'module.nc': S.module.nc - 2 });
   if (S.module.nr > 1) add('nr', `Fewer panel rows per table (${S.module.nr - 1})`, { 'module.nr': S.module.nr - 1 });
   if (it.system !== 'flush') add('orient', `Turn the panels ${S.module.orient === 'P' ? 'sideways (landscape)' : 'upright (portrait)'}`, { 'module.orient': S.module.orient === 'P' ? 'L' : 'P' });
@@ -5863,7 +5893,7 @@ function findFixes(max = 3, mode = 'fail') {
       // most panels kept first, then all-OK before warnings, then cheaper structure
       if (mode === 'short') { const best = {}; found.forEach(f => { if (!best[f.group] || f.kWp > best[f.group].kWp) best[f.group] = f; }); const per = f => (f.set['module.nr'] || S.module.nr) * (f.set['module.nc'] || S.module.nc); const big = found.filter(f => f.group === 'size' && best.size && f !== best.size && f.kWp >= best.size.kWp * 0.8 && per(f) > per(best.size)).sort((a, b) => per(b) - per(a) || b.kWp - a.kWp)[0]; if (big) best.size2 = big; found.splice(0, found.length, ...Object.values(best).sort((a, b) => b.kWp - a.kWp || b.ok - a.ok || a.cost - b.cost)); }
       else if (mode === 'clash') { const seen = new Set(); found.splice(0, found.length, ...found.filter(f => { const g = f.group.replace(/(east|west|south|north)$/, ''); if (seen.has(g)) return false; seen.add(g); return true; })); }   // smallest move per object
-      else found.sort((a, b) => (b.n >= n0 * 0.95) - (a.n >= n0 * 0.95) || b.n - a.n || b.ok - a.ok || a.cost - b.cost);
+      else { const p0 = R && R.space ? R.space.posts : null; found.sort((a, b) => (b.n >= n0 * 0.95) - (a.n >= n0 * 0.95) || b.n - a.n || (a.posts !== p0) - (b.posts !== p0) || b.ok - a.ok || a.cost - b.cost); }   // keep panels, then keep the posts
       if (FIX.key === key) { FIX.list = found; FIX.busy = null; }
       resolve(found);
     };
@@ -5888,6 +5918,12 @@ document.addEventListener('click', e => {
   if (b.dataset.key !== FIX.key || !FIX.list) { b.closest('.fix-bar, .msg') && (b.disabled = true); showToast('The design changed since — these suggestions are out of date.'); return; }
   applyFix(FIX.list[+b.dataset.fix]);
 });
+/** The real reason a built structure fails: a check over 100 %, else the first blocking warning (e.g. posts past the roof edge). */
+function fixWhy() {
+  if (R.maxUtil > 1) return 'Some parts are too weak for the loads.';
+  const f = (R.warnings || []).find(x => x.level === 'fail');
+  return f ? esc(String(f.msg).split(/(?<=\.)\s/)[0]) : 'Some parts are too weak for the loads.';
+}
 /** 'fail' when the design does not work, 'clash' when roof objects are in the way of the structure, else null. */
 function fixMode() { if (!R || viewOnly || R.layout.fresh) return null; return !R.layout.tables.length ? 'short' : R.status === 'fail' ? 'fail' : (R.clashes || []).length ? 'clash' : S.system.target > 0 && R.layout.Nneed !== Infinity && R.kWp < S.system.target * 0.95 ? 'short' : null; }
 /** Bar under the numbers strip: shown only when the design does not work or something is in the way. */
@@ -5896,7 +5932,7 @@ function renderFixBar() {
   const mode = fixMode();
   if (!mode) { bar.hidden = true; bar.innerHTML = ''; return; }
   const why = mode === 'short' ? (!R.nModules ? '⚠️ No panel group fits on the roof with these settings.' : `⚠️ Only ${nf(R.kWp, 2)} kW fits — the target is ${nf(S.system.target, 1)} kW.`) : mode === 'clash' ? `⚠️ Something on the roof is in the way of the structure (${esc([...new Set(R.clashes.map(c => c.obst))].join(', '))}).`
-    : '❌ The design doesn’t work yet. ' + (!R.layout.tables.length ? 'No panels fit with these settings.' : R.struct ? 'Some parts are too weak for the loads.' : 'No structure can be built with these settings.');
+    : '❌ The design doesn’t work yet. ' + (!R.layout.tables.length ? 'No panels fit with these settings.' : R.struct ? fixWhy() : 'No structure can be built with these settings.');
   bar.hidden = false; bar.classList.toggle('soft', mode !== 'fail');
   bar.innerHTML = `<div class="fix-head">${why} <span class="muted">Quick fixes:</span></div><div class="fix-list"><span class="muted">Looking for fixes…</span></div>`;
   findFixes(3, mode).then(list => { if (fixMode() === mode && $('#fixBar .fix-list')) $('#fixBar .fix-list').innerHTML = fixButtonsHTML(list); });
