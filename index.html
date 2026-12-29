@@ -3136,9 +3136,16 @@ function fr2AlongUnit(ctx, an, secs, s, pf, only) {
  * alike: the purlin–rafter grid with the frames, braced in their own plane, keeps the table from turning in plan — the
  * same assumption as the usual rear-only X-bracing). Each line's braces are sized on their own, or fixed by the designer. Used only when the designer chose something per line (else the earlier, unchanged rules). */
 const ALONG_NAMES = { x: 'X-cross', knee: 'Knee braces', none: 'Nothing' };
-function alongMixed(tpl) { return !!(tpl && ((tpl.alongBy && Object.keys(tpl.alongBy).length) || (tpl.alongSec && Object.keys(tpl.alongSec).length) || (tpl.alongGone && Object.keys(tpl.alongGone).length))); }
-/** End bays that carry an X-cross on a leg line ('first' / 'last' end of the table), less the ones the designer removed. */
-const alongBays = (tpl, ti, npf) => (npf >= 3 ? ['first', 'last'] : ['first']).filter(b => !(((tpl && tpl.alongGone) || {})[ti] || []).includes(b));
+function alongMixed(tpl) { return !!(tpl && ((tpl.alongBy && Object.keys(tpl.alongBy).length) || (tpl.alongSec && Object.keys(tpl.alongSec).length) || (tpl.alongGone && Object.keys(tpl.alongGone).length) || (tpl.alongAdd && Object.keys(tpl.alongAdd).length))); }
+/** Post bays (0 … npf−2, between post frames b and b+1) that carry an X-cross on a leg line: the two end bays unless
+ *  the designer removed one ('first' / 'last' in alongGone), plus any middle bay the designer added (alongAdd). */
+function alongBayIdx(tpl, ti, npf) {
+  if (npf < 2) return [];
+  const gone = ((tpl && tpl.alongGone) || {})[ti] || [], add = (((tpl && tpl.alongAdd) || {})[ti] || []).map(Number).filter(b => b > 0 && b < npf - 2);
+  const ends = (npf >= 3 ? [[0, 'first'], [npf - 2, 'last']] : [[0, 'first']]).filter(([, n]) => !gone.includes(n)).map(([b]) => b);
+  return [...new Set([...ends, ...add])].sort((a, b) => a - b);
+}
+const alongBays = (tpl, ti, npf) => alongBayIdx(tpl, ti, npf);
 function alongDefault(tpl, li, n, braced) { return tpl.along === 'knee' ? 'knee' : (braced ? li === n - 1 : li === 0 || li === n - 1) ? 'x' : 'none'; }
 function alongTypeOf(tpl, geo, li, braced) { const v = tpl.alongBy && tpl.alongBy[geo[li].ti]; return ALONG_NAMES[v] ? v : alongDefault(tpl, li, geo.length, braced); }
 function fr2AlongMix(ctx, an, secs, s, pf, braced, tpl) {
@@ -3574,7 +3581,8 @@ function tableMembers(R, t) {
   };
   const xLine = (li, bsec, U, bays) => {
     if (npf < 2 || shared(li)) return;
-    for (const [bi, xbay] of (npf >= 3 ? [[0, 'first'], [npf - 2, 'last']] : [[0, 'first']]).filter(([, b]) => !bays || bays.includes(b))) {
+    for (const bi of bays || (npf >= 3 ? [0, npf - 2] : [0])) {
+      if (bi < 0 || bi > npf - 2) continue; const xbay = bi;
       const b1 = bases[bi][li], b2 = bases[bi + 1][li], t1 = tops[bi][li], t2 = tops[bi + 1][li]; if (!b1 || !b2) continue;
       const lift = (p, d) => [p[0], p[1] - d, p[2]];
       M('brace', bsec, b1, lift(t2, 0.05), { up: [0, 1, 0], xb: true, li, xbay, ...(U != null ? { util: U } : {}) });
@@ -8479,11 +8487,11 @@ function alongLineHTML(M, cust, ownT) {
   let h = teH(`Along the row — ${esc(G.name.toLowerCase())} line`);
   h += teChips(`Bracing on this leg line${A2.share != null ? ` <small>takes ${nf(A2.share * 100, 0)} % of the push along the row</small>` : ''}`, `al:type:${G.ti}:${tid}`, ty, [['x', 'X-cross (end bays)'], ['knee', 'Knee braces'], ['none', 'Nothing']]);
   if (ty === 'x') {
-    const npf = st.npf || 2, all = npf >= 3 ? ['first', 'last'] : ['first'], gone = ((tpl.alongGone || {})[G.ti]) || [], e0 = (S.install.az || 0) > 90 ? 'east' : 'west', e1 = e0 === 'east' ? 'west' : 'east';
-    const nmB = b => npf < 3 ? 'the only braced bay' : b === 'first' ? `${e0} end bay` : `${e1} end bay`;
-    if (m.xb && m.xbay && !gone.includes(m.xbay)) h += `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm danger" data-tset="al:gone:${G.ti}:${tid}" data-tv="${m.xbay}">${ico('trash')}Remove this cross</button></div>`;
-    h += `<div class="te-row col"><span class="te-l">Crosses on this line <small>tap one to take it out or put it back</small></span><span class="te-chips">${all.map(b => `<button type="button" class="chip ${gone.includes(b) ? '' : 'on'}" data-tset="al:gone:${G.ti}:${tid}" data-tv="${b}">${gone.includes(b) ? '＋ ' : '✓ '}${nmB(b)}</button>`).join('')}</span></div>`;
-    if (gone.length) h += `<p class="te-tip">${gone.length >= all.length ? 'No cross left on this line: it now holds only by its posts' + (G.base === 'fix' ? ' (bending from their fixed bases).' : ' — with pinned bases it takes nothing along the row.') : 'One cross left on this line: it takes the line’s whole share, so it is checked for twice the force.'} If that doesn’t pass, the design shows it failing.</p>`;
+    const npf = st.npf || 2, nB = Math.max(1, npf - 1), on = alongBayIdx(tpl, G.ti, npf), e0 = (S.install.az || 0) > 90 ? 'east' : 'west', e1 = e0 === 'east' ? 'west' : 'east';
+    const nmB = b => nB === 1 ? 'the only bay' : b === 0 ? `${e0} end bay` : b === nB - 1 ? `${e1} end bay` : `bay ${b + 1}`;
+    if (m.xb && m.xbay != null && on.includes(m.xbay)) h += `<div class="te-acts" style="justify-content:flex-start"><button type="button" class="btn sm danger" data-tset="al:bay:${G.ti}:${tid}" data-tv="${m.xbay}">${ico('trash')}Remove this cross</button></div>`;
+    h += `<div class="te-row col"><span class="te-l">Crosses on this line <small>one per bay between posts, counted from the ${e0} end — tap to add or take out</small></span><span class="te-chips">${Array.from({ length: nB }, (_, b) => `<button type="button" class="chip ${on.includes(b) ? 'on' : ''}" data-tset="al:bay:${G.ti}:${tid}" data-tv="${b}">${on.includes(b) ? '✓ ' : '＋ '}${nmB(b)}</button>`).join('')}</span></div>`;
+    h += `<p class="te-tip">${!on.length ? 'No cross left on this line: it now holds only by its posts' + (G.base === 'fix' ? ' (bending from their fixed bases).' : ' — with pinned bases it takes nothing along the row.') : `${on.length} cross${on.length > 1 ? 'es share' : ' takes'} this line’s push along the row${on.length > 1 ? ' equally' : ' alone'}; the posts at ${on.length > 1 ? 'their' : 'its'} ends carry the extra load.`} If that doesn’t pass, the design shows it failing.</p>`;
   }
   if (ty !== 'none') h += teSelect('Size on this line', `al:sec:${G.ti}:${tid}`, own || 'auto', [['auto', `Auto${A2.sec ? ` (now ${A2.sec.name})` : ''}`], ...sectionOpts('brace').filter(([v]) => v !== 'auto')], A2.u != null ? `uses ${nf(A2.u * 100, 0)} % of its strength` : '');
   h += `<p class="te-tip">${ty === 'none' ? (G.base === 'fix' ? 'The posts of this line hold their share alone, bending as cantilevers from their fixed bases.' : 'Pinned bases: this line takes nothing along the row; the braced lines hold it through the purlins and rafters.') : 'Each leg line is sized on its own. The lines share the push along the row by their stiffness — purlins and rafters tie them together, as with the usual rear-only cross.'}</p>`;
@@ -8497,9 +8505,11 @@ function alongSet(k, v) {
   if (what === 'type') { fill(); tpl.alongBy[ti] = v;
     if (ord.every((L, i) => tpl.alongBy[L.ti] === def(i)) && !(tpl.alongSec && Object.keys(tpl.alongSec).length)) delete tpl.alongBy;   // all as the shape's usual rule: back to it
     showToast(`${ord[li] ? ord[li].name : 'This leg line'}: ${ALONG_NAMES[v].toLowerCase()} along the row`, true); }
-  if (what === 'gone') { tpl.alongGone = tpl.alongGone || {}; const cur = tpl.alongGone[ti] || [], on = !cur.includes(v);
-    tpl.alongGone[ti] = on ? [...cur, v] : cur.filter(b => b !== v); if (!tpl.alongGone[ti].length) delete tpl.alongGone[ti]; if (!Object.keys(tpl.alongGone).length) delete tpl.alongGone;
-    showToast(`${ord[li] ? ord[li].name : 'This leg line'}: ${on ? 'cross removed' : 'cross put back'}`, true); }
+  if (what === 'bay') {   // one bay's cross on or off: end bays through alongGone, middle bays through alongAdd
+    const npf = (st && st.npf) || 2, b = +v, had = alongBayIdx(tpl, ti, npf).includes(b), end = b === 0 ? 'first' : npf >= 3 && b === npf - 2 ? 'last' : null;
+    const tog = (f, x, put) => { tpl[f] = tpl[f] || {}; const cur = tpl[f][ti] || []; tpl[f][ti] = put ? [...new Set([...cur, x])] : cur.filter(y => y !== x); if (!tpl[f][ti].length) delete tpl[f][ti]; if (!Object.keys(tpl[f]).length) delete tpl[f]; };
+    if (end) tog('alongGone', end, had); else tog('alongAdd', b, !had);
+    showToast(`${ord[li] ? ord[li].name : 'This leg line'}: ${had ? 'cross taken out' : 'cross added'}`, true); }
   if (what === 'sec') { tpl.alongSec = tpl.alongSec || {}; if (v === 'auto') delete tpl.alongSec[ti]; else tpl.alongSec[ti] = v;
     if (Object.keys(tpl.alongSec).length) fill(); }
   if (tpl.alongBy && !Object.keys(tpl.alongBy).length) delete tpl.alongBy; if (tpl.alongSec && !Object.keys(tpl.alongSec).length) delete tpl.alongSec;
