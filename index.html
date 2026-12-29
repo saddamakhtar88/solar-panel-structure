@@ -2285,15 +2285,15 @@ function endFrameInset(S, L) {
 }
 /** End frames: the usual purlin cantilever, or further in when the panels pass the roof edge (purlins then checked
  *  as cantilevers, ctx.purlCant). */
-/** Frames placed under the panels (system.perPanel = 1 or 2 per panel, at ½ — or ¼ and ¾ — of each panel's width).
- *  The bays are then not all equal (wider at cleaning gaps): the checks use the longest bay for the purlin span, the
- *  rafter load width and the girder span (conservative). */
+/** Rafters placed under the panels (system.perPanel = 1 or 2 per panel, at ½ — or ¼ and ¾ — of each panel's width).
+ *  The bays are not all equal (wider at cleaning gaps), so s is the shortest bay and frameMask gives each check its real
+ *  length in units of s: purlin span = longest bay, rafter load width = its own bays, girder span = between its posts. */
 function panelFrames(ctx) {
   const n = Math.round(+ctx.S.system.perPanel || 0), td = ctx.td; if (!(n >= 1) || ctx.ew) { ctx.frameXs = null; return null; }
   const qs = n === 1 ? [0.5] : [0.25, 0.75], xs = [];
   for (let j = 0; j < td.nc; j++) for (const q of qs) xs.push(+(colX(td, j) + q * td.across).toFixed(4));
   if (xs.length < 2) { ctx.frameXs = null; return null; }
-  const s = Math.max(...xs.slice(1).map((x, i) => x - xs[i])), ovMax = Math.max(xs[0], ctx.Wt - xs[xs.length - 1]);
+  const s = Math.min(...xs.slice(1).map((x, i) => x - xs[i])), ovMax = Math.max(xs[0], ctx.Wt - xs[xs.length - 1]);
   ctx.purlCant = ovMax > ctx.A.purlinOverhang + 1e-6 ? ovMax : 0; ctx.frameXs = xs;
   return { xs, nf: xs.length, s, ov: xs[0] };
 }
@@ -2331,18 +2331,19 @@ function postFrames(nf, k) { const out = []; for (let i = 0; i < nf; i++) if (i 
  *   kG  longest girder span carrying rafters without posts (1 = no girder needed); gMax longest post bay
  *  Without edits: null (the usual regular layout, unchanged). End frames always stay (they hold the purlin ends). */
 function frameMask(ctx, nf, k, s, ov) {
-  const sp = ctx.fmSpec; ctx.fmCur = null;
+  const xs = ctx.frameXs && ctx.frameXs.length === nf ? ctx.frameXs : null, sp = ctx.fmSpec || (xs ? {} : null); ctx.fmCur = null;
   if (!sp) return null;
+  const pos = i => xs ? (xs[i] - xs[0]) / s : i;    // frame position in units of s (uneven when frames follow the panels)
   const inner = a => new Set((a || []).map(Number).filter(i => i > 0 && i < nf - 1));
   const gone = inner(sp.gone), noPost = inner(sp.noPost);
   const pres = []; for (let i = 0; i < nf; i++) if (!gone.has(i)) pres.push(i);
   const pf = postFrames(nf, k).filter(i => !gone.has(i) && !noPost.has(i));
   for (const i of [0, nf - 1]) if (!pf.includes(i)) pf.push(i);
   pf.sort((a, b) => a - b);
-  const e = ov / s, width = (arr, i) => { const j = arr.indexOf(i), L = j > 0 ? arr[j] - arr[j - 1] : 2 * e, R = j < arr.length - 1 ? arr[j + 1] - arr[j] : 2 * e; return (L + R) / 2; };
+  const e = ov / s, width = (arr, i) => { const j = arr.indexOf(i), L = j > 0 ? pos(arr[j]) - pos(arr[j - 1]) : 2 * e, R = j < arr.length - 1 ? pos(arr[j + 1]) - pos(arr[j]) : 2 * e; return (L + R) / 2; };
   let gP = 1, kG = 1, gMax = 1;
-  for (let j = 1; j < pres.length; j++) gP = Math.max(gP, pres[j] - pres[j - 1]);
-  for (let j = 1; j < pf.length; j++) { const a = pf[j - 1], b = pf[j]; gMax = Math.max(gMax, b - a); if (pres.some(i => i > a && i < b)) kG = Math.max(kG, b - a); }
+  for (let j = 1; j < pres.length; j++) gP = Math.max(gP, pos(pres[j]) - pos(pres[j - 1]));
+  for (let j = 1; j < pf.length; j++) { const a = pf[j - 1], b = pf[j], d = pos(b) - pos(a); gMax = Math.max(gMax, d); if (pres.some(i => i > a && i < b)) kG = Math.max(kG, d); }
   let tR, kP;
   if (sp.one != null && pres.includes(+sp.one)) { tR = width(pres, +sp.one); kP = pf.includes(+sp.one) ? width(pf, +sp.one) : tR; }
   else { tR = Math.max(1, ...pres.map(i => width(pres, i))); kP = Math.max(1, ...pf.map(i => width(pf, i))); }
@@ -2461,7 +2462,7 @@ function designFrame(ctx) {
   for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (purlinCheck(ctx, r.purl.sec, m, ctx.zfGov).util <= 1) lo = m; else hi = m; }
   const found = {}; for (const z of ctx.zones) found[z] = zoneRes[z].fnd;
   return { system:'frame', portal:ctx.portal, ctx, objective: obj, sections:{ purlin:r.purl.sec, rafter:r.raf.sec, column:r.col.sec, brace:r.br.sec, girder: r.gir ? r.gir.sec : null },
-    nf:r.nf, ns:r.ns, k:r.k, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, legIn:ctx.legIn || 0, xs:ctx.frameXs || null, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
+    nf:r.nf, ns:r.ns, k:ctx.frameXs ? r.kReq : r.k, kReq:r.kReq, npf:r.npf, postFrames:r.pf, fm:r.fm, cRaf:ctx.c, aRaf:ctx.a, legIn:ctx.legIn || 0, xs:ctx.frameXs || null, s:r.s, ov:r.ov, kg:r.kg, steelTable:r.steel, trials, zoneRes, zGov:ctx.zGov, found, checks,
     maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.fnd.pedH, legs:r.legs, cost:r.cost };
 }
 /** Check rows for purlins (span s) — shared by auto and custom frames. */
@@ -2481,7 +2482,7 @@ function frameRowsPurlin(ctx, P, span, p, ps) {
 /** Check rows for a girder (q = girderCheck result, gs = its section). */
 function frameRowsGirder(ctx, P, q, gs) {
   const A = ctx.A;
-    P('Girder', `Bending (${q.k - 1} rafter${q.k > 2 ? 's' : ''} carried, span ${q.L.toFixed(2)} m)`, gs, Math.max(q.Mdn / q.chiD, q.Mup / q.chiU), q.Md, 'kNm', q.uM,
+    P('Girder', `Bending (${Number.isInteger(q.k) ? `${q.k - 1} rafter${q.k > 2 ? 's' : ''} carried` : `rafters carried, taken as loads every ${(q.L / q.k).toFixed(2)} m`}, span ${q.L.toFixed(2)} m)`, gs, Math.max(q.Mdn / q.chiD, q.Mup / q.chiU), q.Md, 'kNm', q.uM,
       `P = rafter reaction on the girder line: ${q.Pd.toFixed(2)} kN down, ${q.Pu.toFixed(2)} kN uplift (factored)\nM = P·L·${q.kk.toFixed(3)} + w_sw·L²/8 = ${q.Mdn.toFixed(2)} kNm down / ${q.Mup.toFixed(2)} kNm uplift\nχ_LT = ${q.chiD.toFixed(2)} (top flange held by rafters at ${(q.L / q.k).toFixed(2)} m), ${q.chiU.toFixed(2)} (uplift, bottom flange free over ${q.L.toFixed(2)} m); M_d = ${q.Md.toFixed(2)} kNm`);
     P('Girder', 'Shear', gs, q.V, q.Vd, 'kN', q.uV, `V = P·(k−1)/2 + w_sw·L/2 = ${q.V.toFixed(2)} kN; V_d = ${q.Vd.toFixed(2)} kN`);
     P('Girder', `Deflection (L/${A.deflGirder || 240}, service)`, gs, q.delta, q.dAll, 'mm', q.uD, `service P = ${q.Ps.toFixed(2)} kN per rafter → δ = ${q.delta.toFixed(1)} mm ≤ ${q.dAll.toFixed(1)} mm`);
@@ -3280,7 +3281,7 @@ function designCustomFrame(ctx) {
   const geo = g.an.m.legGeo, us = geo.map(L => L.xb).sort((a, b) => a - b), gap = us.length > 1 ? Math.max(...us.slice(1).map((u, i) => u - us[i])) : 0;
   return { system: 'frame', custom: true, braced, portal: false, fixedBase: tpl.legs.some(L => L.base === 'fix'), ctx, objective: obj,
     sections: { purlin: r.purl.sec, rafter: r.secs.rafter, column: r.secs.column, brace: r.secs.brace, girder: r.k > 1 || r.along ? r.secs.girder : null }, alongKnee: !!r.along, alongMix: !!r.mixed,
-    nf: r.nf, ns: r.ns, k: r.k, npf: r.npf, postFrames: r.pf, fm: r.fm, xs: ctx.frameXs || null, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
+    nf: r.nf, ns: r.ns, k: ctx.frameXs ? r.kReq : r.k, kReq: r.kReq, npf: r.npf, postFrames: r.pf, fm: r.fm, xs: ctx.frameXs || null, cRaf: Math.min(...geo.map(L => L.s)), aRaf: gap / Math.cos(ctx.beta), s: r.s, ov: r.ov, kg: r.kg, steelTable: r.steel,
     trials, zoneRes, zGov: ctx.zGov, found, checks, maxUtil: Math.max(...checks.map(c => c.util)), maxSpan: lo, pedH: r.pedH, legs: r.legs, cost: r.cost,
     frame2d: { legs: geo.map(L => ({ ti: L.ti, s: L.s, rake: L.rake, base: L.base || 'pin', top: L.top || 'pin', h: L.h, len: L.len, name: L.name })),
       util: { legs: g.col.legs.map(l => l.util), braces: Object.fromEntries(g.br.items.filter(i => i.bi != null).map(i => [i.bi, i.u])), rafter: g.raf.util, knees: (g.br.items.find(i => i.along) || {}).u, eave: g.gir ? g.gir.util : 0 },
@@ -5001,7 +5002,7 @@ const FORM = [
     F('system.bracing','Frame bracing',{ t:'seg', opts:[['auto','Auto'],['diagonal','Diagonal'],['knee','Knee only']], show:() => !isFlush() && IT[S.install.type].system !== 'ew',
       hint:() => R && R.struct ? (R.struct.portal ? 'Knee braces at the post tops — nothing crosses the space between legs (columns take bending)' : 'One diagonal per bay between legs — lightest, but it crosses the space under the table') : '' }),
     F('system.frameSpacing','Frame (rafter) spacing',{ u:'m', step:0.1, show:() => !isFlush(), hint:'0 = auto (lowest steel + foundation cost). Used exactly — the purlins overhang the end frames by what is left. Setting it clears the number of frames.' }),
-    F('system.perPanel','Frames under each panel',{ t:'select', num:true, opts:[[0,'Off — spacing or number of frames'],[1,'1 (under the middle of each panel)'],[2,'2 (at ¼ and ¾ of each panel)']], show:() => !isFlush() && IT[S.install.type].system !== 'ew' }),
+    F('system.perPanel','Rafters under each panel',{ t:'select', num:true, opts:[[0,'Off — spacing or number of frames'],[1,'1 rafter (under the middle of each panel)'],[2,'2 rafters (at ¼ and ¾ of each panel)']], show:() => !isFlush() && IT[S.install.type].system !== 'ew' }),
     F('system.frames','Frames per table',{ step:1, show:() => !isFlush(), hint:'0 = from the spacing / auto. Setting it clears the spacing: the frames are spread evenly.' }),
     F('system.sections.purlin',() => isFlush() ? 'Rail section' : 'Purlin section',{ t:'select', wide:true, opts:() => sectionOpts('purlin') }),
     F('system.sections.rafter','Rafter section',{ t:'select', wide:true, opts:() => sectionOpts('rafter'), show:() => !isFlush() }),
@@ -5205,6 +5206,12 @@ function applyField(k, raw) {
   else if (LAYOUT_KEYS.includes(k) && v && v !== 'auto') pinLayout(k);
   if (LAYOUT_KEYS.includes(k) && S.system.pinned) S.system.pinned = S.system.pinned.filter(p => 'system.' + p !== k);
   if ((k === 'system.frameSpacing' || k === 'system.frames') && v > 0) S.system.perPanel = 0;
+  if (k === 'system.perPanel' && v > 0 && R && R.struct && R.layout && R.layout.td && IT[S.install.type].system !== 'ew') {
+    // rafters follow the panels, the posts stay: same number of post frames, girders carry the rafters between them
+    const st = R.struct, npf = st.npf || (st.postFrames || []).length || st.nf, nf = v * R.layout.td.nc;
+    S.system.postEvery = npf >= 2 ? Math.max(1, Math.round((nf - 1) / (npf - 1))) : 1;
+    S.system.pinned = [...new Set([...(S.system.pinned || []), 'postEvery'])];
+  }
   if (k === 'system.perPanel' && v > 0) { S.system.frames = 0; S.system.frameSpacing = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frames' && p !== 'frameSpacing'); }
   if (k === 'system.frameSpacing' && v > 0) { S.system.frames = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frames'); }
   if (k === 'system.frames') { v = Math.max(0, Math.min(40, Math.round(v))); if (v === 1) v = 2; if (v > 0) { S.system.frameSpacing = 0; S.system.pinned = (S.system.pinned || []).filter(p => p !== 'frameSpacing'); } }
@@ -8504,8 +8511,8 @@ function teMemberHTML(M) {
   }
   if (['rafter', 'purlin', 'girder'].includes(M.role) && frames) {
     h += teH('Frames');
-    h += teChips(`Frames <small>now ${st.nf} frames per table, ${nf(st.s, 2)} m apart</small>`, 'te:fs', sys.perPanel > 0 ? 'pp' : sys.frames > 0 ? 'nf' : sys.frameSpacing > 0 ? 'set' : 'auto', [['auto', 'Auto (least cost)'], ['set', 'Set the spacing'], ['nf', 'Set the number'], ...(ew ? [] : [['pp', 'Under each panel']])]);
-    if (sys.perPanel > 0) h += teChips('Frames under each panel', 'system.perPanel', sys.perPanel, [[1, '1 — in the middle'], [2, '2 — at ¼ and ¾']]) + `<p class="te-tip">Frames follow the panels, so the bays are wider at cleaning gaps (now up to ${nf(st.s, 2)} m) — the checks use the widest bay.</p>`;
+    h += teChips(`Frames <small>now ${st.nf} frames per table, ${st.xs ? `${sys.perPanel} under each panel` : `${nf(st.s, 2)} m apart`}</small>`, 'te:fs', sys.perPanel > 0 ? 'pp' : sys.frames > 0 ? 'nf' : sys.frameSpacing > 0 ? 'set' : 'auto', [['auto', 'Auto (least cost)'], ['set', 'Set the spacing'], ['nf', 'Set the number'], ...(ew ? [] : [['pp', 'Rafters under each panel']])]);
+    if (sys.perPanel > 0) h += teChips('Rafters under each panel', 'system.perPanel', sys.perPanel, [[1, '1 — in the middle'], [2, '2 — at ¼ and ¾']]) + `<p class="te-tip">The rafters follow the panels; the posts stay ${st.k > 1 ? `under every ${st.k}${st.k === 2 ? 'nd' : st.k === 3 ? 'rd' : 'th'} rafter (${st.npf} post frames) and beams along the row carry the rafters between them` : 'under every rafter'}. Bays are wider at cleaning gaps (up to ${nf(st.s * ((st.fm && st.fm.gP) || 1), 2)} m) — each check uses its own real length.</p>`;
     if (sys.frameSpacing > 0) h += teStep('Frame spacing', 'system.frameSpacing', sys.frameSpacing, 0.1, 0.8, 6, 'm', M.role === 'purlin' ? 'this is the span of the purlins' : 'used exactly — the purlins overhang the end frames by what is left');
     if (sys.frames > 0) h += teStep('Frames per table', 'system.frames', sys.frames, 1, 2, 40, '', `${nf(st.s, 2)} m apart, spread evenly over the table`);
     if (sys.endIn > 0) h += teStep('End frames further in by', 'system.endIn', sys.endIn, 0.05, 0, 2, 'm', 'from where the app would put them');
